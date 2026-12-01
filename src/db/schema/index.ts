@@ -659,6 +659,11 @@ export const attachmentAssets = pgTable(
      * are listed immediately. Existing rows stay listed.
      */
     listedInLibrary: boolean("listed_in_library").notNull().default(true),
+    /**
+     * Dossier files (docs/dossier-gap-checker-plan.md) never list in the
+     * vault, even after ingest succeeds.
+     */
+    dossierId: text("dossier_id"),
     filename: text("filename").notNull(),
     description: text("description"),
     mimeType: text("mime_type").notNull().default("application/pdf"),
@@ -688,6 +693,7 @@ export const attachmentAssets = pgTable(
       t.ownerId,
       t.deletedAt
     ),
+    dossierIdx: index("attachment_assets_dossier_idx").on(t.dossierId),
   })
 );
 

@@ -540,6 +540,13 @@
       "when": 1789591200003,
       "tag": "0073_dossiers",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1789591200004,
+      "tag": "0074_attachment_asset_dossier",
+      "breakpoints": true
     }
   ]
 }

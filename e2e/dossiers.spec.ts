@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+import PizZip from "pizzip";
 import { expect, test, type Page } from "@playwright/test";
 import { loginAsEngineer } from "./helpers/auth";
 import { expandPrimaryNav, primaryNav } from "./helpers/workspace";
@@ -16,6 +19,28 @@ async function deleteDossier(page: Page, dossierId: string) {
 
 function uniqueDossierName(prefix = "E2E dossier") {
   return `${prefix} ${Date.now().toString(36)}`;
+}
+
+const MOCK_DIR = path.join(process.cwd(), "src/lib/dossier/__fixtures__/mock-dossier");
+
+/**
+ * The synthetic mock dossier as a zip: v1 (13) + v2 (4) DOCX, a byte-identical
+ * copy of the index in another folder, and a script file nobody can read.
+ */
+function buildMockDossierZip(): Buffer {
+  const zip = new PizZip();
+  for (const version of ["v1", "v2"]) {
+    for (const name of fs.readdirSync(path.join(MOCK_DIR, version))) {
+      zip.file(`${version}/${name}`, fs.readFileSync(path.join(MOCK_DIR, version, name)));
+    }
+  }
+  zip.file(
+    "copies/00_ND-TD-000_Document_index.docx",
+    fs.readFileSync(path.join(MOCK_DIR, "v1/00_ND-TD-000_Document_index.docx"))
+  );
+  zip.file("scripts/gen_docs.py", "print('synthetic generator')\n");
+  zip.file("__MACOSX/v1/._00_ND-TD-000_Document_index.docx", "junk");
+  return zip.generate({ type: "nodebuffer", compression: "DEFLATE" });
 }
 
 async function createDossierViaUi(page: Page, name: string): Promise<string> {
@@ -73,6 +98,38 @@ test.describe("dossiers", () => {
     await expect(page).toHaveURL(/\/dossiers$/);
     await expect(page.getByText(renamed)).toHaveCount(0);
     dossierId = null;
+  });
+
+  test("uploads the mock dossier zip: folders kept, duplicate collapsed, unreadable listed", async ({ page }) => {
+    dossierId = await createDossierViaUi(page, uniqueDossierName("Upload"));
+    await page.getByRole("link", { name: "Documents" }).click();
+    await page.getByTestId("dossier-file-input").setInputFiles({
+      name: "mock-dossier.zip",
+      mimeType: "application/zip",
+      buffer: buildMockDossierZip(),
+    });
+
+    await expect(page.getByTestId("dossier-upload-progress")).toContainText("Uploaded 19 / 19", {
+      timeout: 90_000,
+    });
+    const counts = page.getByTestId("dossier-file-counts");
+    await expect(counts).toContainText("18 files", { timeout: 30_000 });
+    await expect(counts).toContainText("17 read", { timeout: 60_000 });
+    await expect(counts).toContainText("1 could not read");
+
+    const unreadable = page.getByTestId("dossier-could-not-read");
+    await expect(unreadable).toContainText("mock-dossier/scripts/gen_docs.py");
+    await expect(unreadable).toContainText("Not a supported file type");
+
+    const tree = page.getByTestId("dossier-file-tree");
+    await expect(tree.getByRole("button", { name: /mock-dossier/ })).toBeVisible();
+    await expect(tree.getByRole("button", { name: /^v1/ })).toBeVisible();
+    await expect(tree.getByRole("button", { name: /^v2/ })).toBeVisible();
+    await expect(tree).toContainText("+1 identical copy");
+
+    // Overview reflects the upload.
+    await page.getByRole("link", { name: "Overview" }).click();
+    await expect(page.getByTestId("dossier-onboarding-steps")).toContainText("18 files uploaded, 1 could not be read");
   });
 
   test("keeps dossier holder reports out of the reports list", async ({ page }) => {

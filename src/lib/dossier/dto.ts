@@ -1,4 +1,5 @@
 import type { DossierPermission } from "@/lib/dossier/access";
+import type { DossierFileDisplayState } from "@/lib/dossier/file-status";
 
 /** Client-safe dossier shapes (no DB imports). */
 
@@ -27,3 +28,20 @@ export function dossierHref(dossierId: string, tab: DossierTabKey = "overview"):
   const entry = DOSSIER_TABS.find((t) => t.key === tab);
   return `/dossiers/${dossierId}${entry?.href ?? ""}`;
 }
+
+export type DossierFileDto = {
+  id: string;
+  relativePath: string;
+  extraPaths: string[];
+  filename: string;
+  folderId: string | null;
+  sizeBytes: number;
+  pageCount: number | null;
+  state: DossierFileDisplayState;
+  error: string | null;
+  uploadedAt: string;
+};
+
+/** Folder in the uploaded layout. */
+export type DossierFolderDto = { id: string; parentId: string | null; name: string };
+
