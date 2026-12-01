@@ -184,6 +184,13 @@ export const auditActionEnum = pgEnum("audit_action", [
   "review_finding_verified",
   "stated_fact_added",
   "stated_fact_deleted",
+  "dossier_created",
+  "dossier_updated",
+  "dossier_deleted",
+  "dossier_scope_updated",
+  "dossier_file_added",
+  "dossier_classification_changed",
+  "dossier_slot_status_changed",
 ]);
 
 export const auditEntityEnum = pgEnum("audit_entity", [
@@ -202,6 +209,7 @@ export const auditEntityEnum = pgEnum("audit_entity", [
   "analytics",
   "review",
   "stated_fact",
+  "dossier",
 ]);
 
 export const attachmentProcessingStatusEnum = pgEnum(
@@ -2023,3 +2031,4 @@ export type ReviewFindingSeverity =
   (typeof reviewFindingSeverityEnum.enumValues)[number];
 
 export * from "./auth";
+export * from "./dossier";

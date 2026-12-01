@@ -1,0 +1,271 @@
+import { sql } from "drizzle-orm";
+import {
+  date,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  real,
+  text,
+  timestamp,
+  uniqueIndex,
+  type AnyPgColumn,
+} from "drizzle-orm/pg-core";
+import { createId } from "@paralleldrive/cuid2";
+import { attachmentAssets, reports } from "./index";
+
+/**
+ * Dossier gap checker (docs/dossier-gap-checker-plan.md). A dossier is a
+ * folder tree of controlled documents; each logical document has file
+ * versions. Ingest runs through one hidden holder report per dossier
+ * (`holderReportId`), the same way the vault anchors ingest.
+ */
+
+export const dossierAccessRoleEnum = pgEnum("dossier_access_role", ["editor", "viewer"]);
+
+export const dossierReadStateEnum = pgEnum("dossier_read_state", [
+  "pending",
+  "ok",
+  "unsupported",
+  "encrypted",
+  "failed",
+]);
+
+export const dossierAssignmentMethodEnum = pgEnum("dossier_assignment_method", [
+  "rule",
+  "llm",
+  "user",
+]);
+
+export const dossierAssignmentStateEnum = pgEnum("dossier_assignment_state", [
+  "auto_accepted",
+  "queued",
+  "confirmed",
+  "rejected",
+]);
+
+export const dossierSlotStateEnum = pgEnum("dossier_slot_state", [
+  "missing",
+  "not_applicable",
+]);
+
+/** Scope form values (reference values for the checks). Validated by zod at write time. */
+export type DossierScopeFields = Record<string, unknown>;
+
+export const dossiers = pgTable(
+  "dossiers",
+  {
+    id: text("id").primaryKey().$defaultFn(() => createId()),
+    ownerId: text("owner_id").notNull(),
+    name: text("name").notNull(),
+    regime: text("regime").notNull().default("ivdr"),
+    /** Hidden report anchoring ingest FKs (document_pages, chunks, …). */
+    holderReportId: text("holder_report_id").references(() => reports.id, {
+      onDelete: "set null",
+    }),
+    scope: jsonb("scope").$type<DossierScopeFields>().notNull().default({}),
+    scopeConfirmedBy: text("scope_confirmed_by"),
+    scopeConfirmedAt: timestamp("scope_confirmed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => ({
+    ownerIdx: index("dossiers_owner_idx").on(t.ownerId, t.deletedAt),
+  })
+);
+
+export const dossierAccess = pgTable(
+  "dossier_access",
+  {
+    dossierId: text("dossier_id")
+      .notNull()
+      .references(() => dossiers.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
+    role: dossierAccessRoleEnum("role").notNull().default("viewer"),
+    grantedBy: text("granted_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.dossierId, t.userId] }),
+    userIdx: index("dossier_access_user_idx").on(t.userId),
+  })
+);
+
+export const dossierFolders = pgTable(
+  "dossier_folders",
+  {
+    id: text("id").primaryKey().$defaultFn(() => createId()),
+    dossierId: text("dossier_id")
+      .notNull()
+      .references(() => dossiers.id, { onDelete: "cascade" }),
+    parentId: text("parent_id").references((): AnyPgColumn => dossierFolders.id, {
+      onDelete: "cascade",
+    }),
+    name: text("name").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    siblingUnique: uniqueIndex("dossier_folders_sibling_unique").on(
+      t.dossierId,
+      sql`coalesce(${t.parentId}, '')`,
+      t.name
+    ),
+  })
+);
+
+export const dossierDocuments = pgTable(
+  "dossier_documents",
+  {
+    id: text("id").primaryKey().$defaultFn(() => createId()),
+    dossierId: text("dossier_id")
+      .notNull()
+      .references(() => dossiers.id, { onDelete: "cascade" }),
+    /** Controlled document number (e.g. ND-LB-201); null until identified. */
+    docNumber: text("doc_number"),
+    title: text("title").notNull().default(""),
+    /** Basic UDI-DIs / UDI-DIs the document covers (families, R3). */
+    deviceScope: jsonb("device_scope").$type<string[]>().notNull().default([]),
+    currentVersionId: text("current_version_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    docNumberUnique: uniqueIndex("dossier_documents_doc_number_unique")
+      .on(t.dossierId, t.docNumber)
+      .where(sql`${t.docNumber} IS NOT NULL`),
+  })
+);
+
+/** Doc-control values read from one file, with any filename/header/index conflicts. */
+export type DossierDocControl = {
+  sources?: Record<string, { docNumber?: string | null; revision?: string | null; issueDate?: string | null }>;
+  conflicts?: { field: string; values: Record<string, string> }[];
+  trackedChanges?: boolean;
+};
+
+export const dossierDocumentVersions = pgTable(
+  "dossier_document_versions",
+  {
+    id: text("id").primaryKey().$defaultFn(() => createId()),
+    dossierId: text("dossier_id")
+      .notNull()
+      .references(() => dossiers.id, { onDelete: "cascade" }),
+    documentId: text("document_id").references(() => dossierDocuments.id, {
+      onDelete: "set null",
+    }),
+    assetId: text("asset_id").references(() => attachmentAssets.id, {
+      onDelete: "set null",
+    }),
+    folderId: text("folder_id").references(() => dossierFolders.id, {
+      onDelete: "set null",
+    }),
+    /** Path inside the upload ("v1 – original dossier/07_IFU.docx"). */
+    relativePath: text("relative_path").notNull(),
+    /** Other paths of byte-identical uploads collapsed into this version. */
+    extraPaths: text("extra_paths").array().notNull().default(sql`'{}'::text[]`),
+    filename: text("filename").notNull(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull().default(0),
+    sha256: text("sha256").notNull().default(""),
+    revision: text("revision"),
+    issueDate: date("issue_date", { mode: "string" }),
+    docStatus: text("doc_status"),
+    approver: text("approver"),
+    docControl: jsonb("doc_control").$type<DossierDocControl>().notNull().default({}),
+    readState: dossierReadStateEnum("read_state").notNull().default("pending"),
+    readError: text("read_error"),
+    uploadedBy: text("uploaded_by").notNull(),
+    uploadedAt: timestamp("uploaded_at", { withTimezone: true }).notNull().defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (t) => ({
+    dossierIdx: index("dossier_document_versions_dossier_idx").on(t.dossierId, t.deletedAt),
+    documentIdx: index("dossier_document_versions_document_idx").on(t.documentId),
+    assetIdx: index("dossier_document_versions_asset_idx").on(t.assetId),
+    shaIdx: index("dossier_document_versions_sha_idx").on(t.dossierId, t.sha256),
+  })
+);
+
+export const dossierSlotAssignments = pgTable(
+  "dossier_slot_assignments",
+  {
+    id: text("id").primaryKey().$defaultFn(() => createId()),
+    dossierId: text("dossier_id")
+      .notNull()
+      .references(() => dossiers.id, { onDelete: "cascade" }),
+    versionId: text("version_id")
+      .notNull()
+      .references(() => dossierDocumentVersions.id, { onDelete: "cascade" }),
+    slotKey: text("slot_key").notNull(),
+    /** Section heading the slot is filled by; null = the whole file. */
+    sectionAnchor: text("section_anchor"),
+    confidence: real("confidence").notNull().default(0),
+    method: dossierAssignmentMethodEnum("method").notNull(),
+    evidenceQuote: text("evidence_quote").notNull().default(""),
+    state: dossierAssignmentStateEnum("state").notNull(),
+    confirmedBy: text("confirmed_by"),
+    confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    versionSlotUnique: uniqueIndex("dossier_slot_assignments_version_slot_unique").on(
+      t.versionId,
+      t.slotKey,
+      sql`coalesce(${t.sectionAnchor}, '')`
+    ),
+    dossierSlotIdx: index("dossier_slot_assignments_dossier_slot_idx").on(t.dossierId, t.slotKey),
+  })
+);
+
+export const dossierSlotStatus = pgTable(
+  "dossier_slot_status",
+  {
+    dossierId: text("dossier_id")
+      .notNull()
+      .references(() => dossiers.id, { onDelete: "cascade" }),
+    slotKey: text("slot_key").notNull(),
+    state: dossierSlotStateEnum("state").notNull(),
+    /** Required for not_applicable (mdc: unjustified N/A is a common issue). */
+    reason: text("reason").notNull().default(""),
+    setBy: text("set_by").notNull(),
+    setAt: timestamp("set_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    pk: primaryKey({ columns: [t.dossierId, t.slotKey] }),
+  })
+);
+
+/** Doc-number patterns learned from confirmations, within this dossier only. */
+export const dossierDocNumberPatterns = pgTable(
+  "dossier_doc_number_patterns",
+  {
+    id: text("id").primaryKey().$defaultFn(() => createId()),
+    dossierId: text("dossier_id")
+      .notNull()
+      .references(() => dossiers.id, { onDelete: "cascade" }),
+    pattern: text("pattern").notNull(),
+    slotKey: text("slot_key").notNull(),
+    learnedFromVersionId: text("learned_from_version_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    patternUnique: uniqueIndex("dossier_doc_number_patterns_unique").on(
+      t.dossierId,
+      t.pattern,
+      t.slotKey
+    ),
+  })
+);
+
+export type DossierRow = typeof dossiers.$inferSelect;
+export type DossierDocumentRow = typeof dossierDocuments.$inferSelect;
+export type DossierDocumentVersionRow = typeof dossierDocumentVersions.$inferSelect;
+export type DossierSlotAssignmentRow = typeof dossierSlotAssignments.$inferSelect;
+export type DossierSlotStatusRow = typeof dossierSlotStatus.$inferSelect;
+export type DossierReadState = (typeof dossierReadStateEnum.enumValues)[number];
+export type DossierAssignmentState = (typeof dossierAssignmentStateEnum.enumValues)[number];
+export type DossierAssignmentMethod = (typeof dossierAssignmentMethodEnum.enumValues)[number];
+export type DossierAccessRole = (typeof dossierAccessRoleEnum.enumValues)[number];
