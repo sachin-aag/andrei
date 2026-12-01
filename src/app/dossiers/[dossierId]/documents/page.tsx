@@ -14,13 +14,14 @@ export default async function DossierDocumentsPage({
   const { dossierId } = await params;
   const access = await requireDossierAccess(dossierId, await getCurrentUser());
   if (!access.ok) notFound();
-  const { files, folders } = await listDossierFiles(dossierId);
+  const { files, folders, register } = await listDossierFiles(dossierId);
   return (
     <DossierDocumentsView
       dossierId={dossierId}
       canEdit={access.permission === "edit"}
       initialFiles={files}
       initialFolders={folders}
+      initialRegister={register}
     />
   );
 }

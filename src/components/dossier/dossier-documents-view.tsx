@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -23,7 +24,7 @@ import {
 } from "@/lib/attachments/library-drop-files";
 import { uploadDossierItems, type DossierUploadProgress } from "@/lib/dossier/client/upload-queue";
 import { expandDossierUploadItems } from "@/lib/dossier/client/zip-entries";
-import type { DossierFileDto, DossierFolderDto } from "@/lib/dossier/dto";
+import { dossierHref, type DossierFileDto, type DossierFolderDto, type DossierRegisterRowDto } from "@/lib/dossier/dto";
 import { buildDossierFileTree, countFilesByState, type DossierTreeFolder } from "@/lib/dossier/file-tree";
 
 const POLL_MS = 2500;
@@ -40,15 +41,19 @@ export function DossierDocumentsView({
   canEdit,
   initialFiles,
   initialFolders,
+  initialRegister,
 }: {
   dossierId: string;
   canEdit: boolean;
   initialFiles: DossierFileDto[];
   initialFolders: DossierFolderDto[];
+  initialRegister: DossierRegisterRowDto[];
 }) {
   const router = useRouter();
   const [files, setFiles] = useState(initialFiles);
   const [folders, setFolders] = useState(initialFolders);
+  const [register, setRegister] = useState(initialRegister);
+  const [classifying, setClassifying] = useState(false);
   const [progress, setProgress] = useState<DossierUploadProgress | null>(null);
   const [preparing, setPreparing] = useState(false);
   const [dragOver, setDragOver] = useState(false);
@@ -65,10 +70,49 @@ export function DossierDocumentsView({
   const refresh = useCallback(async () => {
     const response = await fetch(`/api/dossiers/${dossierId}/files`, { cache: "no-store" });
     if (!response.ok) return;
-    const data = (await response.json()) as { files: DossierFileDto[]; folders: DossierFolderDto[] };
+    const data = (await response.json()) as {
+      files: DossierFileDto[];
+      folders: DossierFolderDto[];
+      register: DossierRegisterRowDto[];
+    };
     setFiles(data.files);
     setFolders(data.folders);
+    setRegister(data.register);
   }, [dossierId]);
+
+  /** Sort uploaded files into slots (rules); human decisions are kept. */
+  const classify = useCallback(
+    async (announce: boolean) => {
+      setClassifying(true);
+      try {
+        const response = await fetch(`/api/dossiers/${dossierId}/classify`, { method: "POST" });
+        const data = (await response.json().catch(() => ({}))) as {
+          summary?: { files: number; autoAccepted: number; queuedAssignments: number; unclassified: number; conflicts: number };
+        };
+        await refresh();
+        router.refresh();
+        if (announce && data.summary) {
+          const s = data.summary;
+          toast.success(
+            `Sorted ${s.files} file${s.files === 1 ? "" : "s"}: ${s.autoAccepted} auto-accepted, ${s.queuedAssignments} to confirm, ${s.unclassified} unclassified${s.conflicts ? `, ${s.conflicts} conflict${s.conflicts === 1 ? "" : "s"}` : ""}.`,
+            { action: { label: "Open queue", onClick: () => router.push(dossierHref(dossierId, "queue")) } }
+          );
+        }
+      } finally {
+        setClassifying(false);
+      }
+    },
+    [dossierId, refresh, router]
+  );
+
+  // PDFs are classified on their transcripts: re-sort once background reading settles.
+  const inFlight = counts.uploading + counts.processing;
+  const previousInFlight = useRef(inFlight);
+  useEffect(() => {
+    // During an upload the upload handler classifies at the end itself.
+    if (previousInFlight.current > 0 && inFlight === 0 && canEdit && !busy) void classify(false);
+    previousInFlight.current = inFlight;
+  }, [inFlight, canEdit, busy, classify]);
 
   useEffect(() => {
     if (!needsPolling) return;
@@ -93,13 +137,10 @@ export function DossierDocumentsView({
       return;
     }
     const result = await uploadDossierItems(dossierId, expanded, setProgress);
-    await refresh();
-    router.refresh();
     if (result.failed > 0) {
       toast.error(`${result.failed} of ${result.total} files did not upload. They are listed under "Could not read".`);
-    } else {
-      toast.success(`${result.total} file${result.total === 1 ? "" : "s"} uploaded`);
     }
+    await classify(true);
   }
 
   async function onDrop(event: React.DragEvent) {
@@ -226,6 +267,50 @@ export function DossierDocumentsView({
         </section>
       )}
 
+      {(register.length > 0 || classifying) && (
+        <section className="mt-6" data-testid="dossier-register">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold">Document register</h2>
+            {classifying ? (
+              <span className="flex items-center gap-1 text-xs text-[var(--muted-foreground)]">
+                <Loader2 className="size-3 animate-spin" aria-hidden /> Sorting files…
+              </span>
+            ) : (
+              <Link href={dossierHref(dossierId, "queue")} className="text-xs font-medium text-[var(--brand-600)] hover:underline">
+                Open confirmation queue →
+              </Link>
+            )}
+          </div>
+          <table className="mt-2 w-full text-sm">
+            <thead>
+              <tr className="border-b border-[var(--border)] text-left text-xs text-[var(--muted-foreground)]">
+                <th className="py-1.5 pr-3 font-medium">Doc number</th>
+                <th className="py-1.5 pr-3 font-medium">Title</th>
+                <th className="py-1.5 pr-3 font-medium">Current rev.</th>
+                <th className="py-1.5 pr-3 font-medium">Versions</th>
+                <th className="py-1.5 font-medium">Slots</th>
+              </tr>
+            </thead>
+            <tbody>
+              {register.map((row) => (
+                <tr key={row.documentId} className="border-b border-[var(--border)] last:border-0">
+                  <td className="py-1.5 pr-3 font-mono text-xs">{row.docNumber ?? "—"}</td>
+                  <td className="py-1.5 pr-3">{row.title}</td>
+                  <td className="py-1.5 pr-3">
+                    {row.currentRevision ?? "—"}
+                    {row.currentIssueDate && (
+                      <span className="ml-1 text-xs text-[var(--muted-foreground)]">{row.currentIssueDate}</span>
+                    )}
+                  </td>
+                  <td className="py-1.5 pr-3 tabular-nums">{row.versionCount}</td>
+                  <td className="py-1.5 text-xs text-[var(--muted-foreground)]">{row.slotLabels.join(", ") || "Unclassified"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+
       <section className="mt-6">
         <h2 className="text-sm font-semibold">Files as uploaded</h2>
         {files.length === 0 ? (
@@ -286,6 +371,13 @@ function FileRow({ file, depth }: { file: DossierFileDto; depth: number }) {
       <span className="min-w-0 flex-1 truncate" title={file.relativePath}>
         {file.filename}
       </span>
+      {file.docNumber && (
+        <span className="font-mono text-xs text-[var(--muted-foreground)]">
+          {file.docNumber}
+          {file.revision ? ` rev ${file.revision}` : ""}
+        </span>
+      )}
+      {file.versionStatus === "superseded" && <Badge variant="secondary">Superseded</Badge>}
       {file.extraPaths.length > 0 && (
         <span className="text-xs text-[var(--muted-foreground)]" title={file.extraPaths.join("\n")}>
           +{file.extraPaths.length} identical cop{file.extraPaths.length === 1 ? "y" : "ies"}

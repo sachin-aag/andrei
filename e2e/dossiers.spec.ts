@@ -27,20 +27,46 @@ const MOCK_DIR = path.join(process.cwd(), "src/lib/dossier/__fixtures__/mock-dos
  * The synthetic mock dossier as a zip: v1 (13) + v2 (4) DOCX, a byte-identical
  * copy of the index in another folder, and a script file nobody can read.
  */
-function buildMockDossierZip(): Buffer {
+function buildMockDossierZip(
+  options: { versions?: ("v1" | "v2")[]; extras?: boolean } = {}
+): Buffer {
+  const { versions = ["v1", "v2"], extras = true } = options;
   const zip = new PizZip();
-  for (const version of ["v1", "v2"]) {
+  for (const version of versions) {
     for (const name of fs.readdirSync(path.join(MOCK_DIR, version))) {
       zip.file(`${version}/${name}`, fs.readFileSync(path.join(MOCK_DIR, version, name)));
     }
   }
-  zip.file(
-    "copies/00_ND-TD-000_Document_index.docx",
-    fs.readFileSync(path.join(MOCK_DIR, "v1/00_ND-TD-000_Document_index.docx"))
-  );
-  zip.file("scripts/gen_docs.py", "print('synthetic generator')\n");
-  zip.file("__MACOSX/v1/._00_ND-TD-000_Document_index.docx", "junk");
+  if (extras) {
+    zip.file(
+      "copies/00_ND-TD-000_Document_index.docx",
+      fs.readFileSync(path.join(MOCK_DIR, "v1/00_ND-TD-000_Document_index.docx"))
+    );
+    zip.file("scripts/gen_docs.py", "print('synthetic generator')\n");
+    zip.file("__MACOSX/v1/._00_ND-TD-000_Document_index.docx", "junk");
+  }
   return zip.generate({ type: "nodebuffer", compression: "DEFLATE" });
+}
+
+async function saveScopeViaApi(page: Page, dossierId: string, deviceClass: "B" | "C") {
+  const response = await page.request.put(`/api/dossiers/${dossierId}/scope`, {
+    data: {
+      confirm: true,
+      scope: {
+        manufacturerName: "Neckar Diagnostics GmbH",
+        tradeName: "NeckarAmp CT/NG Real-Time PCR Kit",
+        basicUdiDis: ["TEST-BUDI-NDX-CTNG-01"],
+        deviceClass,
+        classificationRule: "Annex VIII, Rule 3(a)",
+        nbNumber: "9999",
+      },
+    },
+  });
+  expect(response.ok(), await response.text()).toBeTruthy();
+}
+
+function dossierTab(page: Page, name: string) {
+  return page.getByRole("navigation", { name: "Dossier sections" }).getByRole("link", { name, exact: true });
 }
 
 async function createDossierViaUi(page: Page, name: string): Promise<string> {
@@ -78,7 +104,7 @@ test.describe("dossiers", () => {
     dossierId = await createDossierViaUi(page, name);
     await expect(page.getByTestId("dossier-name")).toHaveText(name);
 
-    await page.getByRole("link", { name: "Overview" }).click();
+    await dossierTab(page, "Overview").click();
     await expect(page.getByTestId("dossier-onboarding-steps")).toContainText("Confirm the scope");
 
     const renamed = `${name} (renamed)`;
@@ -102,7 +128,7 @@ test.describe("dossiers", () => {
 
   test("uploads the mock dossier zip: folders kept, duplicate collapsed, unreadable listed", async ({ page }) => {
     dossierId = await createDossierViaUi(page, uniqueDossierName("Upload"));
-    await page.getByRole("link", { name: "Documents" }).click();
+    await dossierTab(page, "Documents").click();
     await page.getByTestId("dossier-file-input").setInputFiles({
       name: "mock-dossier.zip",
       mimeType: "application/zip",
@@ -128,7 +154,7 @@ test.describe("dossiers", () => {
     await expect(tree).toContainText("+1 identical copy");
 
     // Overview reflects the upload.
-    await page.getByRole("link", { name: "Overview" }).click();
+    await dossierTab(page, "Overview").click();
     await expect(page.getByTestId("dossier-onboarding-steps")).toContainText("18 files uploaded, 1 could not be read");
   });
 
@@ -157,13 +183,13 @@ test.describe("dossiers", () => {
     // No files yet: confirming moves on to the upload step.
     await expect(page).toHaveURL(/\/documents$/, { timeout: 30_000 });
     await expect(page.getByTestId("dossier-name").locator("..")).toContainText("Class C");
-    await page.getByRole("link", { name: "Scope" }).click();
+    await dossierTab(page, "Scope").click();
     await expect(page.getByTestId("dossier-scope-status")).toContainText("Confirmed");
   });
 
   test("scope pre-fill from uploaded documents shows sources and conflicts", async ({ page }) => {
     dossierId = await createDossierViaUi(page, uniqueDossierName("Prefill"));
-    await page.getByRole("link", { name: "Documents" }).click();
+    await dossierTab(page, "Documents").click();
     await page.getByTestId("dossier-file-input").setInputFiles({
       name: "mock-dossier.zip",
       mimeType: "application/zip",
@@ -171,7 +197,7 @@ test.describe("dossiers", () => {
     });
     await expect(page.getByTestId("dossier-file-counts")).toContainText("17 read", { timeout: 90_000 });
 
-    await page.getByRole("link", { name: "Scope" }).click();
+    await dossierTab(page, "Scope").click();
     await page.getByRole("button", { name: "Pre-fill from documents" }).click();
     const form = page.getByTestId("dossier-scope-form");
     await expect(form.getByLabel("Basic UDI-DI(s) in scope")).toHaveValue("TEST-BUDI-NDX-CTNG-01", { timeout: 30_000 });
@@ -184,6 +210,76 @@ test.describe("dossiers", () => {
 
     await page.getByRole("button", { name: "Confirm scope" }).click();
     await expect(page.getByTestId("dossier-scope-status")).toContainText("Confirmed", { timeout: 15_000 });
+  });
+
+  test("confirmation queue: v1 sorted into slots, revision conflict, N/A needs a reason", async ({ page }) => {
+    dossierId = await createDossierViaUi(page, uniqueDossierName("Queue"));
+    await saveScopeViaApi(page, dossierId, "C");
+    await dossierTab(page, "Documents").click();
+    await page.getByTestId("dossier-file-input").setInputFiles({
+      name: "v1.zip",
+      mimeType: "application/zip",
+      buffer: buildMockDossierZip({ versions: ["v1"], extras: false }),
+    });
+    await expect(page.getByTestId("dossier-register")).toContainText("ND-LB-201", { timeout: 90_000 });
+    await expect(page.getByTestId("dossier-register")).toContainText("Instructions for use");
+
+    await dossierTab(page, "Confirmation queue").click();
+    const summary = page.getByTestId("queue-summary");
+    await expect(summary).toContainText("13 files", { timeout: 30_000 });
+    await expect(summary).toContainText("1 conflict");
+    const conflict = page.getByTestId("queue-conflict");
+    await expect(conflict).toHaveAttribute("data-kind", "revision_conflict");
+    await expect(conflict).toContainText("File revision C; index ND-TD-000 rev 3 lists rev D (2026-09-15).");
+
+    // The IFU waits for a person because of the conflict; everything else was sorted.
+    const ifu = page.locator('[data-testid="queue-file"][data-file="07_ND-LB-201_Instructions_for_use.docx"]');
+    await expect(ifu).toContainText("Instructions for use");
+    await ifu.getByRole("button", { name: "Confirm" }).click();
+    await expect(page.locator('[data-testid="queue-slot"][data-slot="ifu"]')).toHaveAttribute("data-state", "present");
+
+    // Device description fills several slots by section.
+    await expect(page.locator('[data-testid="queue-slot"][data-slot="udi_register"]')).toContainText("Variants and UDI-DIs");
+
+    const psur = page.locator('[data-testid="queue-slot"][data-slot="pms_report_psur"]');
+    await expect(psur).toHaveAttribute("data-state", "missing");
+    await expect(psur).toContainText("PSUR");
+    await psur.getByRole("button", { name: "Not applicable…" }).click();
+    await psur.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Give a reason")).toBeVisible();
+    await psur.getByLabel("Reason it is not applicable").fill("First PSUR due one year after certification");
+    await psur.getByRole("button", { name: "Save" }).click();
+    await expect(psur).toHaveAttribute("data-state", "not_applicable");
+    await expect(psur).toContainText("First PSUR due one year after certification");
+
+    await page.getByRole("button", { name: "Keep this file and flag it" }).click();
+    await expect(summary).toContainText("0 conflicts");
+    await page.getByTestId("queue-confirm-all").click();
+    await expect(summary).toContainText("0 to confirm");
+
+    // Class B: PMS report replaces PSUR and the SSP slot drops out.
+    await saveScopeViaApi(page, dossierId, "B");
+    await page.reload();
+    await expect(page.locator('[data-testid="queue-slot"][data-slot="ssp"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="queue-slot"][data-slot="pms_report_psur"]')).toContainText("PMS report");
+  });
+
+  test("v1 + v2 together: newer revisions become current, v1 copies are history", async ({ page }) => {
+    dossierId = await createDossierViaUi(page, uniqueDossierName("Versions"));
+    await saveScopeViaApi(page, dossierId, "C");
+    await dossierTab(page, "Documents").click();
+    await page.getByTestId("dossier-file-input").setInputFiles({
+      name: "mock-dossier.zip",
+      mimeType: "application/zip",
+      buffer: buildMockDossierZip(),
+    });
+    await expect(page.getByTestId("dossier-register")).toContainText("ND-QA-901", { timeout: 90_000 });
+    await dossierTab(page, "Confirmation queue").click();
+    await expect(page.getByTestId("queue-summary")).toContainText("0 conflicts", { timeout: 30_000 });
+    const history = page.getByTestId("queue-history");
+    await expect(history).toContainText("Superseded versions (4)");
+    await expect(history).toContainText("ND-LB-201 rev C");
+    await expect(history).toContainText("ND-QA-901 rev 0.3");
   });
 
   test("keeps dossier holder reports out of the reports list", async ({ page }) => {

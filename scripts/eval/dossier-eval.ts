@@ -5,6 +5,7 @@
  *   pnpm dossier-eval -- --findings s1.json            # score S1 findings (EvalFinding[])
  *   pnpm dossier-eval -- --v2-findings s2.json         # v1 → v2 scenario
  *   pnpm dossier-eval -- --onboarding pred.json [--scenario v1|v1+v2]
+ *   pnpm dossier-eval -- --live-onboarding [--scenario v1|v1+v2]   # run the pipeline on the fixtures
  *   add --json for machine-readable output
  *
  * Findings files hold `EvalFinding[]` ({ checkId, docNumbers, text }).
@@ -28,6 +29,7 @@ import {
   type EvalFinding,
   type FindingsScore,
 } from "@/lib/dossier/eval/score-findings";
+import { runLiveOnboarding } from "@/lib/dossier/eval/live-onboarding";
 import {
   labelsForScenario,
   ONBOARDING_TARGETS,
@@ -37,6 +39,7 @@ import {
 } from "@/lib/dossier/eval/score-onboarding";
 
 type Args = {
+  liveOnboarding: boolean;
   findings?: string;
   v2Findings?: string;
   onboarding?: string;
@@ -45,7 +48,7 @@ type Args = {
 };
 
 function parseArgs(argv: string[]): Args {
-  const args: Args = { scenario: "v1", json: false };
+  const args: Args = { scenario: "v1", json: false, liveOnboarding: false };
   for (let i = 0; i < argv.length; i += 1) {
     const flag = argv[i];
     const next = () => {
@@ -58,6 +61,7 @@ function parseArgs(argv: string[]): Args {
     else if (flag === "--onboarding") args.onboarding = next();
     else if (flag === "--scenario") args.scenario = next() as OnboardingScenario;
     else if (flag === "--json") args.json = true;
+    else if (flag === "--live-onboarding") args.liveOnboarding = true;
     else if (flag === "--") continue;
     else throw new Error(`Unknown flag ${flag}`);
   }
@@ -120,9 +124,9 @@ function selfCheck(json: boolean) {
   if (!ok) process.exitCode = 1;
 }
 
-function main() {
+async function main() {
   const args = parseArgs(process.argv.slice(2));
-  if (!args.findings && !args.v2Findings && !args.onboarding) {
+  if (!args.findings && !args.v2Findings && !args.onboarding && !args.liveOnboarding) {
     selfCheck(args.json);
     return;
   }
@@ -142,15 +146,27 @@ function main() {
       for (const row of failed) console.log(`  ✗ ${row.id} expected ${row.expectation}`);
     }
   }
-  if (args.onboarding) {
+  if (args.onboarding || args.liveOnboarding) {
     const scope = { deviceClass: LABELS.scope.deviceClass as IvdrClass, flags: [] };
     const required = requiredSlots(scope).map((slot) => slot.key);
-    const score = scoreOnboarding(
-      LABELS,
-      readJson<OnboardingPrediction[]>(args.onboarding),
-      args.scenario,
-      required
-    );
+    let predictions: OnboardingPrediction[];
+    if (args.liveOnboarding) {
+      const live = await runLiveOnboarding(args.scenario);
+      predictions = live.predictions;
+      output.queueConflicts = live.result.conflicts;
+      if (!args.json) {
+        console.log(`\nLive onboarding pipeline (${args.scenario})`);
+        for (const p of predictions) {
+          console.log(
+            `  ${p.autoAccepted ? "auto " : "queue"} ${p.current ? "cur" : "old"} ${(p.docNumber ?? "—").padEnd(10)} rev ${(p.revision ?? "—").padEnd(4)} ${(p.issueDate ?? "—").padEnd(10)} ${p.file.padEnd(62)} ${p.slots.join(", ")}`
+          );
+        }
+        console.log(`  queue conflicts: ${live.result.conflicts.map((c) => `${c.kind} ${c.docNumber ?? ""}: ${c.detail}`).join("\n                   ") || "none"}`);
+      }
+    } else {
+      predictions = readJson<OnboardingPrediction[]>(args.onboarding!);
+    }
+    const score = scoreOnboarding(LABELS, predictions, args.scenario, required);
     output.onboarding = score;
     if (!args.json) {
       const t = ONBOARDING_TARGETS;
@@ -168,4 +184,7 @@ function main() {
   if (args.json) console.log(JSON.stringify(output, null, 2));
 }
 
-main();
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

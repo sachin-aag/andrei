@@ -2,8 +2,10 @@ import { and, asc, eq, isNull, ne, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import {
   attachmentAssets,
+  dossierDocuments,
   dossierDocumentVersions,
   dossierFolders,
+  dossierSlotAssignments,
   reportAttachments,
   type DossierRow,
 } from "@/db/schema";
@@ -20,7 +22,8 @@ import {
   readStateForFinalizeError,
   UNSUPPORTED_DOSSIER_FILE_MESSAGE,
 } from "@/lib/dossier/file-status";
-import type { DossierFileDto, DossierFolderDto } from "@/lib/dossier/dto";
+import type { DossierFileDto, DossierFolderDto, DossierRegisterRowDto } from "@/lib/dossier/dto";
+import { getSlot } from "@/lib/dossier/catalogue/slots";
 import { touchDossier } from "@/lib/dossier/server/dossiers";
 import { getAttachmentStorage } from "@/lib/storage/attachments";
 
@@ -286,8 +289,9 @@ export async function finalizeDossierFile(input: {
 export async function listDossierFiles(dossierId: string): Promise<{
   files: DossierFileDto[];
   folders: DossierFolderDto[];
+  register: DossierRegisterRowDto[];
 }> {
-  const [rows, folders] = await Promise.all([
+  const [rows, folders, documents, assignments] = await Promise.all([
     db
       .select({
         version: dossierDocumentVersions,
@@ -304,12 +308,44 @@ export async function listDossierFiles(dossierId: string): Promise<{
       .from(dossierFolders)
       .where(eq(dossierFolders.dossierId, dossierId))
       .orderBy(asc(dossierFolders.name)),
+    db.select().from(dossierDocuments).where(eq(dossierDocuments.dossierId, dossierId)).orderBy(asc(dossierDocuments.docNumber)),
+    db
+      .select({ versionId: dossierSlotAssignments.versionId, slotKey: dossierSlotAssignments.slotKey, state: dossierSlotAssignments.state })
+      .from(dossierSlotAssignments)
+      .where(eq(dossierSlotAssignments.dossierId, dossierId)),
   ]);
+
+  const docById = new Map(documents.map((doc) => [doc.id, doc]));
+  const liveVersions = rows.map((row) => row.version);
+  const register: DossierRegisterRowDto[] = documents
+    .map((doc) => {
+      const versions = liveVersions.filter((version) => version.documentId === doc.id);
+      const current = versions.find((version) => version.id === doc.currentVersionId);
+      const slotKeys = [
+        ...new Set(
+          assignments
+            .filter((a) => a.versionId === doc.currentVersionId && a.state !== "rejected")
+            .map((a) => a.slotKey)
+        ),
+      ];
+      return {
+        documentId: doc.id,
+        docNumber: doc.docNumber,
+        title: doc.title,
+        currentRevision: current?.revision ?? null,
+        currentIssueDate: current?.issueDate ?? null,
+        versionCount: versions.length,
+        slotLabels: slotKeys.map((key) => getSlot(key)?.label ?? key),
+      };
+    })
+    .filter((row) => row.versionCount > 0);
 
   return {
     folders,
+    register,
     files: rows.map(({ version, assetStatus, assetError, pageCount }) => {
       const state = dossierFileDisplayState({ readState: version.readState, assetStatus });
+      const doc = version.documentId ? docById.get(version.documentId) : undefined;
       return {
         id: version.id,
         relativePath: version.relativePath,
@@ -321,8 +357,10 @@ export async function listDossierFiles(dossierId: string): Promise<{
         state,
         error: state === "could_not_read" ? (version.readError ?? assetError ?? "Could not read this file") : null,
         uploadedAt: version.uploadedAt.toISOString(),
+        docNumber: doc?.docNumber ?? null,
+        revision: version.revision,
+        versionStatus: doc ? (doc.currentVersionId === version.id ? "current" : "superseded") : null,
       };
     }),
   };
 }
-

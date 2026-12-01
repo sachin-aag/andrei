@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   date,
   index,
   integer,
@@ -129,6 +130,8 @@ export const dossierDocuments = pgTable(
     /** Basic UDI-DIs / UDI-DIs the document covers (families, R3). */
     deviceScope: jsonb("device_scope").$type<string[]>().notNull().default([]),
     currentVersionId: text("current_version_id"),
+    /** A person picked the current version; re-classification keeps it. */
+    currentPinned: boolean("current_pinned").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -260,7 +263,37 @@ export const dossierDocNumberPatterns = pgTable(
   })
 );
 
+/**
+ * Confirmation-queue conflicts from the last classification run (revision
+ * vs index, near-duplicates, out-of-scope, …) and how a person resolved
+ * them. Keyed so a resolution survives re-classification.
+ */
+export const dossierQueueItems = pgTable(
+  "dossier_queue_items",
+  {
+    id: text("id").primaryKey().$defaultFn(() => createId()),
+    dossierId: text("dossier_id")
+      .notNull()
+      .references(() => dossiers.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    kind: text("kind").notNull(),
+    docNumber: text("doc_number"),
+    versionIds: text("version_ids").array().notNull().default(sql`'{}'::text[]`),
+    detail: text("detail").notNull().default(""),
+    resolution: text("resolution"),
+    resolutionNote: text("resolution_note"),
+    resolvedBy: text("resolved_by"),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    keyUnique: uniqueIndex("dossier_queue_items_key_unique").on(t.dossierId, t.key),
+  })
+);
+
 export type DossierRow = typeof dossiers.$inferSelect;
+export type DossierQueueItemRow = typeof dossierQueueItems.$inferSelect;
 export type DossierDocumentRow = typeof dossierDocuments.$inferSelect;
 export type DossierDocumentVersionRow = typeof dossierDocumentVersions.$inferSelect;
 export type DossierSlotAssignmentRow = typeof dossierSlotAssignments.$inferSelect;

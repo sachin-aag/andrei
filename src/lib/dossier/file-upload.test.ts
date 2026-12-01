@@ -110,6 +110,9 @@ describe("buildDossierFileTree", () => {
     state,
     error: null,
     uploadedAt: "2026-12-01T00:00:00.000Z",
+    docNumber: null,
+    revision: null,
+    versionStatus: null,
   });
 
   it("nests folders, sorts naturally and counts files below each folder", () => {
