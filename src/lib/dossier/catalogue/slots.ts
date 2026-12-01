@@ -1,0 +1,379 @@
+import type {
+  ApplicabilityScope,
+  DeviceFlag,
+  IvdrClass,
+} from "@/lib/dossier/catalogue/scope-flags";
+
+/**
+ * Module 2 v1 slot taxonomy: 28 scored slots in nine groups plus the
+ * unscored "QMS / not TD" slot. Slots are multi-label: a file can fill
+ * several, and a slot can need several files.
+ */
+
+export const SLOT_GROUPS = [
+  "admin",
+  "identity",
+  "labelling",
+  "design_manufacturing",
+  "gspr",
+  "risk",
+  "verification",
+  "performance_evaluation",
+  "post_market",
+  "other",
+] as const;
+export type SlotGroup = (typeof SLOT_GROUPS)[number];
+
+export const SLOT_GROUP_LABELS: Record<SlotGroup, string> = {
+  admin: "Admin",
+  identity: "Identity",
+  labelling: "Labelling",
+  design_manufacturing: "Design and manufacturing",
+  gspr: "GSPR",
+  risk: "Risk",
+  verification: "Verification",
+  performance_evaluation: "Performance evaluation",
+  post_market: "Post-market",
+  other: "Other",
+};
+
+export type SlotApplicability = {
+  /** Classes the slot applies to; omitted = every class. */
+  classes?: readonly IvdrClass[];
+  /** Applies only when at least one of these flags is set. */
+  anyFlag?: readonly DeviceFlag[];
+  /**
+   * The slot exists only when the dossier holds a matching document (NB
+   * findings, FDA letters). Never reported missing.
+   */
+  onlyWhenPresent?: boolean;
+};
+
+export type SlotDefinition = {
+  key: string;
+  group: SlotGroup;
+  label: string;
+  /** Queue/report ordering: lower = higher impact (Module 2 core slots first). */
+  impact: number;
+  /** Unscored slots hold reference material (QMS / not TD). */
+  scored: boolean;
+  applicability?: SlotApplicability;
+  /** Filename / title phrases the rule classifier matches (lower-case). */
+  keywords: readonly string[];
+};
+
+const CORE = 1;
+const HIGH = 2;
+const NORMAL = 3;
+const LOW = 4;
+
+export const DOSSIER_SLOTS: readonly SlotDefinition[] = [
+  // Admin (5)
+  {
+    key: "dossier_index",
+    group: "admin",
+    label: "Dossier index / table of contents",
+    impact: HIGH,
+    scored: true,
+    keywords: ["document index", "table of contents", "documentation index", "document register"],
+  },
+  {
+    key: "nb_application",
+    group: "admin",
+    label: "NB application form",
+    impact: NORMAL,
+    scored: true,
+    applicability: { classes: ["B", "C", "D"] },
+    keywords: ["application form", "nb application"],
+  },
+  {
+    key: "nb_certificate",
+    group: "admin",
+    label: "NB certificate(s)",
+    impact: HIGH,
+    scored: true,
+    applicability: { classes: ["B", "C", "D"] },
+    keywords: ["certificate", "ec certificate", "eu certificate"],
+  },
+  {
+    key: "nb_findings",
+    group: "admin",
+    label: "NB findings / deficiency list",
+    impact: HIGH,
+    scored: true,
+    applicability: { onlyWhenPresent: true },
+    keywords: ["deficiency", "nb findings", "nonconformit", "technical documentation assessment report"],
+  },
+  {
+    key: "fda_ai_letter",
+    group: "admin",
+    label: "FDA AI request letter / response",
+    impact: NORMAL,
+    scored: true,
+    applicability: { onlyWhenPresent: true },
+    keywords: ["additional information", "ai request", "deficiency letter", "ai letter"],
+  },
+  // Identity (5)
+  {
+    key: "device_description",
+    group: "identity",
+    label: "Device description",
+    impact: HIGH,
+    scored: true,
+    keywords: ["device description", "product description", "specification"],
+  },
+  {
+    key: "udi_register",
+    group: "identity",
+    label: "Basic UDI-DI and UDI-DI register / variant list",
+    impact: HIGH,
+    scored: true,
+    keywords: ["udi", "variant list", "variants", "device identification"],
+  },
+  {
+    key: "intended_purpose",
+    group: "identity",
+    label: "Intended purpose",
+    impact: HIGH,
+    scored: true,
+    keywords: ["intended purpose", "intended use"],
+  },
+  {
+    key: "classification_rationale",
+    group: "identity",
+    label: "Qualification and classification rationale",
+    impact: HIGH,
+    scored: true,
+    keywords: ["classification", "qualification"],
+  },
+  {
+    key: "accessories_generations",
+    group: "identity",
+    label: "Accessories, previous generations",
+    impact: LOW,
+    scored: true,
+    keywords: ["accessor", "previous generation", "similar devices", "combination"],
+  },
+  // Labelling (4)
+  {
+    key: "labels",
+    group: "labelling",
+    label: "Labels",
+    impact: HIGH,
+    scored: true,
+    keywords: ["label", "artwork", "carton"],
+  },
+  {
+    key: "ifu",
+    group: "labelling",
+    label: "IFU (per language)",
+    impact: CORE,
+    scored: true,
+    keywords: ["instructions for use", "ifu", "package insert", "kit handbook", "handbook"],
+  },
+  {
+    key: "eu_doc",
+    group: "labelling",
+    label: "EU declaration of conformity",
+    impact: CORE,
+    scored: true,
+    keywords: ["declaration of conformity", "eu doc", "doc_"],
+  },
+  {
+    key: "ssp",
+    group: "labelling",
+    label: "SSP",
+    impact: HIGH,
+    scored: true,
+    applicability: { classes: ["C", "D"] },
+    keywords: ["summary of safety and performance", "ssp"],
+  },
+  // Design and manufacturing (2)
+  {
+    key: "design",
+    group: "design_manufacturing",
+    label: "Design, critical ingredients, algorithm",
+    impact: NORMAL,
+    scored: true,
+    keywords: ["design", "critical ingredient", "algorithm", "bill of materials"],
+  },
+  {
+    key: "manufacturing",
+    group: "design_manufacturing",
+    label: "Manufacturing description and sites",
+    impact: NORMAL,
+    scored: true,
+    keywords: ["manufacturing", "production", "site list", "process validation"],
+  },
+  // GSPR (1)
+  {
+    key: "gspr_checklist",
+    group: "gspr",
+    label: "GSPR checklist",
+    impact: CORE,
+    scored: true,
+    keywords: ["gspr", "general safety and performance", "essential requirements"],
+  },
+  // Risk (1)
+  {
+    key: "risk_management",
+    group: "risk",
+    label: "Benefit-risk analysis; risk management plan, file and report",
+    impact: CORE,
+    scored: true,
+    keywords: ["risk management", "risk analysis", "benefit-risk", "fmea", "hazard analysis"],
+  },
+  // Verification (3)
+  {
+    key: "analytical_performance",
+    group: "verification",
+    label: "Analytical performance reports (by characteristic)",
+    impact: HIGH,
+    scored: true,
+    keywords: ["analytical performance", "analytical sensitivity", "precision", "limit of detection", "interference", "cross-reactivity"],
+  },
+  {
+    key: "stability",
+    group: "verification",
+    label: "Specimen stability; device stability",
+    impact: NORMAL,
+    scored: true,
+    keywords: ["stability", "shelf life", "shelf-life"],
+  },
+  {
+    key: "special_verification",
+    group: "verification",
+    label: "Software V&V; sterilisation; biological origin; combination use",
+    impact: NORMAL,
+    scored: true,
+    applicability: {
+      anyFlag: ["software", "sterile", "biological_origin", "combination", "instrument", "energy", "radiation"],
+    },
+    keywords: ["software", "verification and validation", "sterilisation", "sterilization", "biological origin", "emc", "electrical safety", "usability"],
+  },
+  // Performance evaluation (4)
+  {
+    key: "pep",
+    group: "performance_evaluation",
+    label: "Performance evaluation plan (PEP)",
+    impact: HIGH,
+    scored: true,
+    keywords: ["performance evaluation plan", "pep"],
+  },
+  {
+    key: "scientific_validity",
+    group: "performance_evaluation",
+    label: "Scientific validity report",
+    impact: HIGH,
+    scored: true,
+    keywords: ["scientific validity"],
+  },
+  {
+    key: "clinical_performance",
+    group: "performance_evaluation",
+    label: "Clinical performance report / CPSP / study reports",
+    impact: HIGH,
+    scored: true,
+    keywords: ["clinical performance", "cpsp", "clinical study", "performance study report"],
+  },
+  {
+    key: "per",
+    group: "performance_evaluation",
+    label: "Performance evaluation report (PER)",
+    impact: CORE,
+    scored: true,
+    keywords: ["performance evaluation report", "per"],
+  },
+  // Post-market (3)
+  {
+    key: "pms_plan",
+    group: "post_market",
+    label: "PMS plan",
+    impact: HIGH,
+    scored: true,
+    keywords: ["post-market surveillance plan", "pms plan", "post market surveillance plan"],
+  },
+  {
+    key: "pmpf",
+    group: "post_market",
+    label: "PMPF plan / PMPF evaluation report",
+    impact: NORMAL,
+    scored: true,
+    keywords: ["pmpf", "post-market performance follow-up"],
+  },
+  {
+    key: "pms_report_psur",
+    group: "post_market",
+    label: "PMS report (A, B) / PSUR (C, D)",
+    impact: NORMAL,
+    scored: true,
+    keywords: ["psur", "periodic safety update", "pms report", "post-market surveillance report"],
+  },
+  // Unscored
+  {
+    key: "qms_not_td",
+    group: "other",
+    label: "QMS / not TD",
+    impact: LOW,
+    scored: false,
+    keywords: ["sop", "procedure", "training", "quality manual"],
+  },
+];
+
+export type DossierSlotKey = (typeof DOSSIER_SLOTS)[number]["key"];
+
+const SLOT_BY_KEY = new Map(DOSSIER_SLOTS.map((slot) => [slot.key, slot]));
+
+export function getSlot(key: string): SlotDefinition | undefined {
+  return SLOT_BY_KEY.get(key);
+}
+
+export function isSlotKey(key: string): boolean {
+  return SLOT_BY_KEY.has(key);
+}
+
+export const SCORED_SLOTS = DOSSIER_SLOTS.filter((slot) => slot.scored);
+
+/**
+ * PMS report vs PSUR is one Module 2 slot whose label depends on class.
+ * Kept as a display helper so the slot key stays stable.
+ */
+export function slotLabelForScope(
+  slot: SlotDefinition,
+  scope: ApplicabilityScope
+): string {
+  if (slot.key !== "pms_report_psur" || !scope.deviceClass) return slot.label;
+  return scope.deviceClass === "C" || scope.deviceClass === "D"
+    ? "PSUR"
+    : "PMS report";
+}
+
+export type SlotApplicabilityResult =
+  | "required"
+  /** Shown only if a document claims it (NB findings, FDA letters). */
+  | "if_present"
+  | "not_applicable";
+
+export function slotApplicability(
+  slot: SlotDefinition,
+  scope: ApplicabilityScope
+): SlotApplicabilityResult {
+  const rule = slot.applicability;
+  if (!slot.scored) return "if_present";
+  if (!rule) return "required";
+  if (rule.onlyWhenPresent) return "if_present";
+  if (rule.classes && scope.deviceClass && !rule.classes.includes(scope.deviceClass)) {
+    return "not_applicable";
+  }
+  if (rule.anyFlag && !rule.anyFlag.some((flag) => scope.flags.includes(flag))) {
+    return "not_applicable";
+  }
+  return "required";
+}
+
+/** Required slots for a scope, sorted by impact then taxonomy order. */
+export function requiredSlots(scope: ApplicabilityScope): SlotDefinition[] {
+  return DOSSIER_SLOTS.filter(
+    (slot) => slotApplicability(slot, scope) === "required"
+  ).sort((a, b) => a.impact - b.impact);
+}

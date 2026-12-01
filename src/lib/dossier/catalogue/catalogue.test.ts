@@ -1,0 +1,98 @@
+import { describe, expect, it } from "vitest";
+import {
+  CATALOGUE_VERSION,
+  IVDR_CATALOGUE,
+  catalogueRowsForSlot,
+  catalogueWithApplicability,
+  getCatalogueRow,
+  resolveCatalogueRef,
+} from "@/lib/dossier/catalogue";
+import { MOCK_DOSSIER_ANSWER_KEY } from "@/lib/dossier/eval/mock-dossier";
+import { slotsForCatalogueText } from "@/lib/dossier/catalogue/catalogue-slot-map";
+import { DOSSIER_CHECKS, RELEASE_1_CHECK_IDS } from "@/lib/dossier/catalogue/checks";
+import { isSlotKey } from "@/lib/dossier/catalogue/slots";
+
+describe("IVDR Requirement Catalogue v1", () => {
+  it("holds the 235 sheet rows plus the Module 2 LA- additions", () => {
+    expect(CATALOGUE_VERSION).toBe("ivdr-v1-2026-11-16");
+    expect(IVDR_CATALOGUE.filter((row) => !row.andreiAddition)).toHaveLength(235);
+    expect(IVDR_CATALOGUE.filter((row) => row.andreiAddition).map((r) => r.id)).toEqual([
+      "LA-NB-CERT",
+      "LA-NB-FINDINGS",
+      "LA-FDA-AI",
+    ]);
+  });
+
+  it("maps every row to at least one known slot", () => {
+    const unmapped = IVDR_CATALOGUE.filter((row) => row.slots.length === 0);
+    expect(unmapped.map((row) => `${row.id}: ${row.expectedDocument}`)).toEqual([]);
+    for (const row of IVDR_CATALOGUE) {
+      for (const slot of row.slots) expect(isSlotKey(slot)).toBe(true);
+    }
+  });
+
+  it.each([
+    ["T-0", ["dossier_index"]],
+    ["T-1.1(b)", ["udi_register"]],
+    ["T-4(d)", ["gspr_checklist"]],
+    ["G-20.4.1(w)", ["ifu"]],
+    ["LA-DoC", ["eu_doc"]],
+    ["LA-SSP", ["ssp"]],
+    ["PM-2(b)", ["pms_report_psur"]],
+    ["PE-B.5.2", ["pmpf"]],
+    ["LA-NB-CERT", ["nb_certificate"]],
+  ])("maps %s to %j", (id, slots) => {
+    expect(getCatalogueRow(id)?.slots).toEqual(slots);
+  });
+
+  it("splits combined expected documents across slots", () => {
+    expect(slotsForCatalogueText("PER (with SVR, APR, CPR)")).toEqual(
+      expect.arrayContaining(["per", "scientific_validity", "analytical_performance", "clinical_performance"])
+    );
+  });
+
+  it("resolves every answer-key catalogue reference, falling back to the parent row", () => {
+    const refs = MOCK_DOSSIER_ANSWER_KEY.issues
+      .flatMap((issue) => issue.catalogueRefs)
+      .filter((ref) => /^(G|T|PE|PM|LA)-/.test(ref));
+    const unresolved = refs.filter((ref) => !resolveCatalogueRef(ref));
+    expect(unresolved).toEqual([]);
+    expect(resolveCatalogueRef("G-20.4.1(c)(vii)")?.id).toBe("G-20.4.1(c)");
+    expect(resolveCatalogueRef("PM-1(b)-x (Annex III 1(b))")?.id).toBe("PM-1(b)-x");
+    expect(resolveCatalogueRef("T-1.1(c)(vii)")?.id).toBe("T-1.1(c)(vii)");
+    expect(resolveCatalogueRef("X-99")).toBeUndefined();
+  });
+
+  it("hides PSUR rows for class B and self-test rows for professional devices", () => {
+    const classB = catalogueWithApplicability({ deviceClass: "B", flags: [] });
+    const psur = classB.find((row) => row.id === "PM-2(b)");
+    expect(psur?.applicabilityResult.status).toBe("not_applicable");
+    const selfTestRows = classB.filter((row) => row.applicability === "SELF-TEST");
+    expect(selfTestRows.length).toBeGreaterThan(0);
+    expect(selfTestRows.every((row) => row.applicabilityResult.status === "not_applicable")).toBe(true);
+  });
+
+  it("gives each core slot catalogue rows to report against", () => {
+    for (const slot of ["ifu", "eu_doc", "gspr_checklist", "risk_management", "per"]) {
+      expect(catalogueRowsForSlot(slot).length, slot).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("check registry", () => {
+  it("lists the 11 Module 6 release-1 checks", () => {
+    expect(RELEASE_1_CHECK_IDS).toEqual([
+      "C-01", "C-02", "C-03", "C-04", "C-05", "C-06", "C-07", "C-11", "C-13", "C-14", "C-15",
+    ]);
+  });
+
+  it("references only known slots", () => {
+    for (const check of DOSSIER_CHECKS) {
+      for (const slot of check.documentSlots) expect(isSlotKey(slot), `${check.id} ${slot}`).toBe(true);
+    }
+  });
+
+  it("marks the needs-expert checks C-08 and C-09", () => {
+    expect(DOSSIER_CHECKS.filter((c) => c.needsExpert).map((c) => c.id)).toEqual(["C-08", "C-09"]);
+  });
+});

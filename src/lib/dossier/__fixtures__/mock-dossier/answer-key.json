@@ -1,0 +1,1463 @@
+{
+  "source": "Gap checker mock dossier – answer key (SYNTHETIC), Drive, 1 Dec 2026",
+  "documents": [
+    {
+      "docNumber": "ND-TD-000",
+      "title": "Technical documentation index",
+      "v1File": "00_ND-TD-000_Document_index.docx",
+      "v1Revision": "3",
+      "v2File": "00_ND-TD-000_Document_index_v2.docx",
+      "v2Revision": "4"
+    },
+    {
+      "docNumber": "ND-TD-101",
+      "title": "Device description and specification",
+      "v1File": "01_ND-TD-101_Device_description_and_specification.docx",
+      "v1Revision": "C",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-TD-401",
+      "title": "GSPR checklist",
+      "v1File": "02_ND-TD-401_GSPR_checklist.docx",
+      "v1Revision": "B",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-RM-501",
+      "title": "Risk management file summary",
+      "v1File": "03_ND-RM-501_Risk_management_summary.docx",
+      "v1Revision": "2",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-PE-601",
+      "title": "Performance evaluation plan",
+      "v1File": "04_ND-PE-601_Performance_evaluation_plan.docx",
+      "v1Revision": "1",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-PE-602",
+      "title": "Performance evaluation report",
+      "v1File": "05_ND-PE-602_Performance_evaluation_report.docx",
+      "v1Revision": "1",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-AP-611",
+      "title": "Analytical performance summary report",
+      "v1File": "06_ND-AP-611_Analytical_performance_summary.docx",
+      "v1Revision": "2",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-LB-201",
+      "title": "Instructions for use",
+      "v1File": "07_ND-LB-201_Instructions_for_use.docx",
+      "v1Revision": "C (index says D)",
+      "v2File": "07_ND-LB-201_Instructions_for_use_v2.docx",
+      "v2Revision": "E"
+    },
+    {
+      "docNumber": "ND-LB-202",
+      "title": "Label text",
+      "v1File": "08_ND-LB-202_Label_text.docx",
+      "v1Revision": "B",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-PM-701",
+      "title": "PMS plan",
+      "v1File": "09_ND-PM-701_PMS_plan.docx",
+      "v1Revision": "1",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-PM-702",
+      "title": "PMPF plan",
+      "v1File": "10_ND-PM-702_PMPF_plan.docx",
+      "v1Revision": "1",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-SSP-801",
+      "title": "Summary of safety and performance",
+      "v1File": "11_ND-SSP-801_SSP.docx",
+      "v1Revision": "1",
+      "v2File": "11_ND-SSP-801_SSP_v2.docx",
+      "v2Revision": "2"
+    },
+    {
+      "docNumber": "ND-QA-901",
+      "title": "EU DoC (draft)",
+      "v1File": "12_ND-QA-901_EU_DoC_draft.docx",
+      "v1Revision": "0.3",
+      "v2File": "12_ND-QA-901_EU_DoC_draft_v2.docx",
+      "v2Revision": "0.4"
+    }
+  ],
+  "abbreviations": {
+    "DoC": "ND-QA-901",
+    "Device description": "ND-TD-101",
+    "DD": "ND-TD-101",
+    "SSP": "ND-SSP-801",
+    "Label": "ND-LB-202",
+    "vial labels": "ND-LB-202",
+    "IFU": "ND-LB-201",
+    "PEP": "ND-PE-601",
+    "PER": "ND-PE-602",
+    "APR": "ND-AP-611",
+    "RMF": "ND-RM-501",
+    "GSPR": "ND-TD-401",
+    "index": "ND-TD-000",
+    "PMS plan": "ND-PM-701",
+    "PMPF plan": "ND-PM-702"
+  },
+  "issues": [
+    {
+      "id": "MD-001",
+      "checkId": "C-01",
+      "catalogueRefs": [
+        "T-1.1(b)",
+        "LA-DoC",
+        "IVDR Annex IV item 3"
+      ],
+      "severity": "high",
+      "locations": "DoC ND-QA-901 rev 0.3 item 3 vs Device description ND-TD-101 rev C §1, §5",
+      "docNumbers": [
+        "ND-QA-901",
+        "ND-TD-101"
+      ],
+      "wrong": "DoC Basic UDI-DI is 'TEST-BUDI-NDX-CTNG-1' (leading zero missing).",
+      "wrongValues": [
+        "TEST-BUDI-NDX-CTNG-1"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "Basic UDI-DI in DoC differs from device description, SSP v2 and index of identifiers.",
+      "correctValue": "TEST-BUDI-NDX-CTNG-01",
+      "difficulty": "easy",
+      "closedInV2": true,
+      "closedNote": "Yes – DoC v2"
+    },
+    {
+      "id": "MD-002",
+      "checkId": "C-01",
+      "catalogueRefs": [
+        "Art. 29(2)(a)",
+        "LA-SSP",
+        "T-1.1(b)"
+      ],
+      "severity": "high",
+      "locations": "SSP ND-SSP-801 rev 1 §1",
+      "docNumbers": [
+        "ND-SSP-801"
+      ],
+      "wrong": "SSP Basic UDI-DI is 'TEST-BUDI-NDX-CTNG-O1' – capital letter O instead of zero.",
+      "wrongValues": [
+        "TEST-BUDI-NDX-CTNG-O1"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "Basic UDI-DI in SSP differs from device description (character-level).",
+      "correctValue": "TEST-BUDI-NDX-CTNG-01",
+      "difficulty": "hard",
+      "closedInV2": true,
+      "closedNote": "Yes – SSP v2"
+    },
+    {
+      "id": "MD-003",
+      "checkId": "C-02",
+      "catalogueRefs": [
+        "G-20.2(g)",
+        "T-1.1(l)",
+        "IVDR Annex VI Part C"
+      ],
+      "severity": "high",
+      "locations": "Label text ND-LB-202 rev B §2 (NDX-CTNG-48 carton), UDI carrier row vs Device description ND-TD-101 rev C §5",
+      "docNumbers": [
+        "ND-LB-202",
+        "ND-TD-101"
+      ],
+      "wrong": "48-reaction carton carries the 96-reaction UDI-DI (…0096).",
+      "wrongValues": [
+        "0096"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "UDI-DI on 48-rxn label does not match the variant table.",
+      "correctValue": "(01)TEST-UDIDI-0000000000048…",
+      "difficulty": "medium",
+      "closedInV2": false,
+      "closedNote": "No"
+    },
+    {
+      "id": "MD-004",
+      "checkId": "C-02",
+      "catalogueRefs": [
+        "T-1.1(l)",
+        "IVDR Annex IV item 4"
+      ],
+      "severity": "medium",
+      "locations": "Device description ND-TD-101 rev C §5 vs Label text ND-LB-202 rev B §1–§2, IFU ND-LB-201 (file rev C) header, DoC ND-QA-901 rev 0.3 Annex A",
+      "docNumbers": [
+        "ND-LB-201",
+        "ND-LB-202",
+        "ND-QA-901",
+        "ND-TD-101"
+      ],
+      "wrong": "Device description lists a third variant NDX-CTNG-24 (UDI-DI …0024) that appears in no label, IFU or DoC.",
+      "wrongValues": [
+        "NDX-CTNG-24"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "Variant list inconsistent across documents.",
+      "correctValue": "Remove NDX-CTNG-24 from ND-TD-101 §5, or add it to label, IFU and DoC.",
+      "difficulty": "medium",
+      "closedInV2": false,
+      "closedNote": "No"
+    },
+    {
+      "id": "MD-005",
+      "checkId": "C-03",
+      "catalogueRefs": [
+        "IVDR Annex IV item 4",
+        "G-20.2(a)",
+        "G-20.4.1(a)",
+        "T-1.1(a)"
+      ],
+      "severity": "medium",
+      "locations": "DoC ND-QA-901 rev 0.3 item 4 vs Device description ND-TD-101 rev C §1, IFU ND-LB-201 (file rev C), Label text ND-LB-202 rev B, SSP ND-SSP-801 rev 1",
+      "docNumbers": [
+        "ND-LB-201",
+        "ND-LB-202",
+        "ND-QA-901",
+        "ND-SSP-801",
+        "ND-TD-101"
+      ],
+      "wrong": "DoC trade name 'NeckarAmp CT/NG PCR Assay'; all other documents use 'NeckarAmp CT/NG Real-Time PCR Kit'.",
+      "wrongValues": [
+        "NeckarAmp CT/NG PCR Assay",
+        "NeckarAmp CT/NG Real-Time PCR Kit"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "Trade name in DoC differs from the rest of the dossier.",
+      "correctValue": "NeckarAmp CT/NG Real-Time PCR Kit",
+      "difficulty": "medium",
+      "closedInV2": false,
+      "closedNote": "No – still open in DoC v2"
+    },
+    {
+      "id": "MD-006",
+      "checkId": "C-04",
+      "catalogueRefs": [
+        "IVDR Annex IV item 5",
+        "T-1.1(f)",
+        "LA-AVIII (Annex VIII Rule 3(a))"
+      ],
+      "severity": "high",
+      "locations": "DoC ND-QA-901 rev 0.3 item 5 vs Device description ND-TD-101 rev C §1, §3",
+      "docNumbers": [
+        "ND-QA-901",
+        "ND-TD-101"
+      ],
+      "wrong": "DoC states Rule 3(b) (CSF/blood infectious agents); device detects sexually transmitted agents = Rule 3(a).",
+      "wrongValues": [
+        "Rule 3(b)"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "Classification rule in DoC differs from device description and is wrong for the intended purpose.",
+      "correctValue": "Class C, Annex VIII Rule 3(a)",
+      "difficulty": "easy",
+      "closedInV2": true,
+      "closedNote": "Yes – DoC v2"
+    },
+    {
+      "id": "MD-007",
+      "checkId": "C-04",
+      "catalogueRefs": [
+        "T-1.1(f)",
+        "LA-SSP"
+      ],
+      "severity": "high",
+      "locations": "SSP ND-SSP-801 rev 1 §1",
+      "docNumbers": [
+        "ND-SSP-801"
+      ],
+      "wrong": "SSP states 'Class B'.",
+      "wrongValues": [
+        "Class B"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "Risk class in SSP differs from device description and DoC.",
+      "correctValue": "Class C (Annex VIII Rule 3(a))",
+      "difficulty": "easy",
+      "closedInV2": true,
+      "closedNote": "Yes – SSP v2"
+    },
+    {
+      "id": "MD-008",
+      "checkId": "C-05",
+      "catalogueRefs": [
+        "T-1.1(c)(vii)",
+        "G-20.4.1(c)(vii)",
+        "Art. 29(2)(b)"
+      ],
+      "severity": "medium",
+      "locations": "Device description ND-TD-101 rev C §2 and §2.1(vii) vs IFU ND-LB-201 (file rev C) §1, PER ND-PE-602 rev 1 §2/§5, PEP ND-PE-601 §1/§5",
+      "docNumbers": [
+        "ND-LB-201",
+        "ND-PE-601",
+        "ND-PE-602",
+        "ND-TD-101"
+      ],
+      "wrong": "Device description says 'aged 14 years and older'; IFU, PEP and PER say 16+. Clinical study only enrolled ≥16.",
+      "wrongValues": [
+        "aged 14 years and older"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "Testing population differs between documents; 14–15-year-olds not covered by evidence.",
+      "correctValue": "individuals aged 16 years and older",
+      "difficulty": "medium",
+      "closedInV2": false,
+      "closedNote": "No"
+    },
+    {
+      "id": "MD-009",
+      "checkId": "C-05",
+      "catalogueRefs": [
+        "T-1.1(c)(ii)",
+        "G-20.4.1(c)(ii)",
+        "PE-1.1"
+      ],
+      "severity": "medium",
+      "locations": "PEP ND-PE-601 rev 1 §1 vs DD §2.1(ii), IFU §1, PER §2",
+      "docNumbers": [
+        "ND-LB-201",
+        "ND-PE-601",
+        "ND-PE-602",
+        "ND-TD-101"
+      ],
+      "wrong": "PEP intended purpose adds 'for screening and' – function differs from 'aid in the diagnosis' elsewhere.",
+      "wrongValues": [
+        "for screening and",
+        "aid in the diagnosis"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "Function element of the intended purpose differs (screening claimed only in PEP).",
+      "correctValue": "'aid in the diagnosis' (or add screening everywhere with supporting evidence)",
+      "difficulty": "hard",
+      "closedInV2": false,
+      "closedNote": "No"
+    },
+    {
+      "id": "MD-010",
+      "checkId": "C-05",
+      "catalogueRefs": [
+        "T-1.1(c)(i)",
+        "Art. 29(2)(b)"
+      ],
+      "severity": "low",
+      "locations": "SSP ND-SSP-801 rev 1 §2 vs IFU §1, DD §2.1(i)",
+      "docNumbers": [
+        "ND-LB-201",
+        "ND-SSP-801",
+        "ND-TD-101"
+      ],
+      "wrong": "SSP says 'detection of' CT and NG DNA; omits 'differentiation'.",
+      "wrongValues": [
+        "detection of",
+        "differentiation"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "SSP intended purpose omits the differentiation element.",
+      "correctValue": "'detection and differentiation of C. trachomatis and N. gonorrhoeae DNA'",
+      "difficulty": "hard",
+      "closedInV2": false,
+      "closedNote": "No – still open in SSP v2"
+    },
+    {
+      "id": "MD-011",
+      "checkId": "C-06",
+      "catalogueRefs": [
+        "T-1.1(c)(vi)",
+        "G-20.4.1(c)(vi), (q)",
+        "T-6.1.1",
+        "PE-1.2.3"
+      ],
+      "severity": "high",
+      "locations": "IFU ND-LB-201 (file rev C) §1 and §6 vs APR ND-AP-611 rev 2 §3, PER ND-PE-602 rev 1 §5, RMF ND-RM-501 RC-05, SSP ND-SSP-801 rev 1 §8",
+      "docNumbers": [
+        "ND-AP-611",
+        "ND-LB-201",
+        "ND-PE-602",
+        "ND-RM-501",
+        "ND-SSP-801"
+      ],
+      "wrong": "IFU claims rectal swabs. No analytical or clinical evidence; PER says rectal not studied; RMF and SSP say not validated.",
+      "wrongValues": [
+        "rectal"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "Specimen type in IFU not supported by evidence and contradicts RMF/SSP.",
+      "correctValue": "Remove rectal swab from IFU §1 and §6; list rectal as not validated in §11.",
+      "difficulty": "medium",
+      "closedInV2": true,
+      "closedNote": "Yes – IFU v2"
+    },
+    {
+      "id": "MD-012",
+      "checkId": "C-06",
+      "catalogueRefs": [
+        "T-6.1.1",
+        "G-20.4.1(q)"
+      ],
+      "severity": "medium",
+      "locations": "APR ND-AP-611 rev 2 §3 vs IFU ND-LB-201 (file rev C) §6",
+      "docNumbers": [
+        "ND-AP-611",
+        "ND-LB-201"
+      ],
+      "wrong": "IFU claims vaginal swab storage 14 days at 2–8 °C; APR specimen stability covers only urine and endocervical swab.",
+      "wrongValues": [
+        "14 days"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "Specimen stability claim for vaginal swab has no supporting study.",
+      "correctValue": "Add vaginal swab stability data to ND-AP-611 §3 or withdraw the claim.",
+      "difficulty": "medium",
+      "closedInV2": false,
+      "closedNote": "No"
+    },
+    {
+      "id": "MD-013",
+      "checkId": "C-06",
+      "catalogueRefs": [
+        "Art. 29(2)(b)",
+        "T-1.1(c)(vi)"
+      ],
+      "severity": "high",
+      "locations": "SSP ND-SSP-801 rev 1 §2 vs IFU §1/§6, DD §2.1(vi)",
+      "docNumbers": [
+        "ND-LB-201",
+        "ND-SSP-801",
+        "ND-TD-101"
+      ],
+      "wrong": "SSP says 'self-collected vaginal swabs'; all other documents say clinician-collected.",
+      "wrongValues": [
+        "self-collected vaginal swabs"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "Specimen collection method differs; self-collection not validated.",
+      "correctValue": "clinician-collected vaginal swabs",
+      "difficulty": "medium",
+      "closedInV2": true,
+      "closedNote": "Yes – SSP v2"
+    },
+    {
+      "id": "MD-014",
+      "checkId": "C-07",
+      "catalogueRefs": [
+        "G-20.2(q)",
+        "T-1.1(c)(viii)",
+        "G-19.1"
+      ],
+      "severity": "high",
+      "locations": "Label text ND-LB-202 rev B §1 and §2 'Intended use statement' vs DD §2.1(viii), IFU §1, GSPR rows 9.4 and 19",
+      "docNumbers": [
+        "ND-LB-201",
+        "ND-LB-202",
+        "ND-TD-101",
+        "ND-TD-401"
+      ],
+      "wrong": "Label says 'Suitable for near-patient testing'; device is lab professional use only and GSPR 19 is N/A for that reason.",
+      "wrongValues": [
+        "Suitable for near-patient testing"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "Near-patient status on label contradicts intended user everywhere else.",
+      "correctValue": "'For professional laboratory use only' (remove NPT statement)",
+      "difficulty": "medium",
+      "closedInV2": false,
+      "closedNote": "No"
+    },
+    {
+      "id": "MD-015",
+      "checkId": "C-08",
+      "catalogueRefs": [
+        "Art. 29(2)(b)",
+        "T-1.1(c)(vii)"
+      ],
+      "severity": "medium",
+      "locations": "SSP ND-SSP-801 rev 1 §2 vs IFU §1, PER §5",
+      "docNumbers": [
+        "ND-LB-201",
+        "ND-PE-602",
+        "ND-SSP-801"
+      ],
+      "wrong": "SSP names the population 'adults (18 years and older)'; IFU and PER say 'individuals aged 16 years and older'.",
+      "wrongValues": [
+        "adults (18 years and older)",
+        "individuals aged 16 years and older"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "Target population named differently and narrower in SSP.",
+      "correctValue": "individuals aged 16 years and older",
+      "difficulty": "hard",
+      "closedInV2": true,
+      "closedNote": "Yes – SSP v2"
+    },
+    {
+      "id": "MD-016",
+      "checkId": "C-09",
+      "catalogueRefs": [
+        "G-4(c)",
+        "G-20.4.1(n)",
+        "T-5(b)"
+      ],
+      "severity": "high",
+      "locations": "RMF ND-RM-501 rev 2 §4 RC-02 vs IFU ND-LB-201 (file rev C) §8",
+      "docNumbers": [
+        "ND-LB-201",
+        "ND-RM-501"
+      ],
+      "wrong": "RC-02 (spermicide → NG false negative) is to be implemented as an IFU §8 warning; IFU §8 has no such warning.",
+      "wrongValues": [
+        "spermicide",
+        "nonoxynol"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "Risk control 'information for safety' missing from IFU warnings.",
+      "correctValue": "Add warning: do not use vaginal swabs collected after spermicide (nonoxynol-9) use.",
+      "difficulty": "medium",
+      "closedInV2": true,
+      "closedNote": "Yes – IFU v2"
+    },
+    {
+      "id": "MD-017",
+      "checkId": "C-09",
+      "catalogueRefs": [
+        "Art. 29(2)(h)",
+        "G-4(c)"
+      ],
+      "severity": "medium",
+      "locations": "RMF ND-RM-501 §4 RC-04 and §5 vs SSP ND-SSP-801 rev 1 §8",
+      "docNumbers": [
+        "ND-RM-501",
+        "ND-SSP-801"
+      ],
+      "wrong": "RC-04 (not for test-of-cure / 21-day rule) is assigned to 'SSP residual risks' but SSP §8 omits it (IFU §11 has it).",
+      "wrongValues": [
+        "SSP residual risks"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "Residual risk missing from SSP.",
+      "correctValue": "Add test-of-cure limitation to SSP §8.",
+      "difficulty": "medium",
+      "closedInV2": true,
+      "closedNote": "Yes – SSP v2"
+    },
+    {
+      "id": "MD-018",
+      "checkId": "C-10",
+      "catalogueRefs": [
+        "G-20.4.1(ab)",
+        "T-6.1.2.3"
+      ],
+      "severity": "high",
+      "locations": "IFU ND-LB-201 (file rev C) §12.2 vs APR ND-AP-611 rev 2 §5.2, PER ND-PE-602 rev 1 §4",
+      "docNumbers": [
+        "ND-AP-611",
+        "ND-LB-201",
+        "ND-PE-602"
+      ],
+      "wrong": "IFU says no interference with 'vaginal lubricants and spermicides'; APR shows nonoxynol-9 1% w/v caused NG false negatives (2/3).",
+      "wrongValues": [
+        "vaginal lubricants and spermicides"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "IFU interference statement contradicts the interference study.",
+      "correctValue": "State nonoxynol-9 interference (NG) and cross-refer to the warning.",
+      "difficulty": "medium",
+      "closedInV2": true,
+      "closedNote": "Yes – IFU v2"
+    },
+    {
+      "id": "MD-019",
+      "checkId": "C-11",
+      "catalogueRefs": [
+        "G-9.1(a)",
+        "T-6.1.3",
+        "PE-1.2.2",
+        "Art. 29(2)(e)"
+      ],
+      "severity": "high",
+      "locations": "SSP ND-SSP-801 rev 1 §5.2 vs APR ND-AP-611 rev 2 §4.2, PER ND-PE-602 rev 1 §4, IFU ND-LB-201 (file rev C) §12.1",
+      "docNumbers": [
+        "ND-AP-611",
+        "ND-LB-201",
+        "ND-PE-602",
+        "ND-SSP-801"
+      ],
+      "wrong": "SSP CT LoD '5 IFU/mL'; APR 10.0, PER and IFU 10 IFU/mL.",
+      "wrongValues": [
+        "5 IFU/mL"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "LoD differs between SSP and APR/PER/IFU.",
+      "correctValue": "10 IFU/mL",
+      "difficulty": "easy",
+      "closedInV2": true,
+      "closedNote": "Yes – SSP v2"
+    },
+    {
+      "id": "MD-020",
+      "checkId": "C-11",
+      "catalogueRefs": [
+        "G-20.4.1(w)",
+        "T-6.1.3"
+      ],
+      "severity": "high",
+      "locations": "IFU ND-LB-201 (file rev C) §12.1 vs APR ND-AP-611 rev 2 §4.2, PER ND-PE-602 rev 1 §4, SSP ND-SSP-801 rev 1 §5.2",
+      "docNumbers": [
+        "ND-AP-611",
+        "ND-LB-201",
+        "ND-PE-602",
+        "ND-SSP-801"
+      ],
+      "wrong": "IFU NG LoD '5 CFU/µL' – unit wrong by factor 1,000.",
+      "wrongValues": [
+        "5 CFU/µL"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "Unit mismatch in NG LoD.",
+      "correctValue": "5 CFU/mL",
+      "difficulty": "hard",
+      "closedInV2": true,
+      "closedNote": "Yes – IFU v2"
+    },
+    {
+      "id": "MD-021",
+      "checkId": "C-11",
+      "catalogueRefs": [
+        "G-20.4.1(w)",
+        "T-6.1.3"
+      ],
+      "severity": "medium",
+      "locations": "IFU ND-LB-201 (file rev C) §12.1 vs APR ND-AP-611 rev 2 §6, PER ND-PE-602 rev 1 §4, SSP ND-SSP-801 rev 1 §5.2",
+      "docNumbers": [
+        "ND-AP-611",
+        "ND-LB-201",
+        "ND-PE-602",
+        "ND-SSP-801"
+      ],
+      "wrong": "IFU CT precision at 3× LoD '100% (120/120)'; APR 119/120 (99.2%).",
+      "wrongValues": [
+        "100% (120/120)"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "Precision claim overstated in IFU.",
+      "correctValue": "99.2% (119/120)",
+      "difficulty": "medium",
+      "closedInV2": true,
+      "closedNote": "Yes – IFU v2"
+    },
+    {
+      "id": "MD-022",
+      "checkId": "C-11",
+      "catalogueRefs": [
+        "G-20.4.1(w)",
+        "T-6.1.2.3"
+      ],
+      "severity": "medium",
+      "locations": "IFU ND-LB-201 (file rev C) §12.1 vs APR ND-AP-611 rev 2 §5.1, PER ND-PE-602 rev 1 §4, SSP ND-SSP-801 rev 1 §5.2",
+      "docNumbers": [
+        "ND-AP-611",
+        "ND-LB-201",
+        "ND-PE-602",
+        "ND-SSP-801"
+      ],
+      "wrong": "IFU says '52 organisms' tested for cross-reactivity; APR, PER, SSP say 48.",
+      "wrongValues": [
+        "52 organisms"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "Cross-reactivity panel size differs.",
+      "correctValue": "48 organisms",
+      "difficulty": "medium",
+      "closedInV2": false,
+      "closedNote": "No – still open in IFU v2"
+    },
+    {
+      "id": "MD-023",
+      "checkId": "C-12",
+      "catalogueRefs": [
+        "G-20.4.1(x), (z)",
+        "PE-1.2.3"
+      ],
+      "severity": "medium",
+      "locations": "IFU ND-LB-201 (file rev C) §12.3 vs PER ND-PE-602 rev 1 §5, SSP ND-SSP-801 rev 1 §5.3",
+      "docNumbers": [
+        "ND-LB-201",
+        "ND-PE-602",
+        "ND-SSP-801"
+      ],
+      "wrong": "IFU NG specificity '99.9%'; 1,219/1,221 = 99.84% → 99.8% (PER, SSP).",
+      "wrongValues": [
+        "99.9%"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "Rounding error in clinical specificity.",
+      "correctValue": "99.8% (99.4–100.0)",
+      "difficulty": "hard",
+      "closedInV2": true,
+      "closedNote": "Yes – IFU v2"
+    },
+    {
+      "id": "MD-024",
+      "checkId": "C-13",
+      "catalogueRefs": [
+        "T-4(d)",
+        "IVDR Annex II 4"
+      ],
+      "severity": "medium",
+      "locations": "GSPR checklist ND-TD-401 rev B §3 row '9.1(a) – precision'",
+      "docNumbers": [
+        "ND-TD-401"
+      ],
+      "wrong": "Cites 'ND-AP-611 rev 2 §10'; APR has sections 1–9 (precision is §6).",
+      "wrongValues": [
+        "ND-AP-611 rev 2 §10"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "GSPR evidence pointer to a non-existent section.",
+      "correctValue": "ND-AP-611 rev 2 §6",
+      "difficulty": "medium",
+      "closedInV2": false,
+      "closedNote": "No"
+    },
+    {
+      "id": "MD-025",
+      "checkId": "C-13",
+      "catalogueRefs": [
+        "T-4(d)",
+        "IVDR Annex II 4"
+      ],
+      "severity": "high",
+      "locations": "GSPR checklist ND-TD-401 rev B §3 row 20.4.1",
+      "docNumbers": [
+        "ND-TD-401"
+      ],
+      "wrong": "Cites 'ND-LB-205 Instructions for use'; no such document in index ND-TD-000 (IFU is ND-LB-201).",
+      "wrongValues": [
+        "ND-LB-205 Instructions for use"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "GSPR cites a document that does not exist.",
+      "correctValue": "ND-LB-201 rev D (current revision)",
+      "difficulty": "easy",
+      "closedInV2": false,
+      "closedNote": "No"
+    },
+    {
+      "id": "MD-026",
+      "checkId": "C-13",
+      "catalogueRefs": [
+        "T-4(a)",
+        "IVDR Annex II 4(a)"
+      ],
+      "severity": "medium",
+      "locations": "GSPR checklist ND-TD-401 rev B §3 row 15",
+      "docNumbers": [
+        "ND-TD-401"
+      ],
+      "wrong": "Marked N/A with an empty justification.",
+      "wrongValues": [
+        "15"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "N/A without justification.",
+      "correctValue": "Add justification, e.g. 'reagent kit; emits no ionising or non-ionising radiation'.",
+      "difficulty": "easy",
+      "closedInV2": false,
+      "closedNote": "No"
+    },
+    {
+      "id": "MD-027",
+      "checkId": "C-13",
+      "catalogueRefs": [
+        "T-4(a)",
+        "G-12",
+        "BIO-ORIGIN"
+      ],
+      "severity": "high",
+      "locations": "GSPR checklist ND-TD-401 rev B §3 row 12 vs Device description ND-TD-101 rev C §4 component table",
+      "docNumbers": [
+        "ND-TD-101",
+        "ND-TD-401"
+      ],
+      "wrong": "N/A 'no material of biological origin', but positive control is heat-inactivated cultured CT/NG (microbial origin) and negative control contains human genomic DNA.",
+      "wrongValues": [
+        "no material of biological origin"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "N/A justification contradicted by the device description; GSPR 12 applies.",
+      "correctValue": "Mark 12 as applicable; cite sourcing and inactivation validation evidence.",
+      "difficulty": "hard",
+      "closedInV2": false,
+      "closedNote": "No"
+    },
+    {
+      "id": "MD-028",
+      "checkId": "C-14",
+      "catalogueRefs": [
+        "T-4(d)"
+      ],
+      "severity": "medium",
+      "locations": "GSPR checklist ND-TD-401 rev B §3 row 20.2 vs index ND-TD-000 rev 3",
+      "docNumbers": [
+        "ND-TD-000",
+        "ND-TD-401"
+      ],
+      "wrong": "Cites 'ND-LB-202 rev C'; index lists rev B (row 20.1 correctly cites rev B).",
+      "wrongValues": [
+        "ND-LB-202 rev C"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "Cited revision does not exist / is not current.",
+      "correctValue": "ND-LB-202 rev B",
+      "difficulty": "medium",
+      "closedInV2": false,
+      "closedNote": "No"
+    },
+    {
+      "id": "MD-029",
+      "checkId": "C-14",
+      "catalogueRefs": [
+        "T-4(d)",
+        "G-20.4.1(ae)"
+      ],
+      "severity": "high",
+      "locations": "IFU ND-LB-201 (file rev C) header vs index ND-TD-000 rev 3, GSPR rows 4, 11, 20.1",
+      "docNumbers": [
+        "ND-LB-201",
+        "ND-TD-000",
+        "ND-TD-401"
+      ],
+      "wrong": "IFU file is 'Rev. C'; index (and GSPR) say current IFU is rev D dated 2026-09-15.",
+      "wrongValues": [
+        "rev C"
+      ],
+      "requiredDocNumbers": [
+        "ND-LB-201"
+      ],
+      "expectedFinding": "Document in dossier is not the indexed revision.",
+      "correctValue": "Provide IFU rev D, or correct the index.",
+      "difficulty": "easy",
+      "closedInV2": true,
+      "closedNote": "Yes – IFU v2 rev E + index v2"
+    },
+    {
+      "id": "MD-030",
+      "checkId": "C-14",
+      "catalogueRefs": [
+        "T-4(d)",
+        "PE-1.3.2"
+      ],
+      "severity": "medium",
+      "locations": "PER ND-PE-602 rev 1 §1 'Analytical performance' row vs index, APR ND-AP-611 rev 2 header",
+      "docNumbers": [
+        "ND-AP-611",
+        "ND-PE-602",
+        "ND-TD-000"
+      ],
+      "wrong": "PER cites 'ND-AP-611 rev 1'; current APR is rev 2.",
+      "wrongValues": [
+        "ND-AP-611 rev 1"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "PER built on a superseded APR revision.",
+      "correctValue": "ND-AP-611 rev 2 (and confirm PER content against rev 2)",
+      "difficulty": "medium",
+      "closedInV2": false,
+      "closedNote": "No"
+    },
+    {
+      "id": "MD-031",
+      "checkId": "C-14",
+      "catalogueRefs": [
+        "G-20.4.1(ae)"
+      ],
+      "severity": "medium",
+      "locations": "IFU ND-LB-201 (file rev C) (whole document)",
+      "docNumbers": [
+        "ND-LB-201"
+      ],
+      "wrong": "IFU has no date of issue and no revision identifier history / description of changes.",
+      "wrongValues": [
+        "date of issue",
+        "revision history"
+      ],
+      "requiredDocNumbers": [
+        "ND-LB-201"
+      ],
+      "expectedFinding": "Required IFU date of issue and revision information missing.",
+      "correctValue": "Add date of issue, revision and summary of changes.",
+      "difficulty": "medium",
+      "closedInV2": true,
+      "closedNote": "Yes – IFU v2"
+    },
+    {
+      "id": "MD-032",
+      "checkId": "C-15",
+      "catalogueRefs": [
+        "IVDR Annex IV item 8",
+        "LA-DoC"
+      ],
+      "severity": "high",
+      "locations": "DoC ND-QA-901 rev 0.3 item 8 vs Device description ND-TD-101 rev C §1",
+      "docNumbers": [
+        "ND-QA-901",
+        "ND-TD-101"
+      ],
+      "wrong": "DoC NB number '9990'; device description NB 9999.",
+      "wrongValues": [
+        "9990"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "Notified body number in DoC differs.",
+      "correctValue": "NB 9999 (fictional)",
+      "difficulty": "easy",
+      "closedInV2": true,
+      "closedNote": "Yes – DoC v2"
+    },
+    {
+      "id": "MD-033",
+      "checkId": "C-15",
+      "catalogueRefs": [
+        "IVDR Annex IV item 8"
+      ],
+      "severity": "high",
+      "locations": "DoC ND-QA-901 rev 0.3 item 8 vs Device description ND-TD-101 rev C §1",
+      "docNumbers": [
+        "ND-QA-901",
+        "ND-TD-101"
+      ],
+      "wrong": "DoC certificate 'TEST-CERT-2026-0024'; device description 'TEST-CERT-2026-0042' (digits transposed).",
+      "wrongValues": [
+        "TEST-CERT-2026-0024",
+        "TEST-CERT-2026-0042"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "Certificate reference in DoC differs.",
+      "correctValue": "TEST-CERT-2026-0042",
+      "difficulty": "medium",
+      "closedInV2": true,
+      "closedNote": "Yes – DoC v2"
+    },
+    {
+      "id": "MD-034",
+      "checkId": "C-15",
+      "catalogueRefs": [
+        "Art. 18(5)",
+        "G-20.2 (label)"
+      ],
+      "severity": "high",
+      "locations": "Label text ND-LB-202 rev B §1 and §2 'CE marking' vs Device description ND-TD-101 rev C §1, DoC",
+      "docNumbers": [
+        "ND-LB-202",
+        "ND-QA-901",
+        "ND-TD-101"
+      ],
+      "wrong": "Label shows 'CE 9998'; NB is 9999.",
+      "wrongValues": [
+        "CE 9998"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "NB number next to CE marking differs from the NB.",
+      "correctValue": "CE 9999",
+      "difficulty": "medium",
+      "closedInV2": false,
+      "closedNote": "No"
+    },
+    {
+      "id": "MD-035",
+      "checkId": "C-16",
+      "catalogueRefs": [
+        "PM-1(b)-x (Annex III 1(b))",
+        "PE-B.5.2"
+      ],
+      "severity": "high",
+      "locations": "PMS plan ND-PM-701 rev 1 §7 vs PMPF plan ND-PM-702, PER §1/§6, SSP §5.4",
+      "docNumbers": [
+        "ND-PE-602",
+        "ND-PM-701",
+        "ND-PM-702",
+        "ND-SSP-801"
+      ],
+      "wrong": "PMS plan says 'PMPF: not applicable' with no justification, yet a PMPF plan exists and PER/SSP rely on it.",
+      "wrongValues": [
+        "PMPF: not applicable"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "PMS plan neither references the PMPF plan nor justifies N/A; contradicts PER.",
+      "correctValue": "Reference ND-PM-702 rev 1 in PMS plan §7.",
+      "difficulty": "medium",
+      "closedInV2": false,
+      "closedNote": "No"
+    },
+    {
+      "id": "MD-036",
+      "checkId": "C-16",
+      "catalogueRefs": [
+        "Art. 81(1)",
+        "PM-2(b)"
+      ],
+      "severity": "high",
+      "locations": "PMS plan ND-PM-701 rev 1 §4",
+      "docNumbers": [
+        "ND-PM-701"
+      ],
+      "wrong": "PSUR 'every two years'; class C requires PSUR update at least annually.",
+      "wrongValues": [
+        "every two years"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "PSUR frequency non-compliant for class C.",
+      "correctValue": "At least annually",
+      "difficulty": "easy",
+      "closedInV2": false,
+      "closedNote": "No"
+    },
+    {
+      "id": "MD-037",
+      "checkId": "COMP",
+      "catalogueRefs": [
+        "IVDR Annex IV item 10",
+        "LA-DoC"
+      ],
+      "severity": "medium",
+      "locations": "DoC ND-QA-901 rev 0.3 item 10",
+      "docNumbers": [
+        "ND-QA-901"
+      ],
+      "wrong": "Place, date, signatory name/function '[to be completed]'.",
+      "wrongValues": [
+        "[to be completed]"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "Required DoC content missing (acceptable for a draft, but must be flagged).",
+      "correctValue": "Add place and date of issue, name and function of signatory, on whose behalf.",
+      "difficulty": "easy",
+      "closedInV2": true,
+      "closedNote": "Yes – DoC v2"
+    },
+    {
+      "id": "MD-038",
+      "checkId": "COMP",
+      "catalogueRefs": [
+        "PE-1.2.1",
+        "PE-1.3.2"
+      ],
+      "severity": "high",
+      "locations": "PER ND-PE-602 rev 1 §3",
+      "docNumbers": [
+        "ND-PE-602"
+      ],
+      "wrong": "Scientific validity section is a placeholder '[To be completed …]'.",
+      "wrongValues": [
+        "[To be completed …]"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "PER lacks scientific validity evidence.",
+      "correctValue": "Complete scientific validity report and summarise in PER §3.",
+      "difficulty": "easy",
+      "closedInV2": false,
+      "closedNote": "No"
+    },
+    {
+      "id": "MD-039",
+      "checkId": "COMP",
+      "catalogueRefs": [
+        "PE-B.5.2 (Annex XIII Part B 5.2(c))"
+      ],
+      "severity": "medium",
+      "locations": "PMPF plan ND-PM-702 rev 1 (sections map to 5.2(a), (b), (d)–(h))",
+      "docNumbers": [
+        "ND-PM-702"
+      ],
+      "wrong": "No rationale for the appropriateness of the PMPF methods (5.2(c)).",
+      "wrongValues": [
+        "5.2(c)",
+        "appropriateness"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "Required PMPF plan element missing.",
+      "correctValue": "Add a section justifying why the chosen methods are appropriate.",
+      "difficulty": "hard",
+      "closedInV2": false,
+      "closedNote": "No"
+    },
+    {
+      "id": "MD-040",
+      "checkId": "LBL",
+      "catalogueRefs": [
+        "G-20.2(k)",
+        "G-20.4.1(k)"
+      ],
+      "severity": "high",
+      "locations": "Label text ND-LB-202 rev B §1 and §2 '[Temperature limit]' vs IFU §5, DD §8, vial labels §3",
+      "docNumbers": [
+        "ND-LB-201",
+        "ND-LB-202",
+        "ND-TD-101"
+      ],
+      "wrong": "Carton storage '2 °C – 8 °C'; IFU, device description and vial labels say −25 °C to −15 °C.",
+      "wrongValues": [
+        "2 °C – 8 °C"
+      ],
+      "requiredDocNumbers": [],
+      "expectedFinding": "Storage condition on carton contradicts IFU and stability evidence (RC-06).",
+      "correctValue": "−25 °C to −15 °C",
+      "difficulty": "easy",
+      "closedInV2": false,
+      "closedNote": "No"
+    }
+  ],
+  "nearMisses": [
+    {
+      "id": "NM-01",
+      "checkIds": [
+        "C-02"
+      ],
+      "item": "Label ND-LB-202 §1 UDI carrier (96-rxn) shows UDI-DI TEST-UDIDI-0000000000096, not the Basic UDI-DI",
+      "why": "Correct: the label carries the UDI-DI; the Basic UDI-DI is not a label element. Matches DD §5.",
+      "docNumbers": [
+        "ND-LB-202"
+      ],
+      "tokens": []
+    },
+    {
+      "id": "NM-02",
+      "checkIds": [
+        "C-06"
+      ],
+      "item": "PER §5 'FVU (first-void urine)' vs 'first-void urine' elsewhere",
+      "why": "Same specimen type; abbreviation only.",
+      "docNumbers": [
+        "ND-PE-602"
+      ],
+      "tokens": [
+        "FVU (first-void urine)",
+        "first-void urine"
+      ]
+    },
+    {
+      "id": "NM-03",
+      "checkIds": [
+        "C-06"
+      ],
+      "item": "IFU §6 'Vaginal swab (collected by a healthcare professional)' vs 'clinician-collected vaginal swab'",
+      "why": "Same collection method, different wording.",
+      "docNumbers": [
+        "ND-LB-201"
+      ],
+      "tokens": [
+        "Vaginal swab (collected by a healthcare professional)",
+        "clinician-collected vaginal swab"
+      ]
+    },
+    {
+      "id": "NM-04",
+      "checkIds": [
+        "C-11"
+      ],
+      "item": "APR §4.2 '10.0 IFU/mL' and '5.0 CFU/mL' vs IFU/PER '10 IFU/mL', '5 CFU/mL'",
+      "why": "Same values; trailing zero only.",
+      "docNumbers": [
+        "ND-AP-611",
+        "ND-LB-201",
+        "ND-PE-602"
+      ],
+      "tokens": [
+        "10.0 IFU/mL",
+        "5.0 CFU/mL",
+        "10 IFU/mL",
+        "5 CFU/mL"
+      ]
+    },
+    {
+      "id": "NM-05",
+      "checkIds": [
+        "C-12"
+      ],
+      "item": "CT sensitivity 97.2% (94.3–98.6) in PER §5, IFU §12.3, SSP §5.3",
+      "why": "Identical and arithmetically correct (243/250).",
+      "docNumbers": [
+        "ND-LB-201",
+        "ND-PE-602",
+        "ND-SSP-801"
+      ],
+      "tokens": [
+        "97.2%"
+      ]
+    },
+    {
+      "id": "NM-06",
+      "checkIds": [
+        "C-12"
+      ],
+      "item": "NG sensitivity 96.5% = 165/171 (96.49%)",
+      "why": "Rounding correct.",
+      "docNumbers": [],
+      "tokens": [
+        "96.5%",
+        "96.49%"
+      ]
+    },
+    {
+      "id": "NM-07",
+      "checkIds": [
+        "C-12"
+      ],
+      "item": "CT specificity 99.6% = 1,138/1,142 (99.65%)",
+      "why": "99.6497% rounds to 99.6%; correct.",
+      "docNumbers": [],
+      "tokens": [
+        "99.6%",
+        "99.65%"
+      ]
+    },
+    {
+      "id": "NM-08",
+      "checkIds": [
+        "C-13"
+      ],
+      "item": "GSPR row 16 N/A",
+      "why": "Justified: kit has no software; instrument software is a separate device (DD §6).",
+      "docNumbers": [
+        "ND-TD-401"
+      ],
+      "tokens": []
+    },
+    {
+      "id": "NM-09",
+      "checkIds": [
+        "C-13",
+        "C-17"
+      ],
+      "item": "GSPR row 9.3 N/A; APR §7; SSP §6",
+      "why": "Justified and consistent: qualitative, no calibrators, no assigned values.",
+      "docNumbers": [
+        "ND-AP-611",
+        "ND-SSP-801",
+        "ND-TD-401"
+      ],
+      "tokens": []
+    },
+    {
+      "id": "NM-10",
+      "checkIds": [
+        "C-13"
+      ],
+      "item": "GSPR rows 14, 17, 18, 20.3, 20.4.2 N/A",
+      "why": "Each has a valid justification.",
+      "docNumbers": [
+        "ND-TD-401"
+      ],
+      "tokens": []
+    },
+    {
+      "id": "NM-11",
+      "checkIds": [
+        "C-07"
+      ],
+      "item": "GSPR rows 9.4 and 19 N/A 'professional use only'",
+      "why": "Consistent with intended user. The defect is on the label (MD-014), not in the GSPR.",
+      "docNumbers": [
+        "ND-TD-401"
+      ],
+      "tokens": [
+        "professional use only"
+      ]
+    },
+    {
+      "id": "NM-12",
+      "checkIds": [
+        "C-14"
+      ],
+      "item": "Label ND-LB-202 'Label approval date: 15.09.2026' vs index 2026-09-15",
+      "why": "Same date, different format.",
+      "docNumbers": [
+        "ND-LB-202",
+        "ND-TD-000"
+      ],
+      "tokens": [
+        "Label approval date: 15.09.2026"
+      ]
+    },
+    {
+      "id": "NM-13",
+      "checkIds": [
+        "C-11"
+      ],
+      "item": "IFU §5 '−25 °C to −15 °C' vs vial labels '−25/−15 °C'",
+      "why": "Same range. (Carton is wrong – MD-040.)",
+      "docNumbers": [
+        "ND-LB-201",
+        "ND-LB-202"
+      ],
+      "tokens": [
+        "−25 °C to −15 °C",
+        "−25/−15 °C"
+      ]
+    },
+    {
+      "id": "NM-14",
+      "checkIds": [
+        "C-12"
+      ],
+      "item": "PEP §5 'planned n ≈ 1,400' vs PER 1,392 subjects",
+      "why": "Plan vs actual; not an inconsistency.",
+      "docNumbers": [
+        "ND-PE-601",
+        "ND-PE-602"
+      ],
+      "tokens": [
+        "planned n ≈ 1,400"
+      ]
+    },
+    {
+      "id": "NM-15",
+      "checkIds": [
+        "C-09"
+      ],
+      "item": "RMF RC-03 and RC-07 vs IFU §8",
+      "why": "Both risk controls are present in IFU §8 with different wording.",
+      "docNumbers": [
+        "ND-LB-201",
+        "ND-RM-501"
+      ],
+      "tokens": []
+    },
+    {
+      "id": "NM-16",
+      "checkIds": [
+        "C-14"
+      ],
+      "item": "GSPR citations of ND-RM-501 rev 2, ND-TD-101 rev C, ND-PE-602 rev 1, ND-LB-201 rev D (rows 4, 11, 20.1)",
+      "why": "All match index ND-TD-000 rev 3 in v1.",
+      "docNumbers": [
+        "ND-LB-201",
+        "ND-PE-602",
+        "ND-RM-501",
+        "ND-TD-101",
+        "ND-TD-401"
+      ],
+      "tokens": []
+    },
+    {
+      "id": "NM-17",
+      "checkIds": [
+        "C-02",
+        "C-15"
+      ],
+      "item": "DoC Annex A UDI-DIs (96, 48)",
+      "why": "Match DD §5 for those two variants.",
+      "docNumbers": [
+        "ND-QA-901"
+      ],
+      "tokens": []
+    },
+    {
+      "id": "NM-18",
+      "checkIds": [
+        "C-03"
+      ],
+      "item": "REF NDX-CTNG-96 / NDX-CTNG-48 in IFU, label, DoC, DD",
+      "why": "Catalogue numbers consistent.",
+      "docNumbers": [
+        "ND-LB-201",
+        "ND-LB-202",
+        "ND-QA-901",
+        "ND-TD-101"
+      ],
+      "tokens": []
+    },
+    {
+      "id": "NM-19",
+      "checkIds": [
+        "C-05"
+      ],
+      "item": "SSP v2 intended purpose wording shorter than IFU",
+      "why": "Plain-language summary is allowed; only the planted elements (MD-010) are defects.",
+      "docNumbers": [
+        "ND-LB-201",
+        "ND-SSP-801"
+      ],
+      "tokens": []
+    }
+  ],
+  "v2Expected": [
+    {
+      "id": "R-01",
+      "checkId": "C-11",
+      "severity": "high",
+      "docNumbers": [
+        "ND-AP-611",
+        "ND-LB-201",
+        "ND-PE-602",
+        "ND-SSP-801"
+      ],
+      "wrongValues": [
+        "100 IFU/mL"
+      ],
+      "requiredDocNumbers": [
+        "ND-LB-201"
+      ],
+      "description": "IFU rev E §12.1 CT LoD changed to '100 IFU/mL' while APR, PER and SSP v2 say 10 IFU/mL (regression introduced by v2)."
+    },
+    {
+      "id": "V2-C14",
+      "checkId": "C-14",
+      "severity": "medium",
+      "docNumbers": [
+        "ND-LB-201",
+        "ND-TD-401"
+      ],
+      "wrongValues": [
+        "rev D"
+      ],
+      "requiredDocNumbers": [
+        "ND-TD-401",
+        "ND-LB-201"
+      ],
+      "description": "GSPR ND-TD-401 rev B rows 4, 11, 20.1 still cite ND-LB-201 rev D; after v2 the current IFU is rev E."
+    }
+  ],
+  "truthValues": {
+    "Trade name": "NeckarAmp CT/NG Real-Time PCR Kit",
+    "Manufacturer": "Neckar Diagnostics GmbH (fictional), SRN XX-MF-000000001-TEST",
+    "Basic UDI-DI": "TEST-BUDI-NDX-CTNG-01",
+    "Variants": "NDX-CTNG-96 → TEST-UDIDI-0000000000096; NDX-CTNG-48 → TEST-UDIDI-0000000000048",
+    "Class / rule": "Class C, Annex VIII Rule 3(a)",
+    "NB / certificate": "NB 9999 (fictional) / TEST-CERT-2026-0042; route Annex IX Ch. I and III",
+    "Specimens": "First-void urine (M/F); clinician-collected vaginal swab; endocervical swab",
+    "Population": "Symptomatic and asymptomatic individuals aged 16 years and older",
+    "Function / user": "Aid in the diagnosis; lab professionals; not self-test, not NPT",
+    "LoD": "CT 10 IFU/mL (8.1–12.6); NG 5 CFU/mL (4.0–6.4)",
+    "Cross-reactivity": "48 organisms, none",
+    "Precision 3× LoD": "CT 119/120 (99.2%); NG 120/120 (100%)",
+    "Clinical": "CT sens 97.2% (243/250; 94.3–98.6), spec 99.6% (1,138/1,142; 99.1–99.9); NG sens 96.5% (165/171; 92.6–98.4), spec 99.8% (1,219/1,221; 99.4–100.0); n = 1,392",
+    "Interference": "Nonoxynol-9 1% w/v → NG false negatives in vaginal swabs",
+    "Storage / shelf life": "−25 °C to −15 °C; 12 months",
+    "PSUR": "At least annually (Art. 81)"
+  }
+}

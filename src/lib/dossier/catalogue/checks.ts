@@ -1,0 +1,211 @@
+/**
+ * Module 6 cross-document checks (C-01..C-17) plus the answer key's two
+ * non-C categories: COMP (single-document completeness) and LBL (label vs
+ * IFU storage). Release and method are Module 6 hypotheses.
+ */
+
+export type CheckMethod =
+  /** Deterministic comparison of extracted values. */
+  | "rule"
+  /** LLM extracts structure; a rule decides. */
+  | "llm_extract_rule"
+  /** LLM-assisted judgement; reported, never auto-closed. */
+  | "llm_judgement";
+
+export type CheckDefinition = {
+  id: string;
+  label: string;
+  release: 1 | 2;
+  method: CheckMethod;
+  /** Needs-expert findings close only with a named reviewer. */
+  needsExpert: boolean;
+  /** Slot keys of the documents the check compares. */
+  documentSlots: readonly string[];
+  /** Human description of the documents compared (Module 6 column). */
+  documentsCompared: string;
+};
+
+export const DOSSIER_CHECKS: readonly CheckDefinition[] = [
+  {
+    id: "C-01",
+    label: "Basic UDI-DI identical everywhere",
+    release: 1,
+    method: "rule",
+    needsExpert: false,
+    documentSlots: ["eu_doc", "ssp", "device_description", "udi_register", "gspr_checklist"],
+    documentsCompared: "DoC, SSP, device description, GSPR checklist header",
+  },
+  {
+    id: "C-02",
+    label: "UDI-DI list = variant table = label UDI carriers",
+    release: 1,
+    method: "rule",
+    needsExpert: false,
+    documentSlots: ["udi_register", "device_description", "labels", "eu_doc"],
+    documentsCompared: "UDI list in TD, variant table, labels",
+  },
+  {
+    id: "C-03",
+    label: "Device and variant names consistent",
+    release: 1,
+    method: "rule",
+    needsExpert: false,
+    documentSlots: ["eu_doc", "labels", "ifu", "device_description", "ssp"],
+    documentsCompared: "DoC, label, IFU, device description",
+  },
+  {
+    id: "C-04",
+    label: "Class and rule consistent",
+    release: 1,
+    method: "rule",
+    needsExpert: false,
+    documentSlots: ["eu_doc", "classification_rationale", "device_description", "ssp"],
+    documentsCompared: "DoC, classification rationale, SSP",
+  },
+  {
+    id: "C-05",
+    label: "Intended purpose elements agree",
+    release: 1,
+    method: "llm_extract_rule",
+    needsExpert: false,
+    documentSlots: ["device_description", "intended_purpose", "ifu", "pep", "per", "ssp", "risk_management"],
+    documentsCompared: "Device description, IFU, PEP/PER, SSP, risk analysis",
+  },
+  {
+    id: "C-06",
+    label: "Specimen types agree with evidence",
+    release: 1,
+    method: "llm_extract_rule",
+    needsExpert: false,
+    documentSlots: ["ifu", "device_description", "stability", "analytical_performance", "per", "ssp"],
+    documentsCompared: "IFU, device description, specimen studies, PER",
+  },
+  {
+    id: "C-07",
+    label: "Intended user and self-test / near-patient status",
+    release: 1,
+    method: "llm_extract_rule",
+    needsExpert: false,
+    documentSlots: ["device_description", "ifu", "labels", "gspr_checklist"],
+    documentsCompared: "Device description, IFU, label",
+  },
+  {
+    id: "C-08",
+    label: "Indications, contraindications, target population",
+    release: 2,
+    method: "llm_judgement",
+    needsExpert: true,
+    documentSlots: ["ssp", "ifu", "per", "risk_management"],
+    documentsCompared: "SSP, IFU, PER, risk file",
+  },
+  {
+    id: "C-09",
+    label: "Residual risks appear as warnings and limitations",
+    release: 2,
+    method: "llm_judgement",
+    needsExpert: true,
+    documentSlots: ["risk_management", "ifu", "ssp"],
+    documentsCompared: "Risk management report, IFU, SSP",
+  },
+  {
+    id: "C-10",
+    label: "Interfering substances in IFU = interference study",
+    release: 2,
+    method: "llm_extract_rule",
+    needsExpert: false,
+    documentSlots: ["ifu", "analytical_performance"],
+    documentsCompared: "IFU, analytical specificity report",
+  },
+  {
+    id: "C-11",
+    label: "Analytical performance claims match reports",
+    release: 1,
+    method: "llm_extract_rule",
+    needsExpert: false,
+    documentSlots: ["ifu", "analytical_performance", "per", "ssp"],
+    documentsCompared: "IFU, APR(s), PER, SSP",
+  },
+  {
+    id: "C-12",
+    label: "Clinical performance claims match reports",
+    release: 2,
+    method: "llm_extract_rule",
+    needsExpert: false,
+    documentSlots: ["ifu", "clinical_performance", "per", "ssp"],
+    documentsCompared: "IFU, CPR, PER, SSP",
+  },
+  {
+    id: "C-13",
+    label: "GSPR checklist pointers and N/A reasons",
+    release: 1,
+    method: "rule",
+    needsExpert: false,
+    documentSlots: ["gspr_checklist"],
+    documentsCompared: "GSPR checklist vs every document",
+  },
+  {
+    id: "C-14",
+    label: "Cited revisions are current",
+    release: 1,
+    method: "rule",
+    needsExpert: false,
+    documentSlots: ["dossier_index"],
+    documentsCompared: "Any 'doc X rev Y' cross-reference vs the register / index",
+  },
+  {
+    id: "C-15",
+    label: "DoC matches NB and certificate",
+    release: 1,
+    method: "rule",
+    needsExpert: false,
+    documentSlots: ["eu_doc", "nb_certificate", "nb_application", "device_description", "labels"],
+    documentsCompared: "DoC, NB certificate, NB application",
+  },
+  {
+    id: "C-16",
+    label: "PMS → PSUR → PER → SSP chain and dates",
+    release: 2,
+    method: "llm_extract_rule",
+    needsExpert: false,
+    documentSlots: ["pms_plan", "pms_report_psur", "pmpf", "per", "ssp"],
+    documentsCompared: "PMS plan, PSUR, PMPF report, PER, SSP",
+  },
+  {
+    id: "C-17",
+    label: "Metrological traceability consistent",
+    release: 2,
+    method: "llm_extract_rule",
+    needsExpert: false,
+    documentSlots: ["analytical_performance", "ifu", "ssp"],
+    documentsCompared: "Traceability report, IFU, SSP",
+  },
+  {
+    id: "COMP",
+    label: "Single-document completeness",
+    release: 1,
+    method: "llm_extract_rule",
+    needsExpert: false,
+    documentSlots: [],
+    documentsCompared: "Required content within one document",
+  },
+  {
+    id: "LBL",
+    label: "Label vs IFU storage and handling",
+    release: 1,
+    method: "rule",
+    needsExpert: false,
+    documentSlots: ["labels", "ifu", "device_description"],
+    documentsCompared: "Label, IFU, device description",
+  },
+];
+
+const CHECK_BY_ID = new Map(DOSSIER_CHECKS.map((check) => [check.id, check]));
+
+export function getCheck(id: string): CheckDefinition | undefined {
+  return CHECK_BY_ID.get(id);
+}
+
+/** Module 6 release-1 cross-document checks (excludes COMP / LBL). */
+export const RELEASE_1_CHECK_IDS = DOSSIER_CHECKS.filter(
+  (check) => check.release === 1 && check.id.startsWith("C-")
+).map((check) => check.id);

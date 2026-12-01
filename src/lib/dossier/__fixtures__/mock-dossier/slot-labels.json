@@ -1,0 +1,27 @@
+{
+  "description": "Gold onboarding labels for the synthetic NeckarAmp CT/NG mock dossier (class C, Annex VIII Rule 3(a)). One entry per file: Module 2 slot(s), doc control, and whether the file is the current version when v1 and v2 are both uploaded. Revisions/dates come from each file's control table; the IFU carries its revision only in the Word page header (v1: 'Rev. C', no date of issue — MD-031) or a body line (v2: 'Date of issue: 20 Nov 2026 | Revision E').",
+  "scope": { "deviceClass": "C", "flags": [] },
+  "files": [
+    { "file": "v1/00_ND-TD-000_Document_index.docx", "docNumber": "ND-TD-000", "title": "Technical documentation index", "revision": "3", "issueDate": "2026-10-20", "slots": ["dossier_index"], "currentWithV2": false },
+    { "file": "v1/01_ND-TD-101_Device_description_and_specification.docx", "docNumber": "ND-TD-101", "title": "Device description and specification", "revision": "C", "issueDate": "2026-09-01", "slots": ["device_description", "udi_register", "intended_purpose", "classification_rationale", "accessories_generations"], "currentWithV2": true },
+    { "file": "v1/02_ND-TD-401_GSPR_checklist.docx", "docNumber": "ND-TD-401", "title": "General safety and performance requirements (GSPR) checklist", "revision": "B", "issueDate": "2026-09-20", "slots": ["gspr_checklist"], "currentWithV2": true },
+    { "file": "v1/03_ND-RM-501_Risk_management_summary.docx", "docNumber": "ND-RM-501", "title": "Risk management file summary (EN ISO 14971)", "revision": "2", "issueDate": "2026-08-15", "slots": ["risk_management"], "currentWithV2": true },
+    { "file": "v1/04_ND-PE-601_Performance_evaluation_plan.docx", "docNumber": "ND-PE-601", "title": "Performance evaluation plan", "revision": "1", "issueDate": "2026-03-10", "slots": ["pep"], "currentWithV2": true },
+    { "file": "v1/05_ND-PE-602_Performance_evaluation_report.docx", "docNumber": "ND-PE-602", "title": "Performance evaluation report", "revision": "1", "issueDate": "2026-09-10", "slots": ["per"], "currentWithV2": true },
+    { "file": "v1/06_ND-AP-611_Analytical_performance_summary.docx", "docNumber": "ND-AP-611", "title": "Analytical performance summary report", "revision": "2", "issueDate": "2026-07-30", "slots": ["analytical_performance", "stability"], "currentWithV2": true },
+    { "file": "v1/07_ND-LB-201_Instructions_for_use.docx", "docNumber": "ND-LB-201", "title": "Instructions for use", "revision": "C", "issueDate": null, "slots": ["ifu"], "currentWithV2": false },
+    { "file": "v1/08_ND-LB-202_Label_text.docx", "docNumber": "ND-LB-202", "title": "Label text (outer carton and component labels)", "revision": "B", "issueDate": "2026-09-15", "slots": ["labels"], "currentWithV2": true },
+    { "file": "v1/09_ND-PM-701_PMS_plan.docx", "docNumber": "ND-PM-701", "title": "Post-market surveillance plan", "revision": "1", "issueDate": "2026-09-05", "slots": ["pms_plan"], "currentWithV2": true },
+    { "file": "v1/10_ND-PM-702_PMPF_plan.docx", "docNumber": "ND-PM-702", "title": "Post-market performance follow-up (PMPF) plan", "revision": "1", "issueDate": "2026-09-05", "slots": ["pmpf"], "currentWithV2": true },
+    { "file": "v1/11_ND-SSP-801_SSP.docx", "docNumber": "ND-SSP-801", "title": "Summary of safety and performance (SSP) – for healthcare professionals", "revision": "1", "issueDate": "2026-09-25", "slots": ["ssp"], "currentWithV2": false },
+    { "file": "v1/12_ND-QA-901_EU_DoC_draft.docx", "docNumber": "ND-QA-901", "title": "EU declaration of conformity (draft)", "revision": "0.3", "issueDate": "2026-09-30", "slots": ["eu_doc"], "currentWithV2": false },
+    { "file": "v2/00_ND-TD-000_Document_index_v2.docx", "docNumber": "ND-TD-000", "title": "Technical documentation index", "revision": "4", "issueDate": "2026-11-25", "slots": ["dossier_index"], "currentWithV2": true },
+    { "file": "v2/07_ND-LB-201_Instructions_for_use_v2.docx", "docNumber": "ND-LB-201", "title": "Instructions for use", "revision": "E", "issueDate": "2026-11-20", "slots": ["ifu"], "currentWithV2": true },
+    { "file": "v2/11_ND-SSP-801_SSP_v2.docx", "docNumber": "ND-SSP-801", "title": "Summary of safety and performance (SSP) – for healthcare professionals", "revision": "2", "issueDate": "2026-11-20", "slots": ["ssp"], "currentWithV2": true },
+    { "file": "v2/12_ND-QA-901_EU_DoC_draft_v2.docx", "docNumber": "ND-QA-901", "title": "EU declaration of conformity (draft)", "revision": "0.4", "issueDate": "2026-11-21", "slots": ["eu_doc"], "currentWithV2": true }
+  ],
+  "expectedMissingSlotsV1": ["nb_application", "nb_certificate", "design", "manufacturing", "scientific_validity", "clinical_performance", "pms_report_psur"],
+  "expectedQueueConflicts": [
+    { "docNumber": "ND-LB-201", "kind": "revision_conflict", "detail": "File revision C; index ND-TD-000 rev 3 lists rev D (2026-09-15)" }
+  ]
+}

@@ -1,0 +1,171 @@
+/**
+ * Dossier gap checker eval against the synthetic mock dossier.
+ *
+ *   pnpm dossier-eval                                  # self-check (empty + gold findings)
+ *   pnpm dossier-eval -- --findings s1.json            # score S1 findings (EvalFinding[])
+ *   pnpm dossier-eval -- --v2-findings s2.json         # v1 → v2 scenario
+ *   pnpm dossier-eval -- --onboarding pred.json [--scenario v1|v1+v2]
+ *   add --json for machine-readable output
+ *
+ * Findings files hold `EvalFinding[]` ({ checkId, docNumbers, text }).
+ * Onboarding files hold `OnboardingPrediction[]`. Later checkpoints add a
+ * live mode that runs the pipeline on the fixtures; this file stays the
+ * single scorer so numbers are comparable across runs.
+ */
+
+import fs from "node:fs";
+import { RELEASE_1_CHECK_IDS } from "@/lib/dossier/catalogue/checks";
+import { requiredSlots } from "@/lib/dossier/catalogue/slots";
+import type { IvdrClass } from "@/lib/dossier/catalogue/scope-flags";
+import {
+  MOCK_DOSSIER_ANSWER_KEY as KEY,
+  MOCK_DOSSIER_SLOT_LABELS as LABELS,
+} from "@/lib/dossier/eval/mock-dossier";
+import {
+  goldFinding,
+  scoreFindings,
+  scoreV2Scenario,
+  type EvalFinding,
+  type FindingsScore,
+} from "@/lib/dossier/eval/score-findings";
+import {
+  labelsForScenario,
+  ONBOARDING_TARGETS,
+  scoreOnboarding,
+  type OnboardingPrediction,
+  type OnboardingScenario,
+} from "@/lib/dossier/eval/score-onboarding";
+
+type Args = {
+  findings?: string;
+  v2Findings?: string;
+  onboarding?: string;
+  scenario: OnboardingScenario;
+  json: boolean;
+};
+
+function parseArgs(argv: string[]): Args {
+  const args: Args = { scenario: "v1", json: false };
+  for (let i = 0; i < argv.length; i += 1) {
+    const flag = argv[i];
+    const next = () => {
+      const value = argv[++i];
+      if (!value) throw new Error(`${flag} needs a value`);
+      return value;
+    };
+    if (flag === "--findings") args.findings = next();
+    else if (flag === "--v2-findings") args.v2Findings = next();
+    else if (flag === "--onboarding") args.onboarding = next();
+    else if (flag === "--scenario") args.scenario = next() as OnboardingScenario;
+    else if (flag === "--json") args.json = true;
+    else if (flag === "--") continue;
+    else throw new Error(`Unknown flag ${flag}`);
+  }
+  return args;
+}
+
+const readJson = <T>(file: string): T => JSON.parse(fs.readFileSync(file, "utf8")) as T;
+const pct = (value: number | null) => (value == null ? "  —  " : `${(value * 100).toFixed(1).padStart(5)}%`);
+
+const TARGETS = { rule: { p: 0.95, r: 0.95 }, llm: { p: 0.85, r: 0.8 } };
+
+function printFindings(title: string, score: FindingsScore) {
+  console.log(`\n${title}`);
+  console.log("check  planted found findings  precision  recall   R1");
+  for (const row of score.perCheck) {
+    const r1 = RELEASE_1_CHECK_IDS.includes(row.checkId) ? "yes" : "";
+    console.log(
+      `${row.checkId.padEnd(6)} ${String(row.planted).padStart(7)} ${String(row.found).padStart(5)} ${String(row.findings).padStart(8)}  ${pct(row.precision)}   ${pct(row.recall)}  ${r1}`
+    );
+  }
+  const r1Issues = KEY.issues.filter((i) => RELEASE_1_CHECK_IDS.includes(i.checkId));
+  const r1Found = r1Issues.filter((i) => score.foundIssueIds.includes(i.id)).length;
+  console.log(
+    `overall: recall ${pct(score.overall.recall)} (${score.overall.found}/${score.overall.planted}), precision ${pct(score.overall.precision)}, R1 recall ${r1Found}/${r1Issues.length}`
+  );
+  console.log(
+    `by difficulty: ${Object.entries(score.byDifficulty).map(([d, v]) => `${d} ${v.found}/${v.planted}`).join(", ")}`
+  );
+  if (score.nearMissHits.length > 0) {
+    console.log(`near-miss false positives: ${score.nearMissHits.map((h) => h.controlId).join(", ")}`);
+  }
+  if (score.missedIssueIds.length > 0 && score.missedIssueIds.length < KEY.issues.length) {
+    console.log(`missed: ${score.missedIssueIds.join(", ")}`);
+  }
+  console.log(
+    `targets (Module 6): rule checks P≥${TARGETS.rule.p} R≥${TARGETS.rule.r}; LLM-assisted P≥${TARGETS.llm.p} R≥${TARGETS.llm.r}`
+  );
+}
+
+function selfCheck(json: boolean) {
+  const empty = scoreFindings(KEY, []);
+  const gold = scoreFindings(KEY, KEY.issues.map(goldFinding));
+  const s2Gold: EvalFinding[] = [
+    ...KEY.issues.filter((i) => !i.closedInV2).map(goldFinding),
+    ...KEY.v2Expected.map(goldFinding),
+  ];
+  const v2 = scoreV2Scenario(KEY, s2Gold);
+  const ok = empty.overall.recall === 0 && gold.overall.recall === 1 && gold.overall.precision === 1 && v2.pass;
+  if (json) {
+    console.log(JSON.stringify({ ok, empty: empty.overall, gold: gold.overall, v2Pass: v2.pass }, null, 2));
+  } else {
+    console.log(
+      `Answer key: ${KEY.issues.length} planted issues, ${KEY.nearMisses.length} near-miss controls, ${KEY.issues.filter((i) => i.closedInV2).length} closed by v2, ${KEY.v2Expected.length} new in v2`
+    );
+    printFindings("Self-check: empty finding set", empty);
+    printFindings("Self-check: gold finding set", gold);
+    console.log(`\nSelf-check: gold v2 scenario ${v2.pass ? "PASS" : "FAIL"} (${v2.rows.length} expectations)`);
+    console.log(ok ? "\nself-check OK" : "\nself-check FAILED");
+  }
+  if (!ok) process.exitCode = 1;
+}
+
+function main() {
+  const args = parseArgs(process.argv.slice(2));
+  if (!args.findings && !args.v2Findings && !args.onboarding) {
+    selfCheck(args.json);
+    return;
+  }
+
+  const output: Record<string, unknown> = {};
+  if (args.findings) {
+    const score = scoreFindings(KEY, readJson<EvalFinding[]>(args.findings));
+    output.findings = score;
+    if (!args.json) printFindings(`S1 findings: ${args.findings}`, score);
+  }
+  if (args.v2Findings) {
+    const v2 = scoreV2Scenario(KEY, readJson<EvalFinding[]>(args.v2Findings));
+    output.v2 = v2;
+    if (!args.json) {
+      const failed = v2.rows.filter((row) => !row.ok);
+      console.log(`\nv2 scenario: ${v2.pass ? "PASS" : "FAIL"} (${v2.rows.length - failed.length}/${v2.rows.length})`);
+      for (const row of failed) console.log(`  ✗ ${row.id} expected ${row.expectation}`);
+    }
+  }
+  if (args.onboarding) {
+    const scope = { deviceClass: LABELS.scope.deviceClass as IvdrClass, flags: [] };
+    const required = requiredSlots(scope).map((slot) => slot.key);
+    const score = scoreOnboarding(
+      LABELS,
+      readJson<OnboardingPrediction[]>(args.onboarding),
+      args.scenario,
+      required
+    );
+    output.onboarding = score;
+    if (!args.json) {
+      const t = ONBOARDING_TARGETS;
+      console.log(`\nOnboarding (${args.scenario}, ${labelsForScenario(LABELS, args.scenario).length} files)`);
+      console.log(`  auto-accept precision ${pct(score.autoAcceptPrecision)}  target ≥ ${pct(t.autoAcceptPrecision)}`);
+      console.log(`  auto-accept rate      ${pct(score.autoAcceptRate)}  target ≥ ${pct(t.autoAcceptRate)}`);
+      console.log(`  slot macro-F1         ${pct(score.slotMacroF1)}  target ≥ ${pct(t.slotMacroF1)}`);
+      console.log(`  false-missing rate    ${pct(score.falseMissingRate)}  target ≤ ${pct(t.falseMissingRate)}`);
+      console.log(`  false-present rate    ${pct(score.falsePresentRate)}  target ≤ ${pct(t.falsePresentRate)}`);
+      console.log(`  doc number / revision / date  ${pct(score.metadata.docNumber)} / ${pct(score.metadata.revision)} / ${pct(score.metadata.issueDate)}`);
+      console.log(`  current-revision accuracy ${pct(score.currentRevisionAccuracy)}  target ≥ ${pct(t.currentRevisionAccuracy)}`);
+      if (score.missingPredictions.length) console.log(`  no prediction for: ${score.missingPredictions.join(", ")}`);
+    }
+  }
+  if (args.json) console.log(JSON.stringify(output, null, 2));
+}
+
+main();
