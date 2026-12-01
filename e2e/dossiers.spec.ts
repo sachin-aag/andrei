@@ -132,6 +132,60 @@ test.describe("dossiers", () => {
     await expect(page.getByTestId("dossier-onboarding-steps")).toContainText("18 files uploaded, 1 could not be read");
   });
 
+  test("scope form: class drives slots, confirm needs identity fields", async ({ page }) => {
+    dossierId = await createDossierViaUi(page, uniqueDossierName("Scope"));
+    const slots = page.getByTestId("dossier-applicable-slots");
+    const form = page.getByTestId("dossier-scope-form");
+
+    await page.getByRole("radio", { name: "C" }).click();
+    await expect(slots.locator('[data-slot="ssp"]')).toBeVisible();
+    await expect(slots.locator('[data-slot="pms_report_psur"]')).toContainText("PSUR");
+    await page.getByRole("radio", { name: "B" }).click();
+    await expect(slots.locator('[data-slot="ssp"]')).toHaveCount(0);
+    await expect(slots.locator('[data-slot="pms_report_psur"]')).toContainText("PMS report");
+    await page.getByRole("radio", { name: "C" }).click();
+
+    const confirm = page.getByRole("button", { name: "Confirm scope" });
+    await expect(confirm).toBeDisabled();
+    await form.getByLabel("Manufacturer name").fill("Neckar Diagnostics GmbH");
+    await form.getByLabel("Basic UDI-DI(s) in scope").fill("TEST-BUDI-NDX-CTNG-01");
+    await form.getByLabel("Classification rule").fill("Annex VIII, Rule 3(a)");
+    await form.getByLabel("Notified body number").fill("9999");
+    await expect(confirm).toBeEnabled();
+    await confirm.click();
+
+    // No files yet: confirming moves on to the upload step.
+    await expect(page).toHaveURL(/\/documents$/, { timeout: 30_000 });
+    await expect(page.getByTestId("dossier-name").locator("..")).toContainText("Class C");
+    await page.getByRole("link", { name: "Scope" }).click();
+    await expect(page.getByTestId("dossier-scope-status")).toContainText("Confirmed");
+  });
+
+  test("scope pre-fill from uploaded documents shows sources and conflicts", async ({ page }) => {
+    dossierId = await createDossierViaUi(page, uniqueDossierName("Prefill"));
+    await page.getByRole("link", { name: "Documents" }).click();
+    await page.getByTestId("dossier-file-input").setInputFiles({
+      name: "mock-dossier.zip",
+      mimeType: "application/zip",
+      buffer: buildMockDossierZip(),
+    });
+    await expect(page.getByTestId("dossier-file-counts")).toContainText("17 read", { timeout: 90_000 });
+
+    await page.getByRole("link", { name: "Scope" }).click();
+    await page.getByRole("button", { name: "Pre-fill from documents" }).click();
+    const form = page.getByTestId("dossier-scope-form");
+    await expect(form.getByLabel("Basic UDI-DI(s) in scope")).toHaveValue("TEST-BUDI-NDX-CTNG-01", { timeout: 30_000 });
+    await expect(form.getByLabel("Manufacturer name")).toHaveValue("Neckar Diagnostics GmbH");
+    await expect(form.getByLabel("Notified body number")).toHaveValue("9999");
+    await expect(form.getByLabel("Trade name")).toHaveValue("NeckarAmp CT/NG Real-Time PCR Kit");
+    await expect(form).toContainText("Also seen: TEST-BUDI-NDX-CTNG-O1 in 11_ND-SSP-801_SSP.docx");
+    await expect(form).toContainText("Also seen: NeckarAmp CT/NG PCR Assay");
+    await expect(page.getByTestId("dossier-variants").locator("input").first()).toHaveValue("NDX-CTNG-96");
+
+    await page.getByRole("button", { name: "Confirm scope" }).click();
+    await expect(page.getByTestId("dossier-scope-status")).toContainText("Confirmed", { timeout: 15_000 });
+  });
+
   test("keeps dossier holder reports out of the reports list", async ({ page }) => {
     dossierId = await createDossierViaUi(page, uniqueDossierName("Holder check"));
     const response = await page.request.get("/api/reports");
