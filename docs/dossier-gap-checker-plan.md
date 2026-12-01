@@ -335,6 +335,14 @@ needs-expert). Counts are the planted issues in the mock dossier answer key.
 The answer key also has `COMP` (single-document completeness) and `LBL` (label vs
 IFU storage condition) items. In total, 29 of the 40 planted issues are R1.
 
+**Where each check is built:**
+
+| Phase | Checks |
+|---|---|
+| P5 (CP2) | Completeness per catalogue row / slot, `COMP`, C-13, C-14 |
+| P6 (CP2) | C-01..C-07, C-11, C-15, `LBL` |
+| P6b (CP2b, optional) | Release 2: C-08, C-09, C-10, C-12, C-16, C-17 |
+
 **Normalisers must canonicalise, not fuzz-match.** The near-miss controls require
 `10.0` = `10`, `FVU` = `first-void urine`, `15.09.2026` = `2026-09-15` and
 `−25/−15 °C` = `−25 °C to −15 °C`. The planted issues require `CTNG-O1` ≠
@@ -394,6 +402,7 @@ Everything ships behind `dossiersEnabled` (demo pack only).
 |---|---|---|
 | **CP1 — Onboard a dossier** | P0–P4 | Create a dossier, fill the scope, upload the mock zip, see it sorted into slots, work the confirmation queue |
 | **CP2 — First report** | P5–P6 | Freeze S1 and read cited completeness + R1 consistency findings; confirm / reject / accept risk |
+| **CP2b — Release-2 checks** (optional) | P6b | The six remaining Module 6 checks on the same S1 report, if wanted before a design-partner demo |
 | **CP3 — Close the loop, share the report** | P7–P8 | Upload v2, freeze S2, see closures / still-open / regression; overview, NB-readiness, matrix, XLSX/PDF export, attestation |
 | **CP4 — Tracked-change fixes** | P9 | Download a patched customer DOCX, open it in Word, re-upload, see the finding verified |
 
@@ -435,7 +444,7 @@ classification behaviour to change before checks are built on top.
 | Commit | Scope |
 |---|---|
 | **P5** Snapshot, completeness, C-13, C-14 | `dossier_snapshots` + freeze with label and version stamps; completeness per applicable catalogue row / slot, `COMP`, IFU-as-device-description, submission-format findings; C-14 revisions vs register; C-13 GSPR pointers + N/A reasons; `dossier_findings` + fingerprints; findings tab + basic card |
-| **P6** Extraction + R1 checks | `dossier_extracted_fields` + `dossier_llm_cache`; field families (identity, classification, intended purpose, specimens, user, analytical performance, NB/certificate) with canonicalising normalisers; C-01..C-07, C-11, C-15; verbatim citation guard; full finding card (side-by-side passages, reference value, catalogue row IDs, confirm / reject / accept risk with named reviewer) |
+| **P6** Extraction + R1 checks | `dossier_extracted_fields` + `dossier_llm_cache`; field families (identity, classification, intended purpose, specimens, user, analytical performance, NB/certificate) with canonicalising normalisers; C-01..C-07, C-11, C-15, `LBL` (label vs IFU storage and handling, same extracted fields); verbatim citation guard; full finding card (side-by-side passages, reference value, catalogue row IDs, confirm / reject / accept risk with named reviewer) |
 
 **Automated gate:** `pnpm dossier-eval` on v1 against the §5 targets, reported
 per check (rule checks P/R ≥ 0.95, LLM-assisted P ≥ 0.85 / R ≥ 0.80), zero
@@ -457,7 +466,26 @@ target rather than tuning silently.
 
 **Your decision at CP2:** Is finding quality and wording good enough to show a
 design partner? Which checks need tuning? Do the confidence and severity
-thresholds feel right?
+thresholds feel right? **Do we build CP2b (release-2 checks) before CP3, or go
+straight to CP3?**
+
+### CP2b — Release-2 checks (P6b, optional)
+
+Only if chosen at CP2. Same finding card, snapshot and eval as P6.
+
+| Commit | Scope |
+|---|---|
+| **P6b** Release-2 checks | C-08 indications / contraindications / population and C-09 residual risks → IFU warnings (LLM, always "needs expert", never auto-closed); C-10 interfering substances IFU vs interference study; C-12 clinical performance claims vs reports (numeric + arithmetic); C-16 PMS → PSUR → PER → SSP chain and dates; C-17 metrological traceability |
+
+**Automated gate:** `pnpm dossier-eval` per check against the same §5 targets;
+needs-expert checks report precision only. Zero findings on near-miss controls.
+
+**You test:** open the planted C-08 / C-09 / C-10 / C-12 issues from the answer
+key and check that each is cited from both sides and that the needs-expert ones
+are labelled as such.
+
+**Your decision at CP2b:** Are the needs-expert findings useful, or noise
+without an RA reviewer?
 
 ### CP3 — Close the loop, share the report (P7–P8)
 
@@ -550,12 +578,15 @@ workspace, MDR catalogue, NB-sampling view, family UI.
    member with the right role?
 4. **Holder ownership.** One holder report per dossier (proposed) vs per user.
    Per dossier keeps retrieval scoped and deletion clean.
-5. **Answer-key counts for C-16 / C-17 / COMP / LBL.** Truncated in the Drive
+5. **AI fallback for unclassified files.** P4 shipped rules only (all Module 2
+   targets met on the mock dossier). The LLM fallback for files the rules can't
+   place is not built yet: before CP2 or after? Decide at CP1.
+6. **Answer-key counts for C-16 / C-17 / COMP / LBL.** Truncated in the Drive
    read. Confirmed during P0 when the key is converted to JSON.
-6. **Later decisions, not blocking R1:** read-only SharePoint/Drive connectors
+7. **Later decisions, not blocking R1:** read-only SharePoint/Drive connectors
    (Module 2 puts them second; the plan has them in R2), legacy .doc/.xls
    conversion, NB-sampling view per IVR / EMDN+IVP group, family UI.
-7. **Compliance prerequisites before any real customer dossier:** DPA mirroring
+8. **Compliance prerequisites before any real customer dossier:** DPA mirroring
    GDPR Art. 28(3), a published sub-processor list, EU-region LLM endpoints with
    no-retention terms, a no-training clause. RA/legal to confirm the Part 11
    position (analysis copies, no e-signatures in v1).
