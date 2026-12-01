@@ -111,48 +111,68 @@ export async function classifyDossier(input: {
         .where(eq(dossierDocumentVersions.id, file.id));
     }
 
-    // Machine suggestions: replace the previous machine ones, keep human decisions.
+    // Machine suggestions are updated in place (stable ids: a queue the user
+    // loaded before this run can still confirm them), new ones inserted and
+    // stale ones dropped. Human decisions are never touched: every write is
+    // guarded by a machine state, so a confirm that commits mid-run wins.
     const versionIds = result.files.map((file) => file.id);
-    if (versionIds.length > 0) {
-      await tx
-        .delete(dossierSlotAssignments)
-        .where(
-          and(
-            inArray(dossierSlotAssignments.versionId, versionIds),
-            inArray(dossierSlotAssignments.state, ["auto_accepted", "queued"]),
-            sql`${dossierSlotAssignments.method} <> 'user'`
-          )
-        );
-    }
-    const kept = versionIds.length
+    const existing = versionIds.length
       ? await tx
           .select({
+            id: dossierSlotAssignments.id,
             versionId: dossierSlotAssignments.versionId,
             slotKey: dossierSlotAssignments.slotKey,
-            sectionAnchor: dossierSlotAssignments.sectionAnchor,
+            state: dossierSlotAssignments.state,
+            method: dossierSlotAssignments.method,
           })
           .from(dossierSlotAssignments)
           .where(inArray(dossierSlotAssignments.versionId, versionIds))
       : [];
-    const decided = new Set(kept.map((row) => `${row.versionId}|${row.slotKey}`));
+    const isMachine = (row: (typeof existing)[number]) =>
+      (row.state === "auto_accepted" || row.state === "queued") && row.method !== "user";
+    const byKey = new Map(existing.map((row) => [`${row.versionId}|${row.slotKey}`, row]));
+    const stillSuggested = new Set<string>();
+    const machineGuard = and(
+      inArray(dossierSlotAssignments.state, ["auto_accepted", "queued"]),
+      sql`${dossierSlotAssignments.method} <> 'user'`
+    );
     for (const file of result.files) {
       const auto = isAutoAccepted(file, result.conflicts);
       for (const suggestion of file.suggestions) {
-        if (decided.has(`${file.id}|${suggestion.slot}`)) continue;
+        const key = `${file.id}|${suggestion.slot}`;
+        stillSuggested.add(key);
+        const row = byKey.get(key);
+        const values = {
+          sectionAnchor: suggestion.sectionAnchor,
+          confidence: suggestion.confidence,
+          evidenceQuote: suggestion.evidenceQuote,
+          state: auto ? ("auto_accepted" as const) : ("queued" as const),
+        };
+        if (row) {
+          if (!isMachine(row)) continue;
+          await tx
+            .update(dossierSlotAssignments)
+            .set(values)
+            .where(and(eq(dossierSlotAssignments.id, row.id), machineGuard));
+          continue;
+        }
         await tx
           .insert(dossierSlotAssignments)
-          .values({
-            dossierId: dossier.id,
-            versionId: file.id,
-            slotKey: suggestion.slot,
-            sectionAnchor: suggestion.sectionAnchor,
-            confidence: suggestion.confidence,
-            method: "rule",
-            evidenceQuote: suggestion.evidenceQuote,
-            state: auto ? "auto_accepted" : "queued",
-          })
+          .values({ dossierId: dossier.id, versionId: file.id, slotKey: suggestion.slot, method: "rule", ...values })
           .onConflictDoNothing();
       }
+    }
+    const stale = existing.filter((row) => isMachine(row) && !stillSuggested.has(`${row.versionId}|${row.slotKey}`));
+    if (stale.length > 0) {
+      await tx.delete(dossierSlotAssignments).where(
+        and(
+          inArray(
+            dossierSlotAssignments.id,
+            stale.map((row) => row.id)
+          ),
+          machineGuard
+        )
+      );
     }
 
     // Queue conflicts: upsert current ones, drop unresolved ones that went away.

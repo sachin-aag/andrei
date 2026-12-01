@@ -45,3 +45,17 @@ export async function PUT(req: Request, { params }: Params) {
   if (!result.ok) return NextResponse.json({ error: result.error, missing: result.missing }, { status: 400 });
   return NextResponse.json(result);
 }
+
+/**
+ * Keepalive draft save sent by the scope form's autosave when the tab is
+ * closed or the user navigates away mid-edit. Never confirms.
+ */
+export async function POST(req: Request, ctx: Params) {
+  const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  const draft = new Request(req.url, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...body, confirm: false }),
+  });
+  return PUT(draft, ctx);
+}

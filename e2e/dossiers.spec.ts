@@ -172,13 +172,18 @@ test.describe("dossiers", () => {
     await expect(slots.locator('[data-slot="pms_report_psur"]')).toContainText("PMS report");
     await page.getByRole("radio", { name: "C" }).click();
 
+    // Confirming with required fields empty is refused and names them.
     const confirm = page.getByRole("button", { name: "Confirm scope" });
-    await expect(confirm).toBeDisabled();
+    await confirm.click();
+    await expect(page.getByTestId("dossier-scope-missing")).toContainText("Manufacturer, Basic UDI-DI");
+    await expect(form.locator('[data-missing="true"]')).toHaveCount(4);
+    await expect(page.getByTestId("dossier-scope-status")).toContainText("Not confirmed");
+
     await form.getByLabel("Manufacturer name").fill("Neckar Diagnostics GmbH");
     await form.getByLabel("Basic UDI-DI(s) in scope").fill("TEST-BUDI-NDX-CTNG-01");
     await form.getByLabel("Classification rule").fill("Annex VIII, Rule 3(a)");
     await form.getByLabel("Notified body number").fill("9999");
-    await expect(confirm).toBeEnabled();
+    await expect(form.locator('[data-missing="true"]')).toHaveCount(0);
     await confirm.click();
 
     // No files yet: confirming moves on to the upload step.
@@ -186,6 +191,26 @@ test.describe("dossiers", () => {
     await expect(page.getByTestId("dossier-name").locator("..")).toContainText("Class C");
     await dossierTab(page, "Scope").click();
     await expect(page.getByTestId("dossier-scope-status")).toContainText("Confirmed");
+  });
+
+  test("scope drafts autosave, including when the user leaves right after typing", async ({ page }) => {
+    dossierId = await createDossierViaUi(page, uniqueDossierName("Autosave"));
+    await dossierTab(page, "Scope").click();
+    const form = page.getByTestId("dossier-scope-form");
+
+    await form.getByLabel("Manufacturer name").fill("Neckar Diagnostics GmbH");
+    await expect(page.getByTestId("dossier-scope-save-status")).toContainText("Draft saved", { timeout: 15_000 });
+    await page.reload();
+    await expect(form.getByLabel("Manufacturer name")).toHaveValue("Neckar Diagnostics GmbH", { timeout: 30_000 });
+
+    // Leave before the 1.5 s debounce fires: the keepalive save still lands.
+    await form.getByLabel("Trade name").fill("NeckarAmp CT/NG");
+    await page.goto("/dossiers");
+    await expect(async () => {
+      const response = await page.request.get(`/api/dossiers/${dossierId}/scope`);
+      const body = (await response.json()) as { scope: { tradeName: string } };
+      expect(body.scope.tradeName).toBe("NeckarAmp CT/NG");
+    }).toPass({ timeout: 15_000 });
   });
 
   test("scope pre-fill from uploaded documents shows sources and conflicts", async ({ page }) => {

@@ -1,14 +1,25 @@
 "use client";
 
-import { cloneElement, isValidElement, useId, useMemo, useState } from "react";
+import { cloneElement, isValidElement, useCallback, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
+import { AlertCircle, Check, CheckCircle2, Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { useAutoSave, type AutoSaveContext } from "@/hooks/use-auto-save";
 import { cn } from "@/lib/utils";
 import {
   DEVICE_FLAG_LABELS,
@@ -63,8 +74,16 @@ function isEmpty(value: unknown): boolean {
   return value == null || value === "" || (Array.isArray(value) && value.length === 0);
 }
 
-const selectClass =
-  "h-9 w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--ring)] disabled:opacity-60";
+const formatDeadline = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+/** Legacy options read better without repeating "98/79/EC" on every line (the group label carries it). */
+const LEGACY_SHORT_LABELS: Record<Exclude<DossierScope["legacyStatus"], "none">, string> = {
+  directive_certificate: "Notified body certificate",
+  self_declared_now_d: "Self-declared, now class D",
+  self_declared_now_c: "Self-declared, now class C",
+  self_declared_now_b_or_sterile_a: "Self-declared, now class B or sterile A",
+};
 
 export function DossierScopeForm({
   dossierId,
@@ -83,15 +102,46 @@ export function DossierScopeForm({
   const [scope, setScope] = useState(initialScope);
   const [confirmedAt, setConfirmedAt] = useState(initialConfirmedAt);
   const [hints, setHints] = useState<Hints>({});
-  const [saving, setSaving] = useState<"draft" | "confirm" | null>(null);
+  const [confirming, setConfirming] = useState(false);
+  const [showMissing, setShowMissing] = useState(false);
   const [prefilling, setPrefilling] = useState(false);
-  const [dirty, setDirty] = useState(false);
   const disabled = !canEdit;
+  const savedClass = useRef(initialScope.deviceClass);
 
   function update<K extends keyof DossierScope>(key: K, value: DossierScope[K]) {
     setScope((current) => ({ ...current, [key]: value }));
-    setDirty(true);
+    // Any edit unconfirms (the server clears it on the next save too).
+    setConfirmedAt(null);
   }
+
+  // Drafts save themselves like report sections: 1.5 s after the last edit,
+  // and with a keepalive POST if the tab closes or the user navigates away.
+  const persistDraft = useCallback(
+    async (value: DossierScope, context?: AutoSaveContext) => {
+      const response = await fetch(`/api/dossiers/${dossierId}/scope`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scope: value, confirm: false }),
+        signal: context?.signal,
+      });
+      const data = (await response.json().catch(() => ({}))) as { error?: string; confirmedAt?: string | null };
+      if (!response.ok) throw new Error(data.error ?? "Could not save the scope");
+      // The header's class badge is server-rendered.
+      if (value.deviceClass !== savedClass.current) {
+        savedClass.current = value.deviceClass;
+        router.refresh();
+      }
+    },
+    [dossierId, router]
+  );
+  const autosave = useAutoSave({
+    value: scope,
+    onSave: persistDraft,
+    enabled: canEdit && !confirming,
+    persistOnLeave: canEdit,
+    beaconUrl: `/api/dossiers/${dossierId}/scope`,
+    beaconSerialize: (value) => JSON.stringify({ scope: value, confirm: false }),
+  });
 
   const applicability = useMemo(() => applicabilityScopeOf(scope), [scope]);
   const slotsByState = useMemo(() => {
@@ -100,32 +150,46 @@ export function DossierScopeForm({
     return { required, notApplicable };
   }, [applicability]);
   const missing = missingRequiredScopeFields(scope);
+  /** Red outline on a required field only after a confirm attempt. */
+  const flag = (name: string) => showMissing && missing.includes(name);
 
-  async function save(confirm: boolean) {
-    setSaving(confirm ? "confirm" : "draft");
+  async function confirmScope() {
+    if (missing.length > 0) {
+      setShowMissing(true);
+      toast.error(`Fill in ${missing.join(", ")} to confirm the scope`);
+      requestAnimationFrame(() => {
+        const first = document.querySelector<HTMLElement>('[data-missing="true"]');
+        first?.scrollIntoView({ behavior: "smooth", block: "center" });
+        first?.querySelector<HTMLElement>("input, button")?.focus({ preventScroll: true });
+      });
+      return;
+    }
+    setConfirming(true);
     try {
+      // Let any in-flight draft land first so it cannot clear the confirmation after it.
+      await autosave.flush().catch(() => {});
       const response = await fetch(`/api/dossiers/${dossierId}/scope`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ scope, confirm }),
+        body: JSON.stringify({ scope, confirm: true }),
       });
       const data = (await response.json().catch(() => ({}))) as {
         error?: string;
         confirmedAt?: string | null;
         scope?: DossierScope;
       };
-      if (!response.ok) throw new Error(data.error ?? "Could not save the scope");
+      if (!response.ok) throw new Error(data.error ?? "Could not confirm the scope");
+      autosave.markPersisted(scope);
+      savedClass.current = scope.deviceClass;
       setConfirmedAt(data.confirmedAt ?? null);
-      if (data.scope) setScope(data.scope);
-      setDirty(false);
-      toast.success(confirm ? "Scope confirmed" : "Scope saved");
+      toast.success("Scope confirmed");
       // Navigate first, then refresh so the shared layout header (class badge) re-renders.
-      if (confirm && fileCount === 0) router.push(dossierHref(dossierId, "documents"));
+      if (fileCount === 0) router.push(dossierHref(dossierId, "documents"));
       router.refresh();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not save the scope");
+      toast.error(error instanceof Error ? error.message : "Could not confirm the scope");
     } finally {
-      setSaving(null);
+      setConfirming(false);
     }
   }
 
@@ -166,7 +230,7 @@ export function DossierScopeForm({
       }
       setScope(next);
       setHints(nextHints);
-      setDirty(true);
+      if (filled > 0) setConfirmedAt(null);
       const conflicts = Object.values(nextHints).filter((hint) => hint && hint.alternatives.length > 0).length;
       toast.success(
         `Filled ${filled} field${filled === 1 ? "" : "s"} from ${data.scannedFiles?.length ?? 0} document${data.scannedFiles?.length === 1 ? "" : "s"}${conflicts ? `; ${conflicts} field${conflicts === 1 ? " has" : "s have"} conflicting values` : ""}. Check them, then confirm.`
@@ -184,7 +248,7 @@ export function DossierScopeForm({
         className="min-w-0 flex-1 space-y-8"
         onSubmit={(event) => {
           event.preventDefault();
-          void save(true);
+          void confirmScope();
         }}
         data-testid="dossier-scope-form"
       >
@@ -196,15 +260,18 @@ export function DossierScopeForm({
               consistency checks compare documents against.
             </p>
           </div>
-          <div className="flex items-center gap-2" data-testid="dossier-scope-status">
-            {confirmedAt && !dirty ? (
-              <Badge variant="success">
-                <CheckCircle2 className="mr-1 size-3" aria-hidden />
-                Confirmed {new Date(confirmedAt).toLocaleDateString("en-GB")}
-              </Badge>
-            ) : (
-              <Badge variant="warning">{dirty ? "Unsaved changes" : "Not confirmed"}</Badge>
-            )}
+          <div className="flex items-center gap-3">
+            {canEdit && <SaveStatus status={autosave.status} />}
+            <div data-testid="dossier-scope-status">
+              {confirmedAt ? (
+                <Badge variant="success">
+                  <CheckCircle2 className="mr-1 size-3" aria-hidden />
+                  Confirmed {new Date(confirmedAt).toLocaleDateString("en-GB")}
+                </Badge>
+              ) : (
+                <Badge variant="warning">Not confirmed</Badge>
+              )}
+            </div>
           </div>
         </div>
 
@@ -222,7 +289,7 @@ export function DossierScopeForm({
         )}
 
         <Section title="Manufacturer">
-          <Field label="Manufacturer name" required hint={hints.manufacturerName}>
+          <Field label="Manufacturer name" required missing={flag("Manufacturer")} hint={hints.manufacturerName}>
             <Input value={scope.manufacturerName} disabled={disabled} onChange={(e) => update("manufacturerName", e.target.value)} />
           </Field>
           <Field label="SRN" hint={hints.srn}>
@@ -237,6 +304,7 @@ export function DossierScopeForm({
           <Field
             label="Basic UDI-DI(s) in scope"
             required
+            missing={flag("Basic UDI-DI")}
             hint={hints.basicUdiDis}
             help="The scope key: the notified body samples one Basic UDI-DI. Separate several with commas."
           >
@@ -257,7 +325,7 @@ export function DossierScopeForm({
         </Section>
 
         <Section title="Classification">
-          <Field label="Class" required hint={hints.deviceClass}>
+          <Field label="Class" required missing={flag("Class")} hint={hints.deviceClass}>
             <div className="flex gap-2" role="radiogroup" aria-label="Class">
               {IVDR_CLASSES.map((value) => (
                 <button
@@ -279,7 +347,7 @@ export function DossierScopeForm({
               ))}
             </div>
           </Field>
-          <Field label="Classification rule" required hint={hints.classificationRule}>
+          <Field label="Classification rule" required missing={flag("Classification rule")} hint={hints.classificationRule}>
             <Input
               value={scope.classificationRule}
               disabled={disabled}
@@ -330,24 +398,27 @@ export function DossierScopeForm({
 
         <Section title="Notified body and certificate">
           <Field label="Conformity assessment route" hint={hints.conformityRoute}>
-            <select
-              className={selectClass}
+            <ScopeSelect
               value={scope.conformityRoute}
               disabled={disabled}
-              onChange={(e) => update("conformityRoute", e.target.value)}
+              placeholder="Select a route"
+              onChange={(value) => update("conformityRoute", value)}
             >
-              <option value="">Select…</option>
               {[...new Set([...CONFORMITY_ROUTES, ...(scope.conformityRoute ? [scope.conformityRoute] : [])])].map((route) => (
-                <option key={route} value={route}>
+                <SelectItem key={route} value={route}>
                   {route}
-                </option>
+                </SelectItem>
               ))}
-            </select>
+            </ScopeSelect>
           </Field>
           <Field label="Notified body name" hint={hints.nbName}>
             <Input value={scope.nbName} disabled={disabled} onChange={(e) => update("nbName", e.target.value)} />
           </Field>
-          <Field label="Notified body number" required={scope.deviceClass !== "A"} hint={hints.nbNumber}>
+          <Field
+            label="Notified body number"
+            required={scope.deviceClass !== "A"}
+            missing={flag("Notified body number")}
+            hint={hints.nbNumber}>
             <Input
               value={scope.nbNumber}
               disabled={disabled}
@@ -371,18 +442,28 @@ export function DossierScopeForm({
 
         <Section title="Legacy status, markets and purpose">
           <Field label="Legacy status">
-            <select
-              className={selectClass}
+            <ScopeSelect
               value={scope.legacyStatus}
               disabled={disabled}
-              onChange={(e) => update("legacyStatus", e.target.value as DossierScope["legacyStatus"])}
+              onChange={(value) => update("legacyStatus", value as DossierScope["legacyStatus"])}
             >
-              {LEGACY_STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {status === "none" ? "Not a legacy device" : LEGACY_DEADLINES[status].label}
-                </option>
-              ))}
-            </select>
+              <SelectItem value="none" description="New device, or already certified under the IVDR">
+                Not a legacy device
+              </SelectItem>
+              <SelectSeparator />
+              <SelectGroup>
+                <SelectLabel>Legacy under Directive 98/79/EC (Art. 110)</SelectLabel>
+                {LEGACY_STATUSES.filter((status) => status !== "none").map((status) => (
+                  <SelectItem
+                    key={status}
+                    value={status}
+                    description={`On the market until ${formatDeadline(LEGACY_DEADLINES[status].marketUntil)} · NB application by ${formatDeadline(LEGACY_DEADLINES[status].nbApplicationBy)}`}
+                  >
+                    {LEGACY_SHORT_LABELS[status]}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </ScopeSelect>
           </Field>
           {scope.legacyStatus !== "none" && (
             <>
@@ -414,19 +495,18 @@ export function DossierScopeForm({
             </div>
           </Field>
           <Field label="Dossier purpose">
-            <select
-              className={selectClass}
+            <ScopeSelect
               value={scope.dossierPurpose ?? ""}
               disabled={disabled}
-              onChange={(e) => update("dossierPurpose", (e.target.value || null) as DossierScope["dossierPurpose"])}
+              placeholder="Select a purpose"
+              onChange={(value) => update("dossierPurpose", (value || null) as DossierScope["dossierPurpose"])}
             >
-              <option value="">Select…</option>
               {DOSSIER_PURPOSES.map((purpose) => (
-                <option key={purpose} value={purpose}>
+                <SelectItem key={purpose} value={purpose}>
                   {DOSSIER_PURPOSE_LABELS[purpose]}
-                </option>
+                </SelectItem>
               ))}
-            </select>
+            </ScopeSelect>
           </Field>
           <Field label="Submission language(s)" help="e.g. EN, DE, FR">
             <Input value={scope.languages.join(", ")} disabled={disabled} onChange={(e) => update("languages", splitList(e.target.value))} />
@@ -436,14 +516,15 @@ export function DossierScopeForm({
         {canEdit && (
           <div className="sticky bottom-0 -mx-6 flex items-center justify-end gap-2 border-t border-[var(--border)] bg-[var(--background)] px-6 py-3">
             {missing.length > 0 && (
-              <span className="mr-auto text-xs text-[var(--muted-foreground)]">To confirm, fill in: {missing.join(", ")}</span>
+              <span
+                className={cn("mr-auto text-xs", showMissing ? "text-[var(--destructive)]" : "text-[var(--muted-foreground)]")}
+                data-testid="dossier-scope-missing"
+              >
+                To confirm, fill in: {missing.join(", ")}
+              </span>
             )}
-            <Button type="button" variant="outline" disabled={saving != null} onClick={() => save(false)}>
-              {saving === "draft" && <Loader2 className="size-4 animate-spin" aria-hidden />}
-              Save draft
-            </Button>
-            <Button type="submit" disabled={saving != null || missing.length > 0}>
-              {saving === "confirm" && <Loader2 className="size-4 animate-spin" aria-hidden />}
+            <Button type="submit" disabled={confirming}>
+              {confirming && <Loader2 className="size-4 animate-spin" aria-hidden />}
               Confirm scope
             </Button>
           </div>
@@ -481,6 +562,58 @@ export function DossierScopeForm({
   );
 }
 
+function SaveStatus({ status }: { status: "idle" | "saving" | "saved" | "error" }) {
+  if (status === "idle") return null;
+  return (
+    <span className="flex items-center gap-1 text-xs text-[var(--muted-foreground)]" data-testid="dossier-scope-save-status" aria-live="polite">
+      {status === "saving" && (
+        <>
+          <Loader2 className="size-3 animate-spin" aria-hidden />
+          Saving…
+        </>
+      )}
+      {status === "saved" && (
+        <>
+          <Check className="size-3" aria-hidden />
+          Draft saved
+        </>
+      )}
+      {status === "error" && (
+        <span className="flex items-center gap-1 text-[var(--destructive)]">
+          <AlertCircle className="size-3" aria-hidden />
+          Could not save. Check your connection.
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** Radix select; `id` goes on the trigger so the Field label points at it. */
+function ScopeSelect({
+  id,
+  value,
+  disabled,
+  placeholder,
+  onChange,
+  children,
+}: {
+  id?: string;
+  value: string;
+  disabled?: boolean;
+  placeholder?: string;
+  onChange: (value: string) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <Select value={value || undefined} onValueChange={onChange} disabled={disabled}>
+      <SelectTrigger id={id} className="bg-[var(--background)]">
+        <SelectValue placeholder={placeholder} />
+      </SelectTrigger>
+      <SelectContent>{children}</SelectContent>
+    </Select>
+  );
+}
+
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <fieldset className="rounded-lg border border-[var(--border)] bg-[var(--card)] p-4">
@@ -493,12 +626,14 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function Field({
   label,
   required,
+  missing,
   help,
   hint,
   children,
 }: {
   label: string;
   required?: boolean;
+  missing?: boolean;
   help?: string;
   hint?: Hint;
   children: React.ReactNode;
@@ -508,12 +643,16 @@ function Field({
     ? cloneElement(children, { id: children.props.id ?? id })
     : children;
   return (
-    <div className="space-y-1.5">
+    <div
+      className={cn("space-y-1.5", missing && "[&_input]:border-[var(--destructive)] [&_[role=radio]]:border-[var(--destructive)]")}
+      data-missing={missing ? "true" : undefined}
+    >
       <Label htmlFor={id}>
         {label}
         {required && <span className="ml-0.5 text-[var(--destructive)]">*</span>}
       </Label>
       {control}
+      {missing && <p className="text-xs text-[var(--destructive)]">Required to confirm the scope.</p>}
       {help && <p className="text-xs text-[var(--muted-foreground)]">{help}</p>}
       {hint && <HintLine hint={hint} />}
     </div>
