@@ -74,8 +74,8 @@ async function createDossierViaUi(page: Page, name: string): Promise<string> {
   await page.getByTestId("new-dossier").click();
   await page.getByLabel("Dossier name").fill(name);
   await page.getByRole("button", { name: "Create dossier" }).click();
-  await expect(page).toHaveURL(/\/dossiers\/[^/]+\/scope$/, { timeout: 30_000 });
-  const match = /\/dossiers\/([^/]+)\/scope$/.exec(page.url());
+  await expect(page).toHaveURL(/\/dossiers\/[^/]+$/, { timeout: 30_000 });
+  const match = /\/dossiers\/([^/]+)$/.exec(page.url());
   if (!match) throw new Error(`Unexpected URL ${page.url()}`);
   return match[1]!;
 }
@@ -104,12 +104,12 @@ test.describe("dossiers", () => {
     dossierId = await createDossierViaUi(page, name);
     await expect(page.getByTestId("dossier-name")).toHaveText(name);
 
-    await dossierTab(page, "Overview").click();
-    await expect(page.getByTestId("dossier-onboarding-steps")).toContainText("Confirm the scope");
+    const steps = page.getByTestId("dossier-onboarding-steps");
+    await expect(steps).toContainText("1. Upload the technical documentation");
+    await expect(steps).toContainText("2. Confirm the scope");
 
     const renamed = `${name} (renamed)`;
-    await page.getByRole("button", { name: "Dossier actions" }).click();
-    await page.getByRole("menuitem", { name: "Rename" }).click();
+    await page.getByRole("button", { name: "Rename dossier" }).click();
     await page.getByLabel("Dossier name").fill(renamed);
     await page.getByRole("button", { name: "Save" }).click();
     await expect(page.getByTestId("dossier-name")).toHaveText(renamed);
@@ -160,6 +160,7 @@ test.describe("dossiers", () => {
 
   test("scope form: class drives slots, confirm needs identity fields", async ({ page }) => {
     dossierId = await createDossierViaUi(page, uniqueDossierName("Scope"));
+    await dossierTab(page, "Scope").click();
     const slots = page.getByTestId("dossier-applicable-slots");
     const form = page.getByTestId("dossier-scope-form");
 

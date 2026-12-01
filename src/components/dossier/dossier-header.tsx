@@ -88,6 +88,20 @@ export function DossierHeader({
             <h1 className="truncate text-xl font-semibold tracking-tight" data-testid="dossier-name">
               {name}
             </h1>
+            {canEdit && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-7 shrink-0 text-[var(--muted-foreground)]"
+                aria-label="Rename dossier"
+                onClick={() => {
+                  setDraftName(name);
+                  setRenaming(true);
+                }}
+              >
+                <Pencil className="size-3.5" aria-hidden />
+              </Button>
+            )}
             {deviceClass && <Badge variant="outline">Class {deviceClass}</Badge>}
             {!canEdit && <Badge variant="secondary">View only</Badge>}
           </div>
@@ -100,10 +114,6 @@ export function DossierHeader({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => setRenaming(true)}>
-                <Pencil className="size-4" aria-hidden />
-                Rename
-              </DropdownMenuItem>
               <DropdownMenuItem
                 onSelect={() => setDeleting(true)}
                 className="text-[var(--destructive)]"

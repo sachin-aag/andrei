@@ -144,8 +144,8 @@ function CreateDossierDialog({
       if (!response.ok || !data.dossier) {
         throw new Error(data.error ?? "Could not create the dossier");
       }
-      // Module 2: scope comes before files.
-      router.push(dossierHref(data.dossier.id, "scope"));
+      // Overview lists the onboarding steps; upload first so scope can be pre-filled.
+      router.push(dossierHref(data.dossier.id));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not create the dossier");
       setCreating(false);

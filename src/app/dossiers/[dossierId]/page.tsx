@@ -20,13 +20,6 @@ export default async function DossierOverviewPage({
 
   const steps = [
     {
-      done: progress.scopeConfirmed,
-      title: "Confirm the scope",
-      detail: "Basic UDI-DI, class and rule, notified body and certificate. These become the reference values for every check.",
-      href: dossierHref(dossierId, "scope"),
-      cta: progress.scopeConfirmed ? "Review scope" : "Fill in scope",
-    },
-    {
       done: progress.fileCount > 0,
       title: "Upload the technical documentation",
       detail:
@@ -35,6 +28,15 @@ export default async function DossierOverviewPage({
           : "Drop the dossier folder or a zip. Folder paths are kept as a sorting clue.",
       href: dossierHref(dossierId, "documents"),
       cta: progress.fileCount > 0 ? "Open documents" : "Upload files",
+    },
+    {
+      done: progress.scopeConfirmed,
+      title: "Confirm the scope",
+      detail: progress.fileCount > 0
+          ? "Use Pre-fill from documents, then check the values. Basic UDI-DI, class and notified body become the reference for every check."
+          : "Basic UDI-DI, class and rule, notified body and certificate. Upload first and these can be pre-filled from your documents.",
+      href: dossierHref(dossierId, "scope"),
+      cta: progress.scopeConfirmed ? "Review scope" : "Fill in scope",
     },
     {
       done: progress.fileCount > 0 && progress.queuedCount === 0 && progress.unclassifiedCount === 0,
@@ -52,7 +54,7 @@ export default async function DossierOverviewPage({
     <div className="mx-auto max-w-3xl px-6 py-8">
       <h2 className="text-base font-semibold">Onboarding</h2>
       <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-        Scope first, then files, then a person confirms how they were sorted. The first report
+        Files first, then the scope (pre-filled from them), then a person confirms how they were sorted. The first report
         runs on a frozen snapshot after that.
       </p>
       <ol className="mt-6 space-y-3" data-testid="dossier-onboarding-steps">
