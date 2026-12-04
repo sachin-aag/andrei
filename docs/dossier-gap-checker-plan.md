@@ -487,6 +487,38 @@ are labelled as such.
 **Your decision at CP2b:** Are the needs-expert findings useful, or noise
 without an RA reviewer?
 
+### CP2 / CP2b — as built (2026-12-04)
+
+| Commit | What landed |
+|---|---|
+| `0609e628` P5 | Check engine (`src/lib/dossier/engine/`), snapshots + findings (migration 0076), SLOT / COMP placeholders / C-13 / C-14, Findings tab |
+| `edbf22d2` P6 | Rule checks C-01–C-04, C-07, C-15, LBL; LLM extraction (intended purpose, specimens, performance claims) for C-05, C-06, C-11; LLM judgements for C-13 N/A reasons and the PMPF element checklist (COMP) |
+| `462055fa` P6b | C-08, C-09, C-10, C-12, C-16, C-17 |
+
+**Design decisions made while building**
+
+- **One pure engine.** `runDossierChecks(ctx)` takes the current revision of every document, the confirmed scope, the index register and slot states, and returns findings with verbatim citations. The app (`server/snapshot.ts`), the eval (`pnpm dossier-eval --live-checks`) and the unit tests run the same code.
+- **Rules first, the model only reads.** Identifiers, class / rule, NB / certificate / CE, storage temperatures, cross-references, GSPR rows, risk-control rows and placeholders are regex and table parsing. The model is used for three extraction families and four narrow judgements; a rule always makes the comparison.
+- **Citation guard.** Every extracted value carries a quote; a quote not found in the document drops the value. Findings never cite paraphrased text.
+- **Cache instead of `dossier_extracted_fields`.** LLM outputs are cached in `dossier_llm_cache`, keyed by family + prompt version + model + passage hash, so an unchanged document is read once across snapshots. Rule extraction is cheap and recomputed. Prompt versions live in `engine/prompts.ts` and are stamped on each snapshot.
+- **Replayable eval.** `llm-recording.json` holds the Gemini outputs for the mock dossier. The eval, unit tests and E2E (`ALLOW_TEST_STUB_DOSSIER_LLM`) replay it; `--record` refreshes it.
+- **Model.** `gemini-3.7-flash` on Vertex `global` (the same path as chat deep), temperature 0, budget-gated, usage recorded as `dossier_checks`. The EU-region requirement (D5) is still open: confirm before a design-partner dossier.
+- **SLOT is its own check.** A missing required document is a dossier-level finding (it says what was searched); the answer key does not plant these, so the eval reports them separately.
+- **Ownership rule for population.** C-05 compares the testing population across the device description, IFU, PEP and PER; the SSP's population belongs to C-08.
+- **Review carries over.** A finding's review (confirmed / rejected with reason / risk accepted by a named person) carries to the next snapshot through its fingerprint (check + field + subject + deviating documents, never values).
+
+**Result on the mock dossier (tuning set, not held out)**
+
+| | |
+|---|---|
+| Planted issues found | 40 / 40 (release 1: 29 / 29) |
+| Precision | 100% (no finding outside the answer key) |
+| Near-miss controls hit | 0 of 19 |
+| v1 → v2 scenario | 42 / 42 (19 closures verified, open issues still open, R-01 and the consequential C-14 new) |
+| Repeatability | Identical scores on two fresh Gemini runs |
+
+The rules were written while looking at this dossier, so these numbers are an upper bound. The real test is a held-out design-partner dossier.
+
 ### CP3 — Close the loop, share the report (P7–P8)
 
 | Commit | Scope |
