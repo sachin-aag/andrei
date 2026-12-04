@@ -14,7 +14,7 @@ import { documentLines } from "@/lib/dossier/engine/text";
 import type { CheckDocument, FindingDraft } from "@/lib/dossier/engine/types";
 import { runLiveChecks, toEvalFinding, UNSCORED_CHECK_IDS } from "@/lib/dossier/eval/live-checks";
 import { replayLlmRunner } from "@/lib/dossier/eval/llm-replay";
-import { MOCK_DOSSIER_ANSWER_KEY as KEY } from "@/lib/dossier/eval/mock-dossier";
+import { MOCK_DOSSIER_ANSWER_KEY as KEY, MOCK_DOSSIER_SCOPE } from "@/lib/dossier/eval/mock-dossier";
 import { scoreFindings, scoreV2Scenario } from "@/lib/dossier/eval/score-findings";
 
 const doc = (body: string): CheckDocument => ({
@@ -88,16 +88,25 @@ describe("document text", () => {
 });
 
 describe("checks on the mock dossier (replayed LLM)", () => {
-  it("S1: no near-miss false positives, and the rule checks meet their targets", async () => {
+  it("S1: no near-miss false positives, and every release-1 check meets its target", async () => {
     const { engine } = await runLiveChecks("v1", replayLlmRunner());
     const findings = engine.findings.filter((f) => !UNSCORED_CHECK_IDS.has(f.checkId)).map(toEvalFinding);
     const score = scoreFindings(KEY, findings);
     expect(score.nearMissHits).toEqual([]);
     const row = (id: string) => score.perCheck.find((c) => c.checkId === id)!;
     expect(row("C-14")).toMatchObject({ found: 4, falsePositives: 0 });
-    expect(row("C-13").found).toBeGreaterThanOrEqual(3);
-    expect(row("C-13").falsePositives).toBe(0);
+    // Release 1 (Module 6): every planted issue of C-01..C-07, C-11, C-13..C-15 found, nothing else.
+    for (const id of ["C-01", "C-02", "C-03", "C-04", "C-05", "C-06", "C-07", "C-11", "C-13", "C-14", "C-15", "COMP", "LBL"]) {
+      expect({ id, recall: row(id).recall, falsePositives: row(id).falsePositives }).toEqual({ id, recall: 1, falsePositives: 0 });
+    }
     expect(engine.runs.filter((r) => r.error)).toEqual([]);
+  }, 60_000);
+
+  it("C-02 learns UDI-DI and REF shapes from the documents when the scope has no variant list", async () => {
+    const { engine } = await runLiveChecks("v1", null, { ...MOCK_DOSSIER_SCOPE, variants: [] });
+    const score = scoreFindings(KEY, engine.findings.filter((f) => f.checkId === "C-02").map(toEvalFinding));
+    expect(score.foundIssueIds.sort()).toEqual(["MD-003", "MD-004"]);
+    expect(score.falsePositiveIndexes).toEqual([]);
   }, 60_000);
 
   it("S2: the IFU revision mismatch closes and the GSPR's citation of IFU rev D is new", async () => {
@@ -108,5 +117,7 @@ describe("checks on the mock dossier (replayed LLM)", () => {
     expect(rows.get("MD-031")).toBe(true);
     expect(rows.get("V2-C14")).toBe(true);
     expect(rows.get("MD-028")).toBe(true);
+    // R-01: v2 changed the IFU CT LoD to 100 IFU/mL.
+    expect(rows.get("R-01")).toBe(true);
   }, 60_000);
 });

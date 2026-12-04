@@ -6,6 +6,7 @@ import { runLiveOnboarding } from "@/lib/dossier/eval/live-onboarding";
 import { MOCK_DOSSIER_SCOPE } from "@/lib/dossier/eval/mock-dossier";
 import type { EvalFinding } from "@/lib/dossier/eval/score-findings";
 import type { OnboardingScenario } from "@/lib/dossier/eval/score-onboarding";
+import type { DossierScope } from "@/lib/dossier/scope";
 
 /** Checks with no planted issues in the answer key (dossier-level, reported separately). */
 export const UNSCORED_CHECK_IDS = new Set(["SLOT"]);
@@ -17,7 +18,8 @@ export const UNSCORED_CHECK_IDS = new Set(["SLOT"]);
  */
 export async function runLiveChecks(
   scenario: OnboardingScenario,
-  llm: LlmRunner | null
+  llm: LlmRunner | null,
+  scope: DossierScope = MOCK_DOSSIER_SCOPE
 ): Promise<{ engine: EngineResult; documents: CheckDocument[] }> {
   const { result, files } = await runLiveOnboarding(scenario);
   const currentIds = new Set(result.documents.map((doc) => doc.currentVersionId));
@@ -43,7 +45,7 @@ export async function runLiveChecks(
     .map((file) => file.docControl.docNumber)
     .filter((n): n is string => Boolean(n));
   const ctx = buildCheckContext({
-    scope: MOCK_DOSSIER_SCOPE,
+    scope,
     documents,
     otherDocNumbers,
     register: result.register,

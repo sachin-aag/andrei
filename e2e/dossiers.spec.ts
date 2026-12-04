@@ -358,6 +358,8 @@ test.describe("dossiers", () => {
     await page.getByLabel("Snapshot label").fill("First gap review");
     await page.getByTestId("run-checks").click();
     await expect(page.getByTestId("snapshot-banner")).toContainText("S1 · First gap review", { timeout: 120_000 });
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.screenshot({ path: process.env.DOSSIER_SCREENSHOT ?? "test-results/dossier-findings.png" });
     await expect(page.getByTestId("snapshot-versions")).toContainText("catalogue ivdr-v1");
 
     // C-14: the IFU file is rev C while the index lists rev D, both passages quoted.
@@ -385,6 +387,11 @@ test.describe("dossiers", () => {
     await page.getByLabel("Reason").fill("Fixed in the next GSPR revision");
     await page.getByRole("button", { name: "Accept risk" }).last().click();
     await expect(section).toHaveCount(0);
+
+    // AI-assisted (replayed recording): the SSP's CT LoD of 5 IFU/mL against the APR's 10.0 IFU/mL.
+    const lod = page.getByTestId("finding-card").filter({ hasText: "ND-SSP-801 states CT limit of detection 5 IFU/mL" });
+    await expect(lod).toContainText("AI-assisted");
+    await expect(lod.locator('[data-testid="finding-citation"][data-role="reference"]').first()).toContainText("10.0 IFU/mL");
 
     // Per-check list: no single score, counts per check.
     await expect(page.getByTestId("findings-checks").locator('[data-check="C-14"]')).toBeVisible();

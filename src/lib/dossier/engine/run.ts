@@ -1,14 +1,24 @@
-import { checkCompleteness } from "@/lib/dossier/engine/checks/comp";
 import { checkGsprPointers, gsprDocument, parseGsprRows } from "@/lib/dossier/engine/checks/c13-gspr";
 import { checkRevisions } from "@/lib/dossier/engine/checks/c14-revisions";
 import { checkSlots } from "@/lib/dossier/engine/checks/slots";
+import {
+  checkBasicUdiDi,
+  checkClassification,
+  checkNotifiedBody,
+  checkTradeName,
+  checkUdiDis,
+} from "@/lib/dossier/engine/checks/identity";
+import { checkIntendedUser, checkLabelStorage } from "@/lib/dossier/engine/checks/users-storage";
+import { checkAnalyticalClaims, checkIntendedPurpose, checkSpecimens } from "@/lib/dossier/engine/checks/claims";
+import { checkElementChecklists, judgeNaJustifications } from "@/lib/dossier/engine/checks/judgements";
+import { checkPlaceholders } from "@/lib/dossier/engine/checks/comp";
 import type { CheckContext, CheckRunResult, FindingDraft } from "@/lib/dossier/engine/types";
 
 /**
  * Rule-set version stamped on every snapshot. Bump when a check's logic
  * changes so findings from different rule sets are not compared blindly.
  */
-export const DOSSIER_RULESET_VERSION = "dossier-rules-2026-12-04.1";
+export const DOSSIER_RULESET_VERSION = "dossier-rules-2026-12-04.2";
 
 export type CheckRunner = {
   checkId: string;
@@ -20,12 +30,26 @@ async function runC13(ctx: CheckContext): Promise<CheckRunResult> {
   if (!gspr) return { checkId: "C-13", findings: [], skipped: "No GSPR checklist in the dossier." };
   const rows = parseGsprRows(gspr);
   if (rows.length === 0) return { checkId: "C-13", findings: [], skipped: "The GSPR checklist table could not be read." };
-  return { checkId: "C-13", findings: checkGsprPointers(ctx, rows, gspr), skipped: null };
+  const findings = [...checkGsprPointers(ctx, rows, gspr), ...(await judgeNaJustifications(ctx, rows, gspr))];
+  return { checkId: "C-13", findings, skipped: null };
 }
 
 export const CHECK_RUNNERS: CheckRunner[] = [
   { checkId: "SLOT", run: checkSlots },
-  { checkId: "COMP", run: checkCompleteness },
+  { checkId: "C-01", run: checkBasicUdiDi },
+  { checkId: "C-02", run: checkUdiDis },
+  { checkId: "C-03", run: checkTradeName },
+  { checkId: "C-04", run: checkClassification },
+  { checkId: "C-05", run: checkIntendedPurpose },
+  { checkId: "C-06", run: checkSpecimens },
+  { checkId: "C-07", run: checkIntendedUser },
+  { checkId: "C-11", run: checkAnalyticalClaims },
+  { checkId: "C-15", run: checkNotifiedBody },
+  { checkId: "LBL", run: checkLabelStorage },
+  {
+    checkId: "COMP",
+    run: async (ctx) => ({ checkId: "COMP", findings: [...checkPlaceholders(ctx), ...(await checkElementChecklists(ctx))], skipped: null }),
+  },
   { checkId: "C-13", run: runC13 },
   { checkId: "C-14", run: checkRevisions },
 ];

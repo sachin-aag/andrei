@@ -159,8 +159,13 @@ export function citeQuote(
       if (!normalizeSpace(doc.text.headers).includes(normalizeSpace(trimmed))) return null;
       return { versionId: doc.versionId, docNumber: doc.docNumber, filename: doc.filename, section: "Page header", quote: trimmed, value, role };
     }
-    const head = normalizeSpace(trimmed).slice(0, 24);
-    index = lines.findIndex((line) => normalizeSpace(line).includes(head));
+    // Locate by the first table cell / line of the quote so the citation keeps its section.
+    const firstPart = normalizeSpace(trimmed.split(/[\t\n]/).find((part) => part.trim().length > 0) ?? trimmed);
+    index = lines.findIndex((line) => normalizeSpace(line).includes(firstPart));
+    if (index < 0) {
+      const head = normalizeSpace(trimmed).slice(0, 24);
+      index = lines.findIndex((line) => normalizeSpace(line).includes(head));
+    }
   }
   return citeLine(doc, Math.max(0, index), role, { quote: trimmed, value });
 }
