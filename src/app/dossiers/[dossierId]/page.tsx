@@ -48,14 +48,23 @@ export default async function DossierOverviewPage({
       href: dossierHref(dossierId, "queue"),
       cta: "Open queue",
     },
+    {
+      done: progress.snapshot != null,
+      title: "Run the checks",
+      detail: progress.snapshot
+        ? `S${progress.snapshot.seq} "${progress.snapshot.label}": ${progress.snapshot.findings} finding${progress.snapshot.findings === 1 ? "" : "s"}, ${progress.snapshot.open} still to review.`
+        : "Freezes a snapshot and compares the documents with each other and with the scope. Every finding quotes its passages.",
+      href: dossierHref(dossierId, "findings"),
+      cta: progress.snapshot ? "Open findings" : "Run checks",
+    },
   ];
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-8">
       <h2 className="text-base font-semibold">Onboarding</h2>
       <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-        Files first, then the scope (pre-filled from them), then a person confirms how they were sorted. The first report
-        runs on a frozen snapshot after that.
+        Files first, then the scope (pre-filled from them), then a person confirms how they were sorted. The checks
+        then run on a frozen snapshot.
       </p>
       <ol className="mt-6 space-y-3" data-testid="dossier-onboarding-steps">
         {steps.map((step, index) => (

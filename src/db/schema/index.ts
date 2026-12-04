@@ -191,6 +191,8 @@ export const auditActionEnum = pgEnum("audit_action", [
   "dossier_file_added",
   "dossier_classification_changed",
   "dossier_slot_status_changed",
+  "dossier_snapshot_frozen",
+  "dossier_finding_reviewed",
 ]);
 
 export const auditEntityEnum = pgEnum("audit_entity", [
@@ -1475,6 +1477,7 @@ export const aiUsageFeatureEnum = pgEnum("ai_usage_feature", [
   "docx_image_description",
   "voice_transcribe",
   "review_check",
+  "dossier_checks",
 ]);
 
 export const aiBudgetSettings = pgTable("ai_budget_settings", {

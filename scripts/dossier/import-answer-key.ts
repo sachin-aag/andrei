@@ -56,6 +56,8 @@ const ISSUE_OVERRIDES: Record<string, { wrongValues?: string[]; requiredDocNumbe
   "MD-026": { wrongValues: ["15"] },
   "MD-029": { wrongValues: ["rev C"], requiredDocNumbers: ["ND-LB-201"] },
   "MD-031": { wrongValues: ["date of issue", "revision history"], requiredDocNumbers: ["ND-LB-201"] },
+  // The key quotes "[To be completed …]": the ellipsis stands for elided text, not a literal character.
+  "MD-038": { wrongValues: ["[To be completed"] },
   "MD-039": { wrongValues: ["5.2(c)", "appropriateness"] },
 };
 

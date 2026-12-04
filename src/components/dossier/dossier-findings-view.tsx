@@ -1,0 +1,600 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { AlertTriangle, Check, ExternalLink, Loader2, Play, RotateCcw, ShieldCheck, Sparkles, X } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
+import {
+  dossierHref,
+  type DossierCheckSummaryDto,
+  type DossierCitationDto,
+  type DossierFindingDto,
+  type DossierFindingsDto,
+  type DossierFindingState,
+} from "@/lib/dossier/dto";
+
+const SEVERITY: Record<DossierFindingDto["severity"], { label: string; chip: string; dot: string }> = {
+  high: { label: "High", chip: "bg-red-600/10 text-red-700", dot: "bg-[var(--destructive)]" },
+  medium: { label: "Medium", chip: "bg-amber-500/15 text-amber-800", dot: "bg-amber-400" },
+  low: { label: "Low", chip: "bg-sky-600/10 text-sky-800", dot: "bg-sky-500" },
+};
+
+const STATE: Record<DossierFindingState, { label: string; chip: string }> = {
+  open: { label: "Open", chip: "border border-[var(--border)] text-[var(--foreground)]" },
+  confirmed: { label: "Confirmed", chip: "bg-[var(--brand-600)] text-white" },
+  rejected: { label: "Rejected", chip: "bg-[var(--muted)] text-[var(--muted-foreground)] line-through decoration-1" },
+  accepted_risk: { label: "Risk accepted", chip: "bg-green-700/10 text-green-800" },
+};
+
+type StateFilter = "open" | "reviewed" | "all";
+
+const formatDate = (iso: string) =>
+  new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+export function DossierFindingsView({
+  dossierId,
+  canEdit,
+  initial,
+  initialCheck,
+}: {
+  dossierId: string;
+  canEdit: boolean;
+  initial: DossierFindingsDto;
+  initialCheck: string | null;
+}) {
+  const router = useRouter();
+  const [data, setData] = useState(initial);
+  const [running, setRunning] = useState(false);
+  const [label, setLabel] = useState("");
+  const [check, setCheck] = useState<string | null>(initialCheck);
+  const [stateFilter, setStateFilter] = useState<StateFilter>("open");
+  const [pending, setPending] = useState<string | null>(null);
+
+  async function runChecks() {
+    setRunning(true);
+    try {
+      const response = await fetch(`/api/dossiers/${dossierId}/snapshots`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ label }),
+      });
+      const body = (await response.json().catch(() => ({}))) as DossierFindingsDto & { error?: string };
+      if (!response.ok) throw new Error(body.error ?? "The checks could not run");
+      setData(body);
+      setLabel("");
+      router.refresh();
+      toast.success(`Snapshot S${body.snapshot?.seq} frozen: ${body.findings.length} findings`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "The checks could not run");
+    } finally {
+      setRunning(false);
+    }
+  }
+
+  async function review(finding: DossierFindingDto, body: { action: string; note?: string; reviewerName?: string }) {
+    setPending(finding.id);
+    try {
+      const query = data.snapshot ? `?snapshot=${data.snapshot.id}` : "";
+      const response = await fetch(`/api/dossiers/${dossierId}/findings/${finding.id}${query}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const result = (await response.json().catch(() => ({}))) as DossierFindingsDto & { error?: string };
+      if (!response.ok) throw new Error(result.error ?? "Could not save the review");
+      setData(result);
+      return true;
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not save the review");
+      return false;
+    } finally {
+      setPending(null);
+    }
+  }
+
+  const snapshot = data.snapshot;
+  const reviewed = (f: DossierFindingDto) => f.state !== "open";
+  const visible = data.findings
+    .filter((f) => !check || f.checkId === check)
+    .filter((f) => (stateFilter === "all" ? true : stateFilter === "open" ? !reviewed(f) : reviewed(f)));
+  const checksWithFindings = data.checks.filter((c) => c.findings > 0 || c.skipped || c.error);
+  const openCount = data.findings.filter((f) => !reviewed(f)).length;
+
+  return (
+    <div className="mx-auto max-w-7xl space-y-6 px-6 py-6">
+      <SnapshotBanner
+        data={data}
+        canEdit={canEdit}
+        running={running}
+        label={label}
+        onLabel={setLabel}
+        onRun={runChecks}
+        dossierId={dossierId}
+      />
+
+      {snapshot && (
+        <div className="grid gap-6 lg:grid-cols-[17rem_1fr]">
+          <nav aria-label="Checks" className="space-y-1 lg:sticky lg:top-4 lg:self-start" data-testid="findings-checks">
+            <CheckButton active={!check} onClick={() => setCheck(null)} label="All checks" count={data.findings.length} />
+            {checksWithFindings.map((summary) => (
+              <CheckButton
+                key={summary.checkId}
+                active={check === summary.checkId}
+                onClick={() => setCheck(summary.checkId)}
+                summary={summary}
+              />
+            ))}
+            <p className="px-2 pt-3 text-xs text-[var(--muted-foreground)]">
+              {data.checks.filter((c) => c.findings === 0 && !c.skipped && !c.error).length} checks ran with no findings:{" "}
+              {data.checks
+                .filter((c) => c.findings === 0 && !c.skipped && !c.error)
+                .map((c) => c.checkId)
+                .join(", ")}
+              .
+            </p>
+          </nav>
+
+          <section className="min-w-0 space-y-3" aria-label="Findings">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-base font-semibold">
+                {check ? `${check} · ${data.checks.find((c) => c.checkId === check)?.label ?? ""}` : "All findings"}
+                <span className="ml-2 font-normal text-[var(--muted-foreground)]">{visible.length} shown</span>
+              </h2>
+              <div className="flex rounded-md border border-[var(--border)] p-0.5 text-xs" role="group" aria-label="Show findings">
+                {(
+                  [
+                    ["open", `To review (${openCount})`],
+                    ["reviewed", `Reviewed (${data.findings.length - openCount})`],
+                    ["all", "All"],
+                  ] as const
+                ).map(([value, text]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={stateFilter === value}
+                    onClick={() => setStateFilter(value)}
+                    className={cn(
+                      "rounded px-2.5 py-1 transition-colors",
+                      stateFilter === value
+                        ? "bg-[var(--brand-600)] font-medium text-white"
+                        : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+                    )}
+                  >
+                    {text}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {check && <CheckNote summary={data.checks.find((c) => c.checkId === check) ?? null} />}
+            {visible.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-[var(--border)] p-6 text-center text-sm text-[var(--muted-foreground)]">
+                {stateFilter === "open" ? "Nothing left to review here." : "No findings match."}
+              </p>
+            ) : (
+              visible.map((finding) => (
+                <FindingCard
+                  key={finding.id}
+                  finding={finding}
+                  canEdit={canEdit}
+                  busy={pending === finding.id}
+                  onReview={(body) => review(finding, body)}
+                />
+              ))
+            )}
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SnapshotBanner({
+  data,
+  canEdit,
+  running,
+  label,
+  onLabel,
+  onRun,
+  dossierId,
+}: {
+  data: DossierFindingsDto;
+  canEdit: boolean;
+  running: boolean;
+  label: string;
+  onLabel: (value: string) => void;
+  onRun: () => void;
+  dossierId: string;
+}) {
+  const snapshot = data.snapshot;
+  const failed = data.snapshots[0]?.status === "failed" ? data.snapshots[0] : null;
+  return (
+    <section className="rounded-lg border border-[var(--border)] bg-[var(--card)] p-4" data-testid="snapshot-banner">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          {snapshot ? (
+            <>
+              <h2 className="text-base font-semibold">
+                S{snapshot.seq} · {snapshot.label}
+              </h2>
+              <p className="mt-1 text-sm text-[var(--muted-foreground)]">
+                Frozen {formatDate(snapshot.createdAt)}
+                {snapshot.createdByName ? ` by ${snapshot.createdByName}` : ""} on {snapshot.fileCount} files. New uploads
+                change the working dossier, never this snapshot.
+              </p>
+              <p className="mt-1 text-xs text-[var(--muted-foreground)]" data-testid="snapshot-versions">
+                Rules {snapshot.ruleSetVersion} · catalogue {snapshot.catalogueVersion} · model {snapshot.modelId ?? "none (AI checks skipped)"}
+              </p>
+            </>
+          ) : (
+            <>
+              <h2 className="text-base font-semibold">No checks run yet</h2>
+              <p className="mt-1 max-w-2xl text-sm text-[var(--muted-foreground)]">
+                Running the checks freezes a snapshot of the current documents and scope, then compares the documents
+                with each other and with the scope. Each finding quotes the passages it rests on.
+              </p>
+            </>
+          )}
+        </div>
+        {canEdit && (
+          <form
+            className="flex flex-wrap items-center gap-2"
+            onSubmit={(event) => {
+              event.preventDefault();
+              onRun();
+            }}
+          >
+            <Input
+              aria-label="Snapshot label"
+              placeholder={snapshot ? `Label, e.g. "NB submission"` : `Label, e.g. "First gap review"`}
+              value={label}
+              onChange={(event) => onLabel(event.target.value)}
+              className="h-9 w-56"
+              maxLength={120}
+            />
+            <Button type="submit" disabled={running} data-testid="run-checks">
+              {running ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Play className="size-4" aria-hidden />}
+              {running ? "Running checks…" : snapshot ? "Run checks again" : "Run checks"}
+            </Button>
+          </form>
+        )}
+      </div>
+      {data.unconfirmedFiles > 0 && (
+        <p className="mt-3 rounded-md bg-amber-50 p-2 text-xs text-amber-900">
+          {data.unconfirmedFiles} file{data.unconfirmedFiles === 1 ? " is" : "s are"} still waiting in the{" "}
+          <Link href={dossierHref(dossierId, "queue")} className="font-medium underline">
+            confirmation queue
+          </Link>
+          . Checks use the suggested slots for them until someone confirms.
+        </p>
+      )}
+      {failed && (
+        <p className="mt-3 rounded-md bg-red-50 p-2 text-xs text-red-800">
+          S{failed.seq} could not finish: {failed.error ?? "unknown error"}. Run the checks again.
+        </p>
+      )}
+      {running && (
+        <p className="mt-3 text-xs text-[var(--muted-foreground)]">
+          Reading every current document and comparing them. A first run on a full dossier takes a few minutes; later
+          runs reuse what was already read.
+        </p>
+      )}
+    </section>
+  );
+}
+
+function CheckButton({
+  active,
+  onClick,
+  summary,
+  label,
+  count,
+}: {
+  active: boolean;
+  onClick: () => void;
+  summary?: DossierCheckSummaryDto;
+  label?: string;
+  count?: number;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      data-check={summary?.checkId}
+      className={cn(
+        "flex w-full items-start justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors",
+        active ? "bg-[var(--brand-600)]/10 text-[var(--foreground)]" : "hover:bg-[var(--muted)]"
+      )}
+    >
+      <span className="min-w-0">
+        {summary ? (
+          <>
+            <span className="font-medium">{summary.checkId}</span>{" "}
+            <span className="text-[var(--muted-foreground)]">{summary.label}</span>
+          </>
+        ) : (
+          <span className="font-medium">{label}</span>
+        )}
+      </span>
+      {summary ? (
+        summary.error || summary.skipped ? (
+          <span className="shrink-0 text-xs text-[var(--muted-foreground)]" title={summary.error ?? summary.skipped ?? ""}>
+            {summary.error ? "failed" : "skipped"}
+          </span>
+        ) : (
+          <span className="flex shrink-0 items-center gap-1">
+            {(["high", "medium", "low"] as const)
+              .filter((s) => summary.bySeverity[s] > 0)
+              .map((s) => (
+                <span key={s} className={cn("rounded-full px-1.5 text-xs font-medium", SEVERITY[s].chip)} title={`${SEVERITY[s].label} severity`}>
+                  {summary.bySeverity[s]}
+                </span>
+              ))}
+          </span>
+        )
+      ) : (
+        <span className="shrink-0 text-xs text-[var(--muted-foreground)]">{count}</span>
+      )}
+    </button>
+  );
+}
+
+function CheckNote({ summary }: { summary: DossierCheckSummaryDto | null }) {
+  if (!summary || (!summary.skipped && !summary.error)) return null;
+  return (
+    <p className="rounded-md bg-[var(--muted)] p-2 text-xs text-[var(--muted-foreground)]">
+      {summary.error ? `This check failed: ${summary.error}` : `This check did not run: ${summary.skipped}`}
+    </p>
+  );
+}
+
+function FindingCard({
+  finding,
+  canEdit,
+  busy,
+  onReview,
+}: {
+  finding: DossierFindingDto;
+  canEdit: boolean;
+  busy: boolean;
+  onReview: (body: { action: string; note?: string; reviewerName?: string }) => Promise<boolean>;
+}) {
+  const [dialog, setDialog] = useState<"reject" | "accept_risk" | null>(null);
+  const deviations = finding.citations.filter((c) => c.role === "deviation");
+  const references = finding.citations.filter((c) => c.role !== "deviation");
+  const severity = SEVERITY[finding.severity];
+  const state = STATE[finding.state];
+  return (
+    <article
+      className={cn(
+        "rounded-lg border border-[var(--border)] bg-[var(--card)]",
+        finding.state === "rejected" && "opacity-70"
+      )}
+      data-testid="finding-card"
+      data-check={finding.checkId}
+      data-state={finding.state}
+    >
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border)] px-4 py-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-medium", severity.chip)}>
+              <span className={cn("size-1.5 rounded-full", severity.dot)} aria-hidden />
+              {severity.label}
+            </span>
+            <span className="font-medium text-[var(--muted-foreground)]">
+              {finding.checkId} · {finding.checkLabel}
+            </span>
+            {finding.method === "llm" && (
+              <span className="inline-flex items-center gap-1 text-[var(--muted-foreground)]" title="An AI model read the passages; a rule compared them.">
+                <Sparkles className="size-3" aria-hidden />
+                AI-assisted
+              </span>
+            )}
+            {finding.needsExpert && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-violet-600/10 px-2 py-0.5 font-medium text-violet-800">
+                Needs expert review
+              </span>
+            )}
+          </div>
+          <h3 className="mt-1.5 text-sm font-semibold">{finding.title}</h3>
+        </div>
+        <span className={cn("shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium", state.chip)} data-testid="finding-state">
+          {state.label}
+        </span>
+      </header>
+
+      <div className="space-y-3 px-4 py-3 text-sm">
+        <p>{finding.message}</p>
+        {finding.referenceValue && (
+          <p className="text-xs">
+            <span className="text-[var(--muted-foreground)]">Reference value: </span>
+            <span className="font-medium">{finding.referenceValue}</span>
+          </p>
+        )}
+        {(deviations.length > 0 || references.length > 0) && (
+          <div className={cn("grid gap-3", deviations.length > 0 && references.length > 0 && "md:grid-cols-2")}>
+            {deviations.length > 0 && <Passages title="Where it differs" citations={deviations} tone="deviation" />}
+            {references.length > 0 && <Passages title="Compared with" citations={references} tone="reference" />}
+          </div>
+        )}
+        {finding.catalogueRefs.length > 0 && (
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted-foreground)]">
+            <span>Requirement</span>
+            {finding.catalogueRefs.map((ref) => (
+              <a
+                key={ref.id}
+                href={ref.link || undefined}
+                target="_blank"
+                rel="noreferrer"
+                title={ref.requirement ? `${ref.sourceRef}: ${ref.requirement}` : ref.id}
+                className="inline-flex items-center gap-0.5 font-medium text-[var(--brand-600)] hover:underline"
+              >
+                {ref.id}
+                {ref.link && <ExternalLink className="size-3" aria-hidden />}
+              </a>
+            ))}
+          </p>
+        )}
+        {finding.state !== "open" && (finding.reviewerName || finding.reviewNote) && (
+          <p className="rounded-md bg-[var(--muted)] p-2 text-xs" data-testid="finding-review">
+            {state.label} by <span className="font-medium">{finding.reviewerName}</span>
+            {finding.reviewedAt ? ` on ${formatDate(finding.reviewedAt)}` : ""}
+            {finding.reviewNote ? `: ${finding.reviewNote}` : ""}
+          </p>
+        )}
+      </div>
+
+      {canEdit && (
+        <footer className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] px-4 py-2.5">
+          {finding.state === "open" ? (
+            <>
+              <Button size="sm" disabled={busy} onClick={() => void onReview({ action: "confirm" })}>
+                <Check className="size-3.5" aria-hidden />
+                Confirm
+              </Button>
+              <Button size="sm" variant="outline" disabled={busy} onClick={() => setDialog("reject")}>
+                <X className="size-3.5" aria-hidden />
+                Reject
+              </Button>
+              <Button size="sm" variant="outline" disabled={busy} onClick={() => setDialog("accept_risk")}>
+                <ShieldCheck className="size-3.5" aria-hidden />
+                Accept risk
+              </Button>
+            </>
+          ) : (
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => void onReview({ action: "reopen" })}>
+              <RotateCcw className="size-3.5" aria-hidden />
+              Reopen
+            </Button>
+          )}
+          {busy && <Loader2 className="size-4 animate-spin text-[var(--muted-foreground)]" aria-hidden />}
+        </footer>
+      )}
+
+      <ReviewDialog
+        kind={dialog}
+        finding={finding}
+        onClose={() => setDialog(null)}
+        onSubmit={async (body) => {
+          const ok = await onReview(body);
+          if (ok) setDialog(null);
+        }}
+      />
+    </article>
+  );
+}
+
+function Passages({ title, citations, tone }: { title: string; citations: DossierCitationDto[]; tone: "deviation" | "reference" }) {
+  return (
+    <div>
+      <p className="mb-1.5 flex items-center gap-1 text-xs font-medium text-[var(--muted-foreground)]">
+        {tone === "deviation" && <AlertTriangle className="size-3 text-amber-600" aria-hidden />}
+        {title}
+      </p>
+      <ul className="space-y-2">
+        {citations.map((citation, index) => (
+          <li
+            key={`${citation.versionId}-${index}`}
+            className={cn(
+              "rounded-md border-l-2 bg-[var(--muted)]/40 px-3 py-2",
+              tone === "deviation" ? "border-amber-400" : "border-[var(--border)]"
+            )}
+            data-testid="finding-citation"
+            data-role={citation.role}
+          >
+            <p className="text-xs text-[var(--muted-foreground)]">
+              <span className="font-medium text-[var(--foreground)]">{citation.docNumber ?? citation.filename}</span>
+              {citation.section ? ` · ${citation.section}` : ""}
+              {citation.value ? (
+                <>
+                  {" · "}
+                  <span className="font-medium text-[var(--foreground)]">{citation.value}</span>
+                </>
+              ) : null}
+            </p>
+            <blockquote className="mt-1 text-sm leading-snug">&ldquo;{citation.quote}&rdquo;</blockquote>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function ReviewDialog({
+  kind,
+  finding,
+  onClose,
+  onSubmit,
+}: {
+  kind: "reject" | "accept_risk" | null;
+  finding: DossierFindingDto;
+  onClose: () => void;
+  onSubmit: (body: { action: string; note: string; reviewerName?: string }) => Promise<void>;
+}) {
+  const [note, setNote] = useState("");
+  const [name, setName] = useState("");
+  const [saving, setSaving] = useState(false);
+  const accept = kind === "accept_risk";
+  const valid = note.trim().length >= 5 && (!accept || name.trim().length >= 2);
+  return (
+    <Dialog open={kind != null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent>
+        <form
+          onSubmit={async (event) => {
+            event.preventDefault();
+            if (!kind || !valid) return;
+            setSaving(true);
+            await onSubmit({ action: kind, note: note.trim(), reviewerName: accept ? name.trim() : undefined });
+            setSaving(false);
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>{accept ? "Accept this risk" : "Reject this finding"}</DialogTitle>
+            <DialogDescription>
+              {accept
+                ? "The finding stays on record as a known, accepted gap. Name the person who accepts it and why."
+                : "Say why the finding is wrong, so the next reviewer and the audit trail can see it."}
+              {finding.needsExpert && " This check needs an expert's judgement."}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="my-4 space-y-3">
+            {accept && (
+              <div className="space-y-1.5">
+                <Label htmlFor={`reviewer-${finding.id}`}>Accepted by</Label>
+                <Input id={`reviewer-${finding.id}`} value={name} onChange={(e) => setName(e.target.value)} placeholder="Name and role" />
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <Label htmlFor={`note-${finding.id}`}>{accept ? "Reason" : "Why it is wrong"}</Label>
+              <Textarea id={`note-${finding.id}`} value={note} onChange={(e) => setNote(e.target.value)} rows={3} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={!valid || saving}>
+              {saving && <Loader2 className="size-4 animate-spin" aria-hidden />}
+              {accept ? "Accept risk" : "Reject finding"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+

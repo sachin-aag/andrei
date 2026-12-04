@@ -84,6 +84,7 @@ export default defineConfig({
       ALLOW_TEST_STUB_CHAT: "true",
       ALLOW_TEST_STUB_SPEECH: "true",
       ALLOW_TEST_STUB_REVIEW: "true",
+      ALLOW_TEST_STUB_DOSSIER_LLM: "true",
       ATTACHMENT_STORAGE_BACKEND: "local",
       ALLOW_LOCAL_ATTACHMENT_STORAGE: "true",
       AUTH_URL: playwrightAuthUrl,

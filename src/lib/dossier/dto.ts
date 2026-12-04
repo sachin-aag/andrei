@@ -20,6 +20,7 @@ export const DOSSIER_TABS = [
   { key: "scope", label: "Scope", href: "/scope" },
   { key: "documents", label: "Documents", href: "/documents" },
   { key: "queue", label: "Confirmation queue", href: "/queue" },
+  { key: "findings", label: "Findings", href: "/findings" },
 ] as const;
 
 export type DossierTabKey = (typeof DOSSIER_TABS)[number]["key"];
@@ -118,4 +119,73 @@ export type DossierQueueDto = {
   files: DossierQueueFileDto[];
   slots: DossierSlotStateDto[];
   notApplicableByScope: { key: string; label: string }[];
+};
+
+export type DossierCitationDto = {
+  versionId: string;
+  docNumber: string | null;
+  filename: string;
+  section: string | null;
+  quote: string;
+  value?: string;
+  role: "deviation" | "reference" | "context";
+};
+
+export type DossierFindingState = "open" | "confirmed" | "rejected" | "accepted_risk";
+
+export type DossierFindingDto = {
+  id: string;
+  checkId: string;
+  checkLabel: string;
+  severity: "high" | "medium" | "low";
+  kind: string;
+  method: "rule" | "llm";
+  needsExpert: boolean;
+  title: string;
+  message: string;
+  referenceValue: string | null;
+  citations: DossierCitationDto[];
+  docNumbers: string[];
+  catalogueRefs: { id: string; requirement: string; sourceRef: string; link: string }[];
+  state: DossierFindingState;
+  reviewerName: string | null;
+  reviewNote: string | null;
+  reviewedAt: string | null;
+};
+
+export type DossierSnapshotDto = {
+  id: string;
+  seq: number;
+  label: string;
+  status: "running" | "complete" | "failed";
+  error: string | null;
+  createdAt: string;
+  completedAt: string | null;
+  createdByName: string | null;
+  fileCount: number;
+  ruleSetVersion: string;
+  catalogueVersion: string;
+  modelId: string | null;
+  checkRuns: { checkId: string; findings: number; skipped: string | null; error: string | null }[];
+};
+
+export type DossierCheckSummaryDto = {
+  checkId: string;
+  label: string;
+  release: number;
+  method: string;
+  findings: number;
+  open: number;
+  bySeverity: Record<"high" | "medium" | "low", number>;
+  skipped: string | null;
+  error: string | null;
+};
+
+export type DossierFindingsDto = {
+  snapshot: DossierSnapshotDto | null;
+  snapshots: DossierSnapshotDto[];
+  checks: DossierCheckSummaryDto[];
+  findings: DossierFindingDto[];
+  /** Files still waiting in the confirmation queue when the snapshot was taken (now). */
+  unconfirmedFiles: number;
 };

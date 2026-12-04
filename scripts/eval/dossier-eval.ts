@@ -30,6 +30,8 @@ import {
   type FindingsScore,
 } from "@/lib/dossier/eval/score-findings";
 import { runLiveOnboarding } from "@/lib/dossier/eval/live-onboarding";
+import { runLiveChecks, toEvalFinding, UNSCORED_CHECK_IDS } from "@/lib/dossier/eval/live-checks";
+import { recordingLlmRunner, replayLlmRunner } from "@/lib/dossier/eval/llm-replay";
 import {
   labelsForScenario,
   ONBOARDING_TARGETS,
@@ -40,6 +42,9 @@ import {
 
 type Args = {
   liveOnboarding: boolean;
+  liveChecks: boolean;
+  record: boolean;
+  dumpFindings?: string;
   findings?: string;
   v2Findings?: string;
   onboarding?: string;
@@ -48,7 +53,7 @@ type Args = {
 };
 
 function parseArgs(argv: string[]): Args {
-  const args: Args = { scenario: "v1", json: false, liveOnboarding: false };
+  const args: Args = { scenario: "v1", json: false, liveOnboarding: false, liveChecks: false, record: false };
   for (let i = 0; i < argv.length; i += 1) {
     const flag = argv[i];
     const next = () => {
@@ -62,6 +67,9 @@ function parseArgs(argv: string[]): Args {
     else if (flag === "--scenario") args.scenario = next() as OnboardingScenario;
     else if (flag === "--json") args.json = true;
     else if (flag === "--live-onboarding") args.liveOnboarding = true;
+    else if (flag === "--live-checks") args.liveChecks = true;
+    else if (flag === "--record") args.record = true;
+    else if (flag === "--dump-findings") args.dumpFindings = next();
     else if (flag === "--") continue;
     else throw new Error(`Unknown flag ${flag}`);
   }
@@ -126,6 +134,10 @@ function selfCheck(json: boolean) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
+  if (args.liveChecks) {
+    await liveChecks(args);
+    return;
+  }
   if (!args.findings && !args.v2Findings && !args.onboarding && !args.liveOnboarding) {
     selfCheck(args.json);
     return;
@@ -182,6 +194,57 @@ async function main() {
     }
   }
   if (args.json) console.log(JSON.stringify(output, null, 2));
+}
+
+/**
+ * Runs the check engine on the fixtures. v1 → S1 scored against the 40
+ * planted issues; v1+v2 → S2 scored as the v2 scenario. LLM calls replay
+ * the committed recording; --record calls Gemini and refreshes it.
+ */
+async function liveChecks(args: Args) {
+  const llm = args.record ? await recordingLlmRunner() : replayLlmRunner();
+  const scenarios: OnboardingScenario[] = args.scenario === "v1+v2" ? ["v1+v2"] : ["v1", "v1+v2"];
+  const output: Record<string, unknown> = {};
+  for (const scenario of scenarios) {
+    const { engine } = await runLiveChecks(scenario, llm);
+    const scored = engine.findings.filter((f) => !UNSCORED_CHECK_IDS.has(f.checkId));
+    const evalFindings = scored.map(toEvalFinding);
+    if (args.dumpFindings) {
+      fs.writeFileSync(
+        args.dumpFindings.replace(/(\.json)?$/, `.${scenario.replace("+", "-")}.json`),
+        JSON.stringify(engine.findings, null, 2)
+      );
+    }
+    const unscored = engine.findings.length - scored.length;
+    if (scenario === "v1") {
+      const score = scoreFindings(KEY, evalFindings);
+      output.s1 = { score, runs: engine.runs };
+      if (!args.json) {
+        printFindings(`S1 (v1) — live engine, ${engine.findings.length} findings (${unscored} dossier-level SLOT findings not scored)`, score);
+        printRuns(engine.runs);
+        for (const index of score.falsePositiveIndexes) {
+          const f = scored[index]!;
+          console.log(`  FP ${f.checkId} ${f.title}`);
+        }
+      }
+    } else {
+      const v2 = scoreV2Scenario(KEY, evalFindings);
+      output.s2 = { v2, runs: engine.runs };
+      if (!args.json) {
+        const failed = v2.rows.filter((row) => !row.ok);
+        console.log(`\nS2 (v1+v2) — v2 scenario: ${v2.pass ? "PASS" : "FAIL"} (${v2.rows.length - failed.length}/${v2.rows.length})`);
+        for (const row of failed) console.log(`  ✗ ${row.id} expected ${row.expectation}`);
+        printRuns(engine.runs);
+      }
+    }
+  }
+  if (args.record) await llm.flush?.();
+  if (args.json) console.log(JSON.stringify(output, null, 2));
+}
+
+function printRuns(runs: { checkId: string; findings: number; skipped: string | null; error: string | null }[]) {
+  const notes = runs.filter((run) => run.skipped || run.error);
+  for (const run of notes) console.log(`  ${run.checkId}: ${run.error ? `ERROR ${run.error}` : `skipped – ${run.skipped}`}`);
 }
 
 main().catch((error) => {

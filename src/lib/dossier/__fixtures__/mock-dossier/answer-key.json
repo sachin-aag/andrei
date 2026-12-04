@@ -1073,7 +1073,7 @@
       ],
       "wrong": "Scientific validity section is a placeholder '[To be completed …]'.",
       "wrongValues": [
-        "[To be completed …]"
+        "[To be completed"
       ],
       "requiredDocNumbers": [],
       "expectedFinding": "PER lacks scientific validity evidence.",

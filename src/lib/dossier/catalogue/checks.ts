@@ -180,6 +180,15 @@ export const DOSSIER_CHECKS: readonly CheckDefinition[] = [
     documentsCompared: "Traceability report, IFU, SSP",
   },
   {
+    id: "SLOT",
+    label: "Required documents present",
+    release: 1,
+    method: "rule",
+    needsExpert: false,
+    documentSlots: [],
+    documentsCompared: "Every slot the scope requires (Annex II / III structure)",
+  },
+  {
     id: "COMP",
     label: "Single-document completeness",
     release: 1,

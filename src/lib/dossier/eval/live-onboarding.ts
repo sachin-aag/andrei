@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { isAutoAccepted, runOnboardingPipeline, type PipelineResult } from "@/lib/dossier/classify/pipeline";
-import { docxVersionText } from "@/lib/dossier/docx-text";
+import { docxVersionText, type VersionText } from "@/lib/dossier/docx-text";
 import { MOCK_DOSSIER_DIR, MOCK_DOSSIER_SLOT_LABELS } from "@/lib/dossier/eval/mock-dossier";
 import {
   labelsForScenario,
@@ -11,9 +11,19 @@ import {
 } from "@/lib/dossier/eval/score-onboarding";
 
 /** Runs the onboarding pipeline on the mock dossier fixtures (no DB, no storage). */
+export type LiveOnboardingFile = {
+  id: string;
+  filename: string;
+  relativePath: string;
+  sha256: string;
+  uploadedAt: string;
+  text: VersionText;
+};
+
 export async function runLiveOnboarding(scenario: OnboardingScenario): Promise<{
   predictions: OnboardingPrediction[];
   result: PipelineResult;
+  files: LiveOnboardingFile[];
 }> {
   const gold = labelsForScenario(MOCK_DOSSIER_SLOT_LABELS, scenario);
   const files = await Promise.all(
@@ -45,5 +55,5 @@ export async function runLiveOnboarding(scenario: OnboardingScenario): Promise<{
     autoAccepted: isAutoAccepted(file, result.conflicts),
     current: currentIds.has(file.id),
   }));
-  return { predictions, result };
+  return { predictions, result, files };
 }

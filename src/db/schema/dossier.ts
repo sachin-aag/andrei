@@ -292,8 +292,112 @@ export const dossierQueueItems = pgTable(
   })
 );
 
+export const dossierSnapshotStatusEnum = pgEnum("dossier_snapshot_status", ["running", "complete", "failed"]);
+
+export const dossierFindingStateEnum = pgEnum("dossier_finding_state", [
+  "open",
+  "confirmed",
+  "rejected",
+  "accepted_risk",
+]);
+
+/**
+ * Frozen view of a dossier: which file version of each document, the
+ * scope, and the versions of rules / catalogue / prompts / model the
+ * findings were produced with. Immutable once complete.
+ */
+export const dossierSnapshots = pgTable(
+  "dossier_snapshots",
+  {
+    id: text("id").primaryKey().$defaultFn(() => createId()),
+    dossierId: text("dossier_id")
+      .notNull()
+      .references(() => dossiers.id, { onDelete: "cascade" }),
+    seq: integer("seq").notNull(),
+    label: text("label").notNull(),
+    status: dossierSnapshotStatusEnum("status").notNull().default("running"),
+    error: text("error"),
+    versionIds: text("version_ids").array().notNull().default(sql`'{}'::text[]`),
+    scope: jsonb("scope").$type<DossierScopeFields>().notNull().default({}),
+    ruleSetVersion: text("rule_set_version").notNull(),
+    catalogueVersion: text("catalogue_version").notNull(),
+    promptVersions: jsonb("prompt_versions").$type<Record<string, string>>().notNull().default({}),
+    modelId: text("model_id"),
+    /** Per check: findings count, skipped reason or error. */
+    checkRuns: jsonb("check_runs")
+      .$type<{ checkId: string; findings: number; skipped: string | null; error: string | null }[]>()
+      .notNull()
+      .default([]),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+  },
+  (t) => ({
+    seqUnique: uniqueIndex("dossier_snapshots_seq_unique").on(t.dossierId, t.seq),
+  })
+);
+
+export type DossierCitation = {
+  versionId: string;
+  docNumber: string | null;
+  filename: string;
+  section: string | null;
+  quote: string;
+  value?: string;
+  role: "deviation" | "reference" | "context";
+};
+
+export const dossierFindings = pgTable(
+  "dossier_findings",
+  {
+    id: text("id").primaryKey().$defaultFn(() => createId()),
+    snapshotId: text("snapshot_id")
+      .notNull()
+      .references(() => dossierSnapshots.id, { onDelete: "cascade" }),
+    dossierId: text("dossier_id")
+      .notNull()
+      .references(() => dossiers.id, { onDelete: "cascade" }),
+    checkId: text("check_id").notNull(),
+    fingerprint: text("fingerprint").notNull(),
+    severity: text("severity").notNull(),
+    kind: text("kind").notNull(),
+    method: text("method").notNull(),
+    needsExpert: boolean("needs_expert").notNull().default(false),
+    fieldType: text("field_type").notNull(),
+    subjectKey: text("subject_key").notNull(),
+    title: text("title").notNull(),
+    message: text("message").notNull(),
+    referenceValue: text("reference_value"),
+    citations: jsonb("citations").$type<DossierCitation[]>().notNull().default([]),
+    docNumbers: text("doc_numbers").array().notNull().default(sql`'{}'::text[]`),
+    catalogueRefs: text("catalogue_refs").array().notNull().default(sql`'{}'::text[]`),
+    state: dossierFindingStateEnum("state").notNull().default("open"),
+    reviewerId: text("reviewer_id"),
+    reviewerName: text("reviewer_name"),
+    reviewNote: text("review_note"),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    fingerprintUnique: uniqueIndex("dossier_findings_fingerprint_unique").on(t.snapshotId, t.fingerprint),
+    byDossier: index("dossier_findings_dossier_idx").on(t.dossierId, t.checkId),
+  })
+);
+
+/** LLM extraction / judgement outputs, keyed by family + prompt version + model + passage hash. */
+export const dossierLlmCache = pgTable("dossier_llm_cache", {
+  key: text("key").primaryKey(),
+  family: text("family").notNull(),
+  promptVersion: text("prompt_version").notNull(),
+  modelId: text("model_id").notNull(),
+  output: jsonb("output").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export type DossierRow = typeof dossiers.$inferSelect;
 export type DossierQueueItemRow = typeof dossierQueueItems.$inferSelect;
+export type DossierSnapshotRow = typeof dossierSnapshots.$inferSelect;
+export type DossierFindingRow = typeof dossierFindings.$inferSelect;
 export type DossierDocumentRow = typeof dossierDocuments.$inferSelect;
 export type DossierDocumentVersionRow = typeof dossierDocumentVersions.$inferSelect;
 export type DossierSlotAssignmentRow = typeof dossierSlotAssignments.$inferSelect;

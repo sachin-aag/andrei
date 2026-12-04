@@ -341,6 +341,66 @@ test.describe("dossiers", () => {
     await expect(history).toContainText("ND-QA-901 rev 0.3");
   });
 
+  test("checks: freeze a snapshot, read cited findings, review them; decisions carry to the next snapshot", async ({ page }) => {
+    test.setTimeout(180_000);
+    dossierId = await createDossierViaUi(page, uniqueDossierName("Checks"));
+    await saveScopeViaApi(page, dossierId, "C");
+    await dossierTab(page, "Documents").click();
+    await page.getByTestId("dossier-file-input").setInputFiles({
+      name: "v1.zip",
+      mimeType: "application/zip",
+      buffer: buildMockDossierZip({ versions: ["v1"], extras: false }),
+    });
+    await expect(page.getByTestId("dossier-register")).toContainText("ND-LB-201", { timeout: 90_000 });
+
+    await dossierTab(page, "Findings").click();
+    await expect(page.getByTestId("snapshot-banner")).toContainText("No checks run yet");
+    await page.getByLabel("Snapshot label").fill("First gap review");
+    await page.getByTestId("run-checks").click();
+    await expect(page.getByTestId("snapshot-banner")).toContainText("S1 · First gap review", { timeout: 120_000 });
+    await expect(page.getByTestId("snapshot-versions")).toContainText("catalogue ivdr-v1");
+
+    // C-14: the IFU file is rev C while the index lists rev D, both passages quoted.
+    const revision = page.getByTestId("finding-card").filter({ hasText: "ND-LB-201: the uploaded file is rev C; the index lists rev D" });
+    await expect(revision).toHaveCount(1);
+    await expect(revision.locator('[data-testid="finding-citation"][data-role="deviation"]')).toContainText("Rev. C");
+    await expect(revision.locator('[data-testid="finding-citation"][data-role="reference"]')).toContainText("ND-TD-000");
+    await revision.getByRole("button", { name: "Confirm" }).click();
+    await page.getByRole("button", { name: /^Reviewed/ }).click();
+    await expect(page.getByTestId("finding-card").filter({ hasText: "ND-LB-201: the uploaded file is rev C" }).getByTestId("finding-state")).toHaveText("Confirmed");
+    await page.getByRole("button", { name: /^To review/ }).click();
+
+    // C-13: N/A with no justification; rejecting needs a reason.
+    const naRow = page.getByTestId("finding-card").filter({ hasText: "GSPR 15 is marked N/A with no justification" });
+    await naRow.getByRole("button", { name: "Reject" }).click();
+    await expect(page.getByRole("button", { name: "Reject finding" })).toBeDisabled();
+    await page.getByLabel("Why it is wrong").fill("Row 15 is covered by the sterility statement in 20.3");
+    await page.getByRole("button", { name: "Reject finding" }).click();
+    await expect(naRow).toHaveCount(0);
+
+    // Accepting a risk needs a named person and a reason.
+    const section = page.getByTestId("finding-card").filter({ hasText: "§10, which does not exist" });
+    await section.getByRole("button", { name: "Accept risk" }).click();
+    await page.getByLabel("Accepted by").fill("M. Muster, Head of QA/RA");
+    await page.getByLabel("Reason").fill("Fixed in the next GSPR revision");
+    await page.getByRole("button", { name: "Accept risk" }).last().click();
+    await expect(section).toHaveCount(0);
+
+    // Per-check list: no single score, counts per check.
+    await expect(page.getByTestId("findings-checks").locator('[data-check="C-14"]')).toBeVisible();
+
+    // S2 on the same files: the same findings, with the review decisions carried over.
+    await page.getByTestId("run-checks").click();
+    await expect(page.getByTestId("snapshot-banner")).toContainText("S2", { timeout: 120_000 });
+    await page.getByRole("button", { name: /^Reviewed/ }).click();
+    await expect(page.getByTestId("finding-card").filter({ hasText: "GSPR 15 is marked N/A" }).getByTestId("finding-review")).toContainText(
+      "Row 15 is covered"
+    );
+    await expect(page.getByTestId("finding-card").filter({ hasText: "§10, which does not exist" }).getByTestId("finding-review")).toContainText(
+      "M. Muster, Head of QA/RA"
+    );
+  });
+
   test("keeps dossier holder reports out of the reports list", async ({ page }) => {
     dossierId = await createDossierViaUi(page, uniqueDossierName("Holder check"));
     const response = await page.request.get("/api/reports");

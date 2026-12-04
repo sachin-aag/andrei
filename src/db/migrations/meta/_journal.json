@@ -554,6 +554,13 @@
       "when": 1789591200005,
       "tag": "0075_dossier_queue",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1789591200006,
+      "tag": "0076_dossier_findings",
+      "breakpoints": true
     }
   ]
 }
