@@ -80,7 +80,7 @@ export async function checkIntendedPurpose(ctx: CheckContext): Promise<CheckRunR
           kind: "inconsistent",
           fieldType: `intended_purpose:${options.field}`,
           subjectKey: name(row.doc),
-          title: `${name(row.doc)}: intended purpose ${options.label} is "${options.show(value)}"; ${agreeing.length} other documents say "${options.show(options.value(reference.ip)!)}"`,
+          title: `${name(row.doc)} ${options.phrase} "${options.show(value)}"; ${agreeing.length} other documents say "${options.show(options.value(reference.ip)!)}"`,
           message: `The intended purpose in ${docLabel(row.doc)} ${options.phrase} "${deviation.quote}". ${agreeing.map((r) => name(r.doc)).join(", ")} say "${options.show(options.value(reference.ip)!)}". Every element of the intended purpose (Annex II 1.1(c)) must be the same in every document that states it.`,
           referenceValue: options.show(options.value(reference.ip)!),
           citations: [deviation, ...references],
