@@ -5,6 +5,7 @@ import { cvpEquipmentTocChildren } from "@/lib/document-types/cvp/equipment-samp
 import { cvpLegacySectionHasUserContent } from "@/lib/document-types/cvp/sections";
 import { DV_SECTION_LABELS } from "@/lib/document-types/design-verification/sections";
 import { GENERIC_DOCUMENT_SECTION_LABEL } from "@/lib/document-types/generic/sections";
+import { demoTiptapWorkspaceSections } from "@/lib/document-templates/tiptap-sections";
 import { VQ_SECTION_LABELS } from "@/lib/document-types/vq/sections";
 
 /** One row in the left-rail table of contents (Word-recipe hierarchy). */
@@ -592,7 +593,9 @@ export function numberTableOfContents(
 
 function reportTableOfContentsRecipe(
   documentType: DocumentType,
-  customerId: CustomerId
+  customerId: CustomerId,
+  liveSectionContent?: Record<string, unknown>,
+  metadata?: Record<string, unknown> | null
 ): TableOfContentsEntry[] {
   switch (documentType) {
     case "design_verification":
@@ -609,8 +612,19 @@ function reportTableOfContentsRecipe(
       return ELR_TOC;
     case "failure_investigation_report":
       return FIR_TOC;
-    case "generic_document":
+    case "generic_document": {
+      const specs = demoTiptapWorkspaceSections(
+        metadata,
+        liveSectionContent ? Object.keys(liveSectionContent) : undefined
+      );
+      if (specs) {
+        return specs.map((spec) => ({
+          label: spec.label,
+          sectionKey: spec.key,
+        }));
+      }
       return GENERIC_DOCUMENT_TOC;
+    }
     case "vendor_qualification":
       return VQ_TOC;
     case "qualification_summary_report":
@@ -692,9 +706,15 @@ function withLiveCvpEquipmentSampling(
 export function getReportTableOfContents(
   documentType: DocumentType,
   customerId = resolveCustomerId(),
-  liveSectionContent?: Record<string, unknown>
+  liveSectionContent?: Record<string, unknown>,
+  metadata?: Record<string, unknown> | null
 ): TableOfContentsEntry[] {
-  const recipe = reportTableOfContentsRecipe(documentType, customerId);
+  const recipe = reportTableOfContentsRecipe(
+    documentType,
+    customerId,
+    liveSectionContent,
+    metadata
+  );
   if (documentType === "cleaning_verification_protocol") {
     return withLiveCvpEquipmentSampling(recipe, liveSectionContent);
   }

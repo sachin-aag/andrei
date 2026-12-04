@@ -41,6 +41,16 @@ describe("chatEditableSections", () => {
       false
     );
   });
+
+  it("lists titled gallery boxes for a complete demo template", () => {
+    const editable = chatEditableSections("generic_document", {
+      metadata: { demoTemplateId: "capa" },
+    });
+    expect(editable[0]).toBe("capa_problem");
+    expect(editable).toContain("capa_closure");
+    expect(editable).not.toContain("body");
+    expect(chatEditableSections("generic_document")).toEqual(["body"]);
+  });
 });
 
 describe("chatMentionableSectionCandidates", () => {

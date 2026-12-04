@@ -6,7 +6,7 @@ import {
   expandIndexedFieldPaths,
   isRichTargetField,
 } from "@/lib/ai/suggest-target-fields";
-import { getDocumentType, resolveSection } from "@/lib/document-types";
+import { getDocumentType, getWorkspaceSections, resolveSection } from "@/lib/document-types";
 import { cvpEquipmentSamplingSeed } from "@/lib/document-types/cvp/sections";
 import { normalizeCvpEquipmentSamplingContent } from "@/lib/document-types/cvp/equipment-sampling";
 import {
@@ -34,8 +34,17 @@ import {
 
 /** Sections the drafting chat can read + edit (type-owned, not DMAIC-only). */
 export function chatEditableSections(
-  documentType: DocumentType = "investigation_report"
+  documentType: DocumentType = "investigation_report",
+  opts?: {
+    metadata?: Record<string, unknown> | null;
+    liveSectionKeys?: readonly string[];
+  }
 ): readonly SectionType[] {
+  if (documentType === "generic_document") {
+    return getWorkspaceSections(documentType, opts)
+      .filter((s) => s.editable)
+      .map((s) => s.key);
+  }
   return getDocumentType(documentType)
     .sections.filter((s) => s.editable && !s.virtual)
     .map((s) => s.key);
@@ -46,23 +55,32 @@ export type ChatSectionScope = SectionType | "all";
 
 export const CHAT_SECTION_SCOPE_ALL = "all" as const;
 
+export type ChatSectionOpts = {
+  metadata?: Record<string, unknown> | null;
+  liveSectionKeys?: readonly string[];
+};
+
 export function isChatEditableSection(
   value: string,
-  documentType: DocumentType = "investigation_report"
+  documentType: DocumentType = "investigation_report",
+  opts?: ChatSectionOpts
 ): value is SectionType {
-  return (chatEditableSections(documentType) as readonly string[]).includes(value);
+  return (chatEditableSections(documentType, opts) as readonly string[]).includes(
+    value
+  );
 }
 
 /** Body sections plus the synthetic cover/header identity block. */
 export function isChatMentionableSection(
   value: string,
-  documentType: DocumentType = "investigation_report"
+  documentType: DocumentType = "investigation_report",
+  opts?: ChatSectionOpts
 ): boolean {
   if (cvpEquipmentItemIndexFromMentionId(value) != null) {
     return documentType === "cleaning_verification_protocol";
   }
   return (
-    isChatEditableSection(value, documentType) ||
+    isChatEditableSection(value, documentType, opts) ||
     (isChatIdentitySection(value) && hasChatIdentity(documentType))
   );
 }
@@ -76,7 +94,7 @@ export type ChatMentionableSectionCandidate = {
 /** Composer @ menu: identity first when the type has a cover/header form. */
 export function chatMentionableSectionCandidates(
   documentType: DocumentType = "investigation_report",
-  opts?: { equipmentItems?: ReadonlyArray<{ label: string }> }
+  opts?: ChatSectionOpts & { equipmentItems?: ReadonlyArray<{ label: string }> }
 ): ChatMentionableSectionCandidate[] {
   const items: ChatMentionableSectionCandidate[] = [];
   if (hasChatIdentity(documentType)) {
@@ -85,7 +103,7 @@ export function chatMentionableSectionCandidates(
       label: chatIdentityLabel(documentType),
     });
   }
-  for (const section of chatEditableSections(documentType)) {
+  for (const section of chatEditableSections(documentType, opts)) {
     if (section === "cvp_equipment_sampling") {
       const live = opts?.equipmentItems;
       const boxes =
@@ -109,10 +127,11 @@ export function chatMentionableSectionCandidates(
 /** Sections included in prompt/tools for the current focus. */
 export function chatSectionsInScope(
   scope: ChatSectionScope,
-  documentType: DocumentType = "investigation_report"
+  documentType: DocumentType = "investigation_report",
+  opts?: ChatSectionOpts
 ): readonly SectionType[] {
   return scope === CHAT_SECTION_SCOPE_ALL
-    ? chatEditableSections(documentType)
+    ? chatEditableSections(documentType, opts)
     : [scope];
 }
 

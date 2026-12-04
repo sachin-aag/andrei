@@ -6,7 +6,15 @@ import {
   EMPTY_ELR_CONTENT,
 } from "@/lib/document-types/elr/sections";
 import { seededTableDoc } from "@/lib/document-types/design-verification/sections";
-import { documentContentsFromReportState, cascadeFilledTableCaptionsInSections } from "@/lib/suggestions/document-table-number";
+import {
+  documentContentsFromReportState,
+  cascadeFilledTableCaptionsInSections,
+  orderedSectionContents,
+} from "@/lib/suggestions/document-table-number";
+import {
+  CAPA_SECTIONS,
+  emptyDemoTiptapContent,
+} from "@/lib/document-templates/tiptap-sections";
 import {
   applyTableOperation,
   filledTableNumberInDocument,
@@ -155,5 +163,19 @@ describe("cascadeFilledTableCaptionsInSections", () => {
     };
     const caption = monitoringContent.table.content?.[0];
     expect(JSON.stringify(caption)).toContain("Table 3. Monitoring records");
+  });
+});
+
+describe("orderedSectionContents demo gallery templates", () => {
+  it("includes titled CAPA boxes instead of a missing body", () => {
+    const sections = Object.fromEntries(
+      CAPA_SECTIONS.map((spec) => [spec.key, emptyDemoTiptapContent(spec)])
+    );
+    expect(
+      orderedSectionContents({
+        documentType: "generic_document",
+        sections,
+      }).map((row) => row.section)
+    ).toEqual(CAPA_SECTIONS.map((spec) => spec.key));
   });
 });

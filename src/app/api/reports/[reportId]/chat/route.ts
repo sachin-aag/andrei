@@ -252,7 +252,14 @@ async function handleChatPost(
   );
   const sectionScope = sectionScopeFromMentions(
     requestedMentions,
-    accessEarly.report.documentType
+    accessEarly.report.documentType,
+    {
+      metadata:
+        accessEarly.report.metadata &&
+        typeof accessEarly.report.metadata === "object"
+          ? (accessEarly.report.metadata as Record<string, unknown>)
+          : null,
+    }
   );
 
   const access = accessEarly;
@@ -618,6 +625,13 @@ async function handleChatPost(
     switchToAnalytics,
     pendingPlan,
     statedFacts,
+    metadata:
+      report.metadata &&
+      typeof report.metadata === "object" &&
+      !Array.isArray(report.metadata)
+        ? (report.metadata as Record<string, unknown>)
+        : undefined,
+    liveSectionKeys: Object.keys(mergedSections),
   });
 
   const searchGate = createSearchGate();

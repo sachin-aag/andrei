@@ -48,6 +48,15 @@ describe("suggestionCardSectionKeys", () => {
     expect(suggestionCardSectionKeys("generic_document")).toEqual(["body"]);
   });
 
+  it("uses titled gallery boxes for a complete demo template", () => {
+    const keys = suggestionCardSectionKeys("generic_document", {
+      metadata: { demoTemplateId: "capa" },
+    });
+    expect(keys[0]).toBe("capa_problem");
+    expect(keys).toContain("capa_closure");
+    expect(keys).not.toContain("body");
+  });
+
   it("prepends identity for types with a cover/header fill", () => {
     const keys = suggestionCardSectionKeys("qualification_summary_report");
     expect(keys[0]).toBe("identity");

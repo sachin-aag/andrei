@@ -35,7 +35,9 @@ export function orderedSectionContents(args: {
   documentType: DocumentType;
   sections: Readonly<Partial<Record<string, unknown>>>;
 }): DocumentTableContent[] {
-  return getWorkspaceSections(args.documentType).flatMap((section) => {
+  return getWorkspaceSections(args.documentType, {
+    liveSectionKeys: Object.keys(args.sections),
+  }).flatMap((section) => {
     const content = args.sections[section.key];
     if (content === undefined) return [];
     return [{ section: section.key, content }];

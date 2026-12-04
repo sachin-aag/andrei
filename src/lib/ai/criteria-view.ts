@@ -89,13 +89,17 @@ export function evaluatableSectionKeys(
  * sections so a `body` proposal still gets a card.
  */
 export function suggestionCardSectionKeys(
-  documentType: DocumentType = "investigation_report"
+  documentType: DocumentType = "investigation_report",
+  opts?: {
+    metadata?: Record<string, unknown> | null;
+    liveSectionKeys?: readonly string[];
+  }
 ): SectionType[] {
   const evaluatable = evaluatableSectionKeys(documentType);
   const keys =
     evaluatable.length > 0
       ? evaluatable
-      : getWorkspaceSections(documentType)
+      : getWorkspaceSections(documentType, opts)
           .filter((section) => section.editable)
           .map((section) => section.key);
   if (!hasChatIdentity(documentType)) return keys;

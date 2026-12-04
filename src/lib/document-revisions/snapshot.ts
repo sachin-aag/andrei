@@ -9,7 +9,11 @@ import {
   type DocumentType,
 } from "@/db/schema";
 import { hashSectionContent } from "@/lib/audit";
-import { getWorkspaceSections, mergeSectionForType } from "@/lib/document-types";
+import {
+  getWorkspaceSections,
+  mergeSectionForType,
+  resolveSection,
+} from "@/lib/document-types";
 import {
   DOCUMENT_REVISION_METADATA_SECTION,
   MANUAL_REVISION_IDLE_MS,
@@ -94,9 +98,7 @@ export function manualRevisionSummary(
   if (section === DOCUMENT_REVISION_METADATA_SECTION) {
     return "Updated document details";
   }
-  const label =
-    getWorkspaceSections(documentType).find((row) => row.key === section)
-      ?.label ?? section;
+  const label = resolveSection(documentType, section)?.label ?? section;
   return `Edited ${label}`;
 }
 
@@ -121,7 +123,10 @@ async function collectLiveSnapshots(
       .where(eq(reportSections.reportId, reportId)),
   ]);
 
-  const workspace = getWorkspaceSections(documentType);
+  const workspace = getWorkspaceSections(documentType, {
+    metadata: (reportRow?.metadata ?? null) as Record<string, unknown> | null,
+    liveSectionKeys: sectionRows.map((row) => row.section),
+  });
   const snapshots = workspace.map((section) => {
     const row = sectionRows.find((candidate) => candidate.section === section.key);
     const content = mergeSectionForType(

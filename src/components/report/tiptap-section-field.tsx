@@ -386,6 +386,11 @@ export type TiptapSectionFieldProps = {
   compact?: boolean;
   /** `page` is a Letter-sized surface without the boxed input chrome. */
   chrome?: "input" | "page";
+  /**
+   * Override the document-type heading toolbar. `false` matches investigation
+   * report fields (no H1–H4 in the box).
+   */
+  headings?: false;
 };
 
 export function TiptapSectionField({
@@ -399,6 +404,7 @@ export function TiptapSectionField({
   locked = false,
   compact = false,
   chrome = "input",
+  headings,
 }: TiptapSectionFieldProps) {
   const {
     report,
@@ -616,9 +622,10 @@ export function TiptapSectionField({
   const [commentDraft, setCommentDraft] = useState("");
   const [pendingSel, setPendingSel] = useState<{ from: number; to: number } | null>(null);
   const [posting, setPosting] = useState(false);
-  const headingLevels = editorHeadingLevels(
-    getDocumentType(report.documentType)
-  );
+  const headingLevels =
+    headings === false
+      ? false
+      : editorHeadingLevels(getDocumentType(report.documentType));
   const headingEnabled = headingLevels !== false;
   const suggestionPersistMode = suggestionApplyModeFor(
     getDocumentType(report.documentType)
@@ -636,7 +643,8 @@ export function TiptapSectionField({
       autofocus: false,
       extensions: [
         StarterKit.configure({
-          heading: headingEnabled ? { levels: [...headingLevels] } : false,
+          heading:
+            headingLevels === false ? false : { levels: [...headingLevels] },
           bulletList: false,
         }),
         BulletListWithStyle,

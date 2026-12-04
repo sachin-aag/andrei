@@ -8,8 +8,8 @@ import {
   isDemoTemplateExportReady,
   listedDemoTemplates,
 } from "@/lib/document-templates";
+import { emptyDemoTiptapContent } from "@/lib/document-templates/tiptap-sections";
 import { generateReportDocx } from "@/lib/export/generate-docx";
-import { markdownToDoc } from "@/lib/tiptap/markdown-to-doc";
 import {
   suggestionDeleteMarkName,
   suggestionInsertMarkName,
@@ -132,12 +132,23 @@ describe("generic document DOCX export", () => {
     expect(completeGeneric).toHaveLength(14);
 
     for (const template of completeGeneric) {
-      const narrative = markdownToDoc(template.outlineMarkdown!, {
-        headingNodes: true,
-      });
+      const sections = (template.tiptapSections ?? []).map((spec) => ({
+        id: `sec-${spec.key}`,
+        reportId: "generic-export-1",
+        section: spec.key,
+        content: emptyDemoTiptapContent(spec),
+        updatedAt: "2026-01-01T00:00:00.000Z",
+      }));
       const buf = await generateReportDocx({
-        report: genericReport({ documentNo: `DOC-${template.id}` }),
-        sections: bodySection(narrative),
+        report: genericReport({
+          documentNo: `DOC-${template.id}`,
+          metadata: {
+            demoTemplateId: template.id,
+            demoTemplateTitle: template.title,
+            demoTemplateSection: template.section,
+          },
+        }),
+        sections,
       });
       const zip = new PizZip(buf);
       const xml = zip.file("word/document.xml")?.asText() ?? "";
@@ -146,6 +157,9 @@ describe("generic document DOCX export", () => {
       expect(xml, template.id).toContain('<w:pStyle w:val="Heading2"/>');
       expect(xml, template.id).toContain("<w:tbl>");
       expect(xml, template.id).toContain(`DOC-${template.id}`);
+      expect(xml, template.id).toContain(
+        template.tiptapSections![0]!.label.replaceAll("&", "&amp;")
+      );
       expect(xml, template.id).not.toContain("## ");
       expect(xml, template.id).not.toContain("| --- |");
     }

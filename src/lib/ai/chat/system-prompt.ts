@@ -11,6 +11,7 @@ import {
   hasChatIdentity,
 } from "@/lib/ai/chat/identity";
 import { getDocumentType } from "@/lib/document-types";
+import { demoTiptapWorkspaceSections } from "@/lib/document-templates/tiptap-sections";
 import {
   type AlreadyDraftedGapHints,
   type AlreadyDraftedSection,
@@ -29,7 +30,7 @@ import { planPromptBlock, type ChatPendingPlan } from "@/lib/ai/chat/pending-pla
 import { composerModeTurnRule } from "@/lib/ai/chat/composer-mode-reminder";
 
 /** Bump to invalidate any cached chat behaviour assumptions. */
-export const CHAT_PROMPT_VERSION = "chat-v221-cvp-cvlp-kl";
+export const CHAT_PROMPT_VERSION = "chat-v222-demo-tiptap-templates";
 
 export type ChatMode = "plan" | "agent";
 
@@ -39,9 +40,13 @@ export function isChatMode(value: unknown): value is ChatMode {
 
 function fieldTaxonomy(
   scope: ChatSectionScope,
-  documentType: DocumentType = "investigation_report"
+  documentType: DocumentType = "investigation_report",
+  opts?: {
+    metadata?: Record<string, unknown> | null;
+    liveSectionKeys?: readonly string[];
+  }
 ): string {
-  const body = chatSectionsInScope(scope, documentType)
+  const body = chatSectionsInScope(scope, documentType, opts)
     .map((section) => {
       if (section === "cvp_equipment_sampling") {
         return `- ${sectionLabel(section)} [${section}]: items.0, items.1, … (rich; 15.1, 15.2, … — one box per equipment. An @-tagged 15.N box is that items.N only. Write the next empty items.N when none is tagged. 15.2 or items.1 is the Add-equipment box; if that box is missing, pass items.1 / 15.2 and the tool adds it. Never create_table into a filled items.0 for a new equipment.)`;
@@ -434,6 +439,8 @@ export function buildChatSystemPrompt(opts: {
   pendingPlan?: ChatPendingPlan | null;
   /** Engineer-typed pairs on this report. Fact text only — no author. */
   statedFacts?: readonly StatedFactRef[];
+  metadata?: Record<string, unknown> | null;
+  liveSectionKeys?: readonly string[];
 }): string {
   const { contextMap, criteriaOutline, mode } = opts;
   const sectionScope = opts.sectionScope ?? "all";
@@ -441,15 +448,25 @@ export function buildChatSystemPrompt(opts: {
   const retrievalPolicy = opts.retrievalPolicy ?? "adaptive";
   const includePlotMeasurements = opts.includePlotMeasurements ?? true;
   const chat = getDocumentType(documentType).chat;
-  const analyzeInScope = chatSectionsInScope(sectionScope, documentType).includes(
-    "analyze"
-  );
+  const chatSectionOpts = {
+    metadata: opts.metadata,
+    liveSectionKeys: opts.liveSectionKeys,
+  };
+  const analyzeInScope = chatSectionsInScope(
+    sectionScope,
+    documentType,
+    chatSectionOpts
+  ).includes("analyze");
   const writesLoaded = (opts.intent ?? "write") === "write";
+  const templateDraftOrder = demoTiptapWorkspaceSections(
+    opts.metadata,
+    opts.liveSectionKeys
+  )?.map((spec) => spec.key);
   const modeRules =
     mode === "plan"
       ? askRules(retrievalPolicy)
       : agentRules({
-          draftOrder: chat.draftOrder,
+          draftOrder: templateDraftOrder ?? chat.draftOrder,
           analyzeInScope,
           retrievalPolicy,
           includePlotMeasurements,
@@ -505,7 +522,7 @@ ${CLAIM_STRENGTH_RULES}
 ${sectionFocusBlock(sectionScope, analyzeInScope, includePlotMeasurements, writesLoaded)}${draftedBlock}${mentions}
 
 ## Editable fields (section → targetField (kind))
-${fieldTaxonomy(sectionScope, documentType)}
+${fieldTaxonomy(sectionScope, documentType, chatSectionOpts)}
 
 targetField is the in-section path from the list above (usually \`narrative\` or \`table\`; equipment sampling uses \`items.N\` / \`15.N\`). NEVER pass the section key (e.g. purpose_scope, references, test_methods) as targetField.
 

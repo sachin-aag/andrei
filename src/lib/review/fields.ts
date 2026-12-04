@@ -22,7 +22,9 @@ export function iterReportFields(
   sections: AllSectionsContent
 ): ReviewField[] {
   const fields: ReviewField[] = [];
-  for (const sectionDef of getWorkspaceSections(documentType)) {
+  for (const sectionDef of getWorkspaceSections(documentType, {
+    liveSectionKeys: Object.keys(sections),
+  })) {
     if (!sectionDef.editable) continue;
     const content = sections[sectionDef.key];
     if (!content || typeof content !== "object") continue;

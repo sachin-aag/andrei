@@ -70,6 +70,7 @@ import { visibleReportsFilter } from "@/lib/reports/tombstone";
 import { markdownToDoc } from "@/lib/tiptap/markdown-to-doc";
 import {
   demoTemplateMetadata,
+  emptyDemoTiptapContent,
   resolveEnabledDemoTemplate,
   type DemoDocumentTemplate,
 } from "@/lib/document-templates";
@@ -420,8 +421,12 @@ export async function POST(req: Request) {
     const metadata = template
       ? { ...baseMetadata, ...demoTemplateMetadata(template) }
       : baseMetadata;
+    const templateTiptap =
+      !genericImported && template?.tiptapSections && template.tiptapSections.length > 0
+        ? template.tiptapSections
+        : null;
     const templateNarrative =
-      !genericImported && template?.outlineMarkdown
+      !genericImported && !templateTiptap && template?.outlineMarkdown
         ? markdownToDoc(template.outlineMarkdown, { headingNodes: true })
         : null;
     const genericBody = genericImported
@@ -449,13 +454,19 @@ export async function POST(req: Request) {
     createdReportId = report.id;
     await insertReportManagers(report.id, assignedManagerIds);
 
+    const createdSectionRows = templateTiptap
+      ? templateTiptap.map((section) => ({
+          section: section.key,
+          content: emptyDemoTiptapContent(section),
+        }))
+      : sectionRowsForCreate(
+          documentType,
+          importedContent,
+          genericBody,
+          cvpImported?.sections ?? null
+        );
     await db.insert(reportSections).values(
-      sectionRowsForCreate(
-        documentType,
-        importedContent,
-        genericBody,
-        cvpImported?.sections ?? null
-      ).map((row) => ({
+      createdSectionRows.map((row) => ({
         reportId: report.id,
         section: row.section,
         content: row.content,

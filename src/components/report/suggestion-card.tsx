@@ -690,10 +690,12 @@ export function SectionSuggestionCard({
   const sectionOrder = useMemo(
     () =>
       sectionOrderWithOpenSuggestions(
-        suggestionCardSectionKeys(report.documentType),
+        suggestionCardSectionKeys(report.documentType, {
+          metadata: report.metadata as Record<string, unknown> | null,
+        }),
         suggestionQueueComments
       ),
-    [report.documentType, suggestionQueueComments]
+    [report.documentType, report.metadata, suggestionQueueComments]
   );
 
   const queue = useMemo(

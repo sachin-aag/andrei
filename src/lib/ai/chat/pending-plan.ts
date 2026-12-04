@@ -21,6 +21,10 @@ import {
 import { isQsrRtmSection } from "@/lib/ai/chat/qsr-row-grounding";
 import { getDocumentType } from "@/lib/document-types";
 import {
+  demoTiptapWorkspaceSections,
+  isDemoTiptapSectionKey,
+} from "@/lib/document-templates/tiptap-sections";
+import {
   elrIncompleteSectionKeysFromParts,
   planEditToolLanded,
 } from "@/lib/document-types/elr/plan-complete";
@@ -247,6 +251,9 @@ function coverageSectionFromPlanKey(
 ): string | null {
   if (isCvpEquipmentPlanItem(sectionKey)) return CVP_EQUIPMENT_SAMPLING_SECTION;
   if (isChatEditableSection(sectionKey, documentType)) return sectionKey;
+  if (documentType === "generic_document" && isDemoTiptapSectionKey(sectionKey)) {
+    return sectionKey;
+  }
   return null;
 }
 
@@ -405,7 +412,12 @@ export function seedSectionQueuePlan(input: {
       state: "queued",
     });
   }
-  for (const section of def.chat.draftOrder) {
+  const templateDraftOrder = demoTiptapWorkspaceSections(
+    input.report?.metadata,
+    Object.keys(input.sections)
+  )?.map((spec) => spec.key);
+  const draftOrder = templateDraftOrder ?? def.chat.draftOrder;
+  for (const section of draftOrder) {
     if (section === CVP_EQUIPMENT_SAMPLING_SECTION) {
       items.push(...cvpEquipmentEmptyPlanItems(input.sections[section]));
       continue;

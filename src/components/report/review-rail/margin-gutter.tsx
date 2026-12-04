@@ -255,8 +255,11 @@ export function MarginGutter({ onSectionOverflow }: Props) {
     [report.documentType]
   );
   const suggestionCardSections = useMemo(
-    () => suggestionCardSectionKeys(report.documentType),
-    [report.documentType]
+    () =>
+      suggestionCardSectionKeys(report.documentType, {
+        metadata: report.metadata as Record<string, unknown> | null,
+      }),
+    [report.documentType, report.metadata]
   );
   const {
     comments,

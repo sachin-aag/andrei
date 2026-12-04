@@ -32,7 +32,10 @@ prompts, chat persona, and merge.
 const sections = ["define", "measure", "analyze", "improve", "control"];
 
 // ✅ GOOD
-const sections = getWorkspaceSections(report.documentType);
+const sections = getWorkspaceSections(report.documentType, {
+  metadata: report.metadata,
+  liveSectionKeys,
+});
 ```
 
 - Investigation criteria still live in `src/lib/ai/criteria.ts`, but they are

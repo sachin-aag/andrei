@@ -308,11 +308,10 @@ describe("/api/reports", () => {
     expect(recordSectionVersion).not.toHaveBeenCalled();
   });
 
-  it("seeds a demo template outline into a generic document", async () => {
+  it("seeds a demo template as blank TipTap sections, not a Word-like body", async () => {
     vi.mocked(getCurrentUser).mockResolvedValueOnce(engineer);
     vi.mocked(isDocumentNoTaken).mockResolvedValueOnce(false);
     const { values } = mockSuccessfulCreate("report-capa");
-    mockSectionRowsSelect("report-capa", ["body"]);
 
     const response = await POST(
       new Request("http://localhost/api/reports", {
@@ -339,26 +338,30 @@ describe("/api/reports", () => {
         }),
       })
     );
-    expect(values).toHaveBeenNthCalledWith(
-      2,
-      expect.arrayContaining([
-        expect.objectContaining({
-          section: "body",
-          content: expect.objectContaining({
-            narrative: expect.objectContaining({ type: "doc" }),
-          }),
-        }),
-      ])
-    );
     const sectionRows = values.mock.calls[1]?.[0] as Array<{
-      content: { narrative?: { content?: Array<{ type?: string; content?: Array<{ text?: string }> }> } };
+      section: string;
+      content: {
+        narrative?: { type?: string; content?: Array<{ type?: string }> };
+      };
     }>;
-    const headingTexts = (sectionRows[0]?.content.narrative?.content ?? [])
-      .filter((node) => node.type === "heading")
-      .map((node) => node.content?.[0]?.text);
-    expect(headingTexts).toContain("Corrective and Preventive Action (CAPA)");
-    expect(headingTexts).toContain("1. Problem Description & Initiation");
-    expect(recordSectionVersion).toHaveBeenCalledTimes(1);
+    expect(sectionRows.map((row) => row.section)).toEqual([
+      "capa_problem",
+      "capa_containment",
+      "capa_root_cause",
+      "capa_actions",
+      "capa_implementation",
+      "capa_effectiveness",
+      "capa_closure",
+    ]);
+    expect(sectionRows.some((row) => row.section === "body")).toBe(false);
+    for (const row of sectionRows) {
+      expect(row.content.narrative?.type).toBe("doc");
+      const heading = (row.content.narrative?.content ?? []).some(
+        (node) => node.type === "heading"
+      );
+      expect(heading, row.section).toBe(false);
+    }
+    expect(recordSectionVersion).not.toHaveBeenCalled();
   });
 
   it("stamps a structured template without replacing its sections", async () => {

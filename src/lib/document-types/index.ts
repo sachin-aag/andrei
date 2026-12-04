@@ -11,6 +11,7 @@ import { failureInvestigationReportDefinition } from "./failure-investigation-re
 import { qualificationSummaryReportDefinition } from "./qualification-summary-report";
 import { cleaningVerificationProtocolDefinition } from "./cleaning-verification-protocol";
 import { isCvpPersistableSectionKey } from "./cvp/sections";
+import { demoTiptapWorkspaceSections } from "@/lib/document-templates/tiptap-sections";
 import type {
   CriterionDefinition,
   DocumentTypeDefinition,
@@ -132,9 +133,26 @@ export function getSeedableSections(
 }
 
 export function getWorkspaceSections(
-  documentType: DocumentType
+  documentType: DocumentType,
+  opts?: {
+    metadata?: Record<string, unknown> | null;
+    liveSectionKeys?: readonly string[];
+  }
 ): SectionDefinition[] {
-  return workspaceSections(getDocumentType(documentType));
+  const def = getDocumentType(documentType);
+  if (documentType === "generic_document") {
+    const specs = demoTiptapWorkspaceSections(
+      opts?.metadata,
+      opts?.liveSectionKeys
+    );
+    if (specs) {
+      return specs.flatMap((spec) => {
+        const found = getSectionDefinition(def, spec.key);
+        return found ? [found] : [];
+      });
+    }
+  }
+  return workspaceSections(def);
 }
 
 export function isValidSection(

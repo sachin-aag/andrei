@@ -35,6 +35,12 @@ export type SectionDefinition = {
    * not seeded into report_sections and have no comments / version rows.
    */
   virtual?: boolean;
+  /**
+   * Persistable section that is not part of the type's default workspace.
+   * Demo gallery TipTap templates attach these keys only when the report
+   * was created from that template. Default true.
+   */
+  workspace?: boolean;
   emptyContent: unknown;
 };
 
@@ -200,7 +206,7 @@ export function sectionKeys(def: DocumentTypeDefinition): string[] {
 }
 
 export function seedableSections(def: DocumentTypeDefinition): SectionDefinition[] {
-  return def.sections.filter((s) => !s.virtual);
+  return def.sections.filter((s) => !s.virtual && s.workspace !== false);
 }
 
 export function evaluableSections(def: DocumentTypeDefinition): SectionDefinition[] {
@@ -209,7 +215,7 @@ export function evaluableSections(def: DocumentTypeDefinition): SectionDefinitio
 
 export function workspaceSections(def: DocumentTypeDefinition): SectionDefinition[] {
   return def.sections
-    .filter((s) => !s.virtual)
+    .filter((s) => !s.virtual && s.workspace !== false)
     .toSorted((a, b) => a.order - b.order);
 }
 

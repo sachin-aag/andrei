@@ -312,7 +312,10 @@ function ReviewIssueRow({
     actions: { applyTrackedChange, patchFinding },
   } = useReview();
   const check = checks.find((row) => row.id === finding.checkId) ?? null;
-  const workspaceSections = getWorkspaceSections(report.documentType);
+  const workspaceSections = getWorkspaceSections(report.documentType, {
+    metadata: report.metadata as Record<string, unknown> | null,
+    liveSectionKeys: Object.keys(sections),
+  });
   const sectionIndex = finding.section
     ? workspaceSections.findIndex((row) => row.key === finding.section)
     : -1;

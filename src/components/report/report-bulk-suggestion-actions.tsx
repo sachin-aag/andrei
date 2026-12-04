@@ -70,10 +70,12 @@ export function ReportBulkSuggestionActions() {
   const sectionOrder = useMemo(
     () =>
       sectionOrderWithOpenSuggestions(
-        suggestionCardSectionKeys(report.documentType),
+        suggestionCardSectionKeys(report.documentType, {
+          metadata: report.metadata as Record<string, unknown> | null,
+        }),
         queueComments
       ),
-    [report.documentType, queueComments]
+    [report.documentType, report.metadata, queueComments]
   );
 
   const openTotal = countOpenAiSuggestions(queueComments);
