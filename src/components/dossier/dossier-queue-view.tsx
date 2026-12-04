@@ -142,6 +142,11 @@ export function DossierQueueView({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="queue-summary">
           <Badge variant="outline">{queue.summary.files} files</Badge>
+          {queue.summary.unreadable > 0 && (
+            <Link href={dossierHref(dossierId, "documents")} className="text-xs text-[var(--muted-foreground)] underline-offset-2 hover:underline">
+              +{queue.summary.unreadable} could not be read
+            </Link>
+          )}
           <Badge variant="success">{queue.summary.autoAcceptedFiles} sorted</Badge>
           <Badge variant={queue.summary.toConfirm > 0 ? "warning" : "outline"}>{queue.summary.toConfirm} to confirm</Badge>
           <Badge variant={queue.summary.unclassified > 0 ? "destructive" : "outline"}>
@@ -577,6 +582,11 @@ function SlotTable({
   };
 
   const saveNotApplicable = async (row: SlotRow, reason: string) => {
+    // Same rule as the server; checked here so a short reason never becomes a failed request.
+    if (reason.trim().length < 5) {
+      toast.error("Give a reason (at least a few words) for marking the slot not applicable");
+      return false;
+    }
     const ok = await act(
       `slot:${row.key}`,
       { action: "slot_status", slotKey: row.key, state: "not_applicable", reason },

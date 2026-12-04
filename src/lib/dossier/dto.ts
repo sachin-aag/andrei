@@ -106,6 +106,8 @@ export type DossierQueueDto = {
   summary: {
     files: number;
     autoAcceptedFiles: number;
+    /** Uploaded files that could not be read (not sorted, listed on Documents). */
+    unreadable: number;
     toConfirm: number;
     unclassified: number;
     openConflicts: number;

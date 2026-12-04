@@ -17,8 +17,9 @@ import { loadVersionText } from "@/lib/dossier/server/version-text";
 
 export type ClassifySummary = {
   files: number;
+  /** File counts: autoAccepted + toConfirm + unclassified = files. */
   autoAccepted: number;
-  queuedAssignments: number;
+  toConfirm: number;
   unclassified: number;
   documents: number;
   conflicts: number;
@@ -207,9 +208,7 @@ export async function classifyDossier(input: {
   const summary: ClassifySummary = {
     files: result.files.length,
     autoAccepted: result.files.filter((file) => isAutoAccepted(file, result.conflicts)).length,
-    queuedAssignments: result.files
-      .filter((file) => !isAutoAccepted(file, result.conflicts))
-      .reduce((sum, file) => sum + file.suggestions.length, 0),
+    toConfirm: result.files.filter((file) => file.suggestions.length > 0 && !isAutoAccepted(file, result.conflicts)).length,
     unclassified: result.files.filter((file) => file.suggestions.length === 0).length,
     documents: result.documents.length,
     conflicts: result.conflicts.length,
@@ -219,7 +218,7 @@ export async function classifyDossier(input: {
     action: "dossier_classification_changed",
     entityType: "dossier",
     entityId: dossier.id,
-    summary: `Classification run: ${summary.autoAccepted} auto-accepted, ${summary.queuedAssignments} to confirm, ${summary.unclassified} unclassified`,
+    summary: `Classification run: ${summary.autoAccepted} auto-accepted, ${summary.toConfirm} to confirm, ${summary.unclassified} unclassified`,
     newValue: summary,
     metadata: { method: "rules" },
   });
@@ -249,4 +248,21 @@ export async function learnDocNumberPattern(input: {
     .insert(dossierDocNumberPatterns)
     .values({ dossierId: input.dossierId, pattern: prefix, slotKey: input.slotKey, learnedFromVersionId: input.versionId })
     .onConflictDoNothing();
+}
+
+/** True when a readable file has not been through classification yet (doc control never written). */
+export async function hasUnclassifiedVersions(dossierId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ id: dossierDocumentVersions.id })
+    .from(dossierDocumentVersions)
+    .where(
+      and(
+        eq(dossierDocumentVersions.dossierId, dossierId),
+        eq(dossierDocumentVersions.readState, "ok"),
+        isNull(dossierDocumentVersions.deletedAt),
+        sql`${dossierDocumentVersions.docControl} = '{}'::jsonb`
+      )
+    )
+    .limit(1);
+  return row != null;
 }

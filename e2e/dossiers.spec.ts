@@ -230,8 +230,10 @@ test.describe("dossiers", () => {
     await expect(form.getByLabel("Manufacturer name")).toHaveValue("Neckar Diagnostics GmbH");
     await expect(form.getByLabel("Notified body number")).toHaveValue("9999");
     await expect(form.getByLabel("Trade name")).toHaveValue("NeckarAmp CT/NG Real-Time PCR Kit");
-    await expect(form).toContainText("Also seen: TEST-BUDI-NDX-CTNG-O1 in 11_ND-SSP-801_SSP.docx");
-    await expect(form).toContainText("Also seen: NeckarAmp CT/NG PCR Assay");
+    // Only current revisions vote: v2 fixed the SSP's letter-O typo, and superseded v1 files are never cited.
+    await expect(form).toContainText("Also seen: NeckarAmp CT/NG PCR Assay in 12_ND-QA-901_EU_DoC_draft_v2.docx");
+    await expect(form).not.toContainText("CTNG-O1");
+    await expect(form).not.toContainText("12_ND-QA-901_EU_DoC_draft.docx");
     await expect(page.getByTestId("dossier-variants").locator("input").first()).toHaveValue("NDX-CTNG-96");
 
     await page.getByRole("button", { name: "Confirm scope" }).click();

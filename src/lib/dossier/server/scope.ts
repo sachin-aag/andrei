@@ -1,6 +1,6 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, or } from "drizzle-orm";
 import { db } from "@/db";
-import { dossierDocumentVersions, dossiers, type DossierRow } from "@/db/schema";
+import { dossierDocuments, dossierDocumentVersions, dossiers, type DossierRow } from "@/db/schema";
 import { auditActorFromUser, recordAuditEvent } from "@/lib/audit";
 import type { WorkspaceUser } from "@/lib/auth/workspace-user";
 import {
@@ -93,11 +93,14 @@ export async function prefillDossierScope(dossierId: string): Promise<{
       sha256: dossierDocumentVersions.sha256,
     })
     .from(dossierDocumentVersions)
+    .leftJoin(dossierDocuments, eq(dossierDocuments.id, dossierDocumentVersions.documentId))
     .where(
       and(
         eq(dossierDocumentVersions.dossierId, dossierId),
         eq(dossierDocumentVersions.readState, "ok"),
-        isNull(dossierDocumentVersions.deletedAt)
+        isNull(dossierDocumentVersions.deletedAt),
+        // Current revisions only: a superseded v1 must not vote or show up as "Also seen".
+        or(isNull(dossierDocumentVersions.documentId), eq(dossierDocuments.currentVersionId, dossierDocumentVersions.id))
       )
     );
 

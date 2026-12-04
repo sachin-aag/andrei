@@ -87,14 +87,21 @@ export function DossierDocumentsView({
       try {
         const response = await fetch(`/api/dossiers/${dossierId}/classify`, { method: "POST" });
         const data = (await response.json().catch(() => ({}))) as {
-          summary?: { files: number; autoAccepted: number; queuedAssignments: number; unclassified: number; conflicts: number };
+          summary?: {
+            files: number;
+            sorted: number;
+            toConfirm: number;
+            unclassified: number;
+            unreadable: number;
+            conflicts: number;
+          };
         };
         await refresh();
         router.refresh();
         if (announce && data.summary) {
           const s = data.summary;
           toast.success(
-            `Sorted ${s.files} file${s.files === 1 ? "" : "s"}: ${s.autoAccepted} auto-accepted, ${s.queuedAssignments} to confirm, ${s.unclassified} unclassified${s.conflicts ? `, ${s.conflicts} conflict${s.conflicts === 1 ? "" : "s"}` : ""}.`,
+            `Sorted ${s.files} readable file${s.files === 1 ? "" : "s"}: ${s.sorted} placed, ${s.toConfirm} to confirm, ${s.unclassified} unclassified${s.conflicts ? `, ${s.conflicts} conflict${s.conflicts === 1 ? "" : "s"}` : ""}.${s.unreadable ? ` ${s.unreadable} could not be read.` : ""}`,
             { action: { label: "Open queue", onClick: () => router.push(dossierHref(dossierId, "queue")) } }
           );
         }

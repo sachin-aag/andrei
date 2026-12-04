@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import {
@@ -32,7 +32,7 @@ export async function loadDossierQueue(dossier: DossierRow): Promise<DossierQueu
   const scope = parseStoredScope(dossier.scope);
   const applicability = applicabilityScopeOf(scope);
 
-  const [versions, documents, assignments, statuses, items] = await Promise.all([
+  const [versions, documents, assignments, statuses, items, unreadable] = await Promise.all([
     db
       .select()
       .from(dossierDocumentVersions)
@@ -51,6 +51,16 @@ export async function loadDossierQueue(dossier: DossierRow): Promise<DossierQueu
       .select()
       .from(dossierQueueItems)
       .where(and(eq(dossierQueueItems.dossierId, dossier.id), isNull(dossierQueueItems.resolvedAt))),
+    db
+      .select({ n: sql<number>`count(*)` })
+      .from(dossierDocumentVersions)
+      .where(
+        and(
+          eq(dossierDocumentVersions.dossierId, dossier.id),
+          sql`${dossierDocumentVersions.readState} <> 'ok'`,
+          isNull(dossierDocumentVersions.deletedAt)
+        )
+      ),
   ]);
 
   const docById = new Map(documents.map((doc) => [doc.id, doc]));
@@ -141,7 +151,9 @@ export async function loadDossierQueue(dossier: DossierRow): Promise<DossierQueu
       autoAcceptedFiles: counting.filter(
         (file) => file.assignments.length > 0 && file.assignments.every((a) => a.state !== "queued")
       ).length,
-      toConfirm: counting.reduce((sum, file) => sum + file.assignments.filter((a) => a.state === "queued").length, 0),
+      // Files, like the other counts: sorted + to confirm + unclassified = files.
+      toConfirm: counting.filter((file) => file.assignments.some((a) => a.state === "queued")).length,
+      unreadable: Number(unreadable[0]?.n ?? 0),
       unclassified: counting.filter((file) => file.assignments.every((a) => a.state === "rejected")).length,
       openConflicts: items.length,
       scopeConfirmed: dossier.scopeConfirmedAt != null,
