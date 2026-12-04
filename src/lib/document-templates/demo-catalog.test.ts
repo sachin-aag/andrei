@@ -1,4 +1,3 @@
-import type { JSONContent } from "@tiptap/core";
 import { describe, expect, it } from "vitest";
 import {
   DEMO_PACK,
@@ -7,11 +6,6 @@ import {
   XPER_PACK,
   AMI_PACK,
 } from "@/lib/customers/packs";
-import {
-  findPlaceholders,
-  isActionablePlaceholderAngle,
-} from "@/lib/placeholders/find";
-import { markdownToDoc } from "@/lib/tiptap/markdown-to-doc";
 import {
   BLANK_DOCUMENT_TEMPLATE,
   DEMO_DOCUMENT_TEMPLATES,
@@ -26,13 +20,7 @@ import {
   resolveEnabledDemoTemplate,
   templatePreviewLines,
 } from "./index";
-
-function walkNodes(node: JSONContent, visit: (n: JSONContent) => void): void {
-  visit(node);
-  for (const child of node.content ?? []) {
-    walkNodes(child, visit);
-  }
-}
+import { allDemoTiptapSectionKeys } from "./tiptap-sections";
 
 describe("demo document templates", () => {
   it("is on for demo and off for other packs", () => {
@@ -146,7 +134,7 @@ describe("demo document templates", () => {
     expect(isDemoTemplateExportReady(BLANK_DOCUMENT_TEMPLATE)).toBe(false);
   });
 
-  it("converts every complete generic template into a rich TipTap document with valid placeholders", () => {
+  it("gives every complete generic template blank TipTap sections instead of a Word-like body", () => {
     const completeGeneric = listedDemoTemplates().filter(
       (template) =>
         template.documentType === "generic_document" &&
@@ -154,48 +142,27 @@ describe("demo document templates", () => {
     );
     expect(completeGeneric).toHaveLength(14);
 
+    const seenKeys = new Set<string>();
     for (const template of completeGeneric) {
-      const md = template.outlineMarkdown ?? "";
-      const doc = markdownToDoc(md, { headingNodes: true });
-      const headings: number[] = [];
-      let tableCount = 0;
-
-      walkNodes(doc, (node) => {
-        if (node.type === "heading") {
-          headings.push(Number(node.attrs?.level ?? 0));
-        }
-        if (node.type === "table") {
-          tableCount += 1;
-        }
-      });
-
-      expect(headings.filter((level) => level === 1), template.id).toHaveLength(1);
-      expect(
-        headings.filter((level) => level === 2).length,
-        template.id
-      ).toBeGreaterThanOrEqual(5);
-      expect(
-        headings.every((level) => level >= 1 && level <= 3),
-        `${template.id} uses only H1-H3`
-      ).toBe(true);
-      expect(tableCount, template.id).toBeGreaterThanOrEqual(3);
-
-      const rawAngles = md.match(/<[^<>]+>/g) ?? [];
-      expect(rawAngles.length, template.id).toBeGreaterThanOrEqual(10);
-      for (const token of rawAngles) {
-        expect(
-          isActionablePlaceholderAngle(token),
-          `${template.id}: invalid placeholder token ${token}`
-        ).toBe(true);
-        expect(
-          token.length,
-          `${template.id}: placeholder chip too wide (${token})`
-        ).toBeLessThanOrEqual(30);
+      const sections = template.tiptapSections ?? [];
+      expect(sections.length, template.id).toBeGreaterThanOrEqual(5);
+      expect(template.outlineMarkdown, template.id).toBeUndefined();
+      expect(templatePreviewLines(template), template.id).toEqual(
+        sections.slice(0, 5).map((section) => section.label)
+      );
+      for (const section of sections) {
+        expect(section.key, template.id).toMatch(/^[a-z0-9_]+$/);
+        expect(seenKeys.has(section.key), `duplicate key ${section.key}`).toBe(
+          false
+        );
+        seenKeys.add(section.key);
+        expect(section.label.length, section.key).toBeGreaterThan(0);
+        expect(section.placeholder.length, section.key).toBeGreaterThan(0);
+        expect(section.placeholder, section.key).not.toMatch(/<[^<>]+>/);
+        expect(section.description, section.key).not.toMatch(/<[^<>]+>/);
       }
-
-      const placeholders = findPlaceholders(doc, "body", "narrative");
-      expect(placeholders.length, template.id).toBe(rawAngles.length);
     }
+    expect(seenKeys.size).toBe(allDemoTiptapSectionKeys().length);
   });
 
   it("gives every listed template a title, description, and preview lines", () => {
@@ -203,7 +170,10 @@ describe("demo document templates", () => {
       expect(template.title.length).toBeGreaterThan(0);
       expect(template.description.length).toBeGreaterThan(0);
       expect(templatePreviewLines(template).length).toBeGreaterThan(0);
-      if (template.documentType === "generic_document") {
+      if (
+        template.documentType === "generic_document" &&
+        !isDemoTemplateExportReady(template)
+      ) {
         expect(template.outlineMarkdown?.includes("#")).toBe(true);
       }
     }

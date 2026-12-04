@@ -32,6 +32,7 @@ type Props = {
   documentType: DocumentType;
   onJumpToSection: (section: SectionType, jumpId?: string) => void;
   liveSectionContent?: Record<string, unknown>;
+  metadata?: Record<string, unknown> | null;
 };
 
 const LEFT_PANEL_TABS: {
@@ -53,11 +54,18 @@ export function DocumentsPanel({
   documentType,
   onJumpToSection,
   liveSectionContent,
+  metadata,
 }: Props) {
   const { attachments } = useReportAttachments();
   const tableOfContents = useMemo(
-    () => getReportTableOfContents(documentType, undefined, liveSectionContent),
-    [documentType, liveSectionContent]
+    () =>
+      getReportTableOfContents(
+        documentType,
+        undefined,
+        liveSectionContent,
+        metadata
+      ),
+    [documentType, liveSectionContent, metadata]
   );
   const [activeTab, setActiveTab] = useState<LeftPanelTab>("attachments");
 

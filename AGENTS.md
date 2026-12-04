@@ -32,7 +32,7 @@ Pharmaceutical quality documents for M.J. Biopharm, Convergent Dental, 3xper Inn
 | `mechanical_design_verification` | mechanical DV | Convergent | 14-section Solea mechanical DV |
 | `quality_risk_assessment` | quality risk assessment | MJ | SOP/DP/QA/010 F02 + F04 (`qra_*` keys) |
 | `equipment_lifecycle_report` | equipment lifecycle report | MJ | SOP/DP/QA/014 F10 (`elr_*` keys) |
-| `generic_document` | document | demo | one continuous `body` section (no criteria) |
+| `generic_document` | document | demo | blank/`imported` Word: one continuous `body`; complete gallery templates: one TipTap box per section (no criteria) |
 | `vendor_qualification` | vendor qualification | 3xper | QAD-SOP-MS-001-F04 Cover + A–N + scoring (`vq_*` keys) |
 | `qualification_summary_report` | qualification summary report | 3xper | QAD/016/F06-00 sections 1–7 (`qsr_*` keys) |
 | `cleaning_verification_protocol` | cleaning validation protocol | 3xper | QAD-SOP-PS-003-F08-00 sections 1.0–25.0 (`cvp_*` keys) plus Recommendations; three consecutive batches |

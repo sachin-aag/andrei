@@ -172,7 +172,11 @@ export function parseChatMentions(
  */
 export function sectionScopeFromMentions(
   mentions: readonly ChatMention[],
-  documentType: DocumentType = "investigation_report"
+  documentType: DocumentType = "investigation_report",
+  opts?: {
+    metadata?: Record<string, unknown> | null;
+    liveSectionKeys?: readonly string[];
+  }
 ): ChatSectionScope {
   const parents = [
     ...new Set(
@@ -186,7 +190,7 @@ export function sectionScopeFromMentions(
   ];
   if (parents.length !== 1) return CHAT_SECTION_SCOPE_ALL;
   const section = parents[0]!;
-  return isChatEditableSection(section, documentType)
+  return isChatEditableSection(section, documentType, opts)
     ? section
     : CHAT_SECTION_SCOPE_ALL;
 }

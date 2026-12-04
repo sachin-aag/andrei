@@ -7,6 +7,10 @@ import {
 } from "@/lib/document-types/cvp/equipment-sampling";
 import { getDocumentType } from "@/lib/document-types";
 import {
+  CAPA_SECTIONS,
+  emptyDemoTiptapContent,
+} from "@/lib/document-templates/tiptap-sections";
+import {
   emptyQsrContent,
   QSR_RTM_HEADERS,
 } from "@/lib/document-types/qsr/sections";
@@ -127,6 +131,25 @@ describe("seedSectionQueuePlan", () => {
         promptVersion: "chat-v94-section-plan",
       })
     ).toBeNull();
+  });
+
+  it("queues titled gallery boxes for a complete demo template", () => {
+    const seeded = seedSectionQueuePlan({
+      userText: "Draft the remaining sections",
+      documentType: "generic_document",
+      sections: Object.fromEntries(
+        CAPA_SECTIONS.map((spec) => [spec.key, emptyDemoTiptapContent(spec)])
+      ),
+      promptVersion: "chat-v222-demo-tiptap-templates",
+      report: {
+        documentNo: "CAPA-001",
+        date: "2026-09-14",
+        metadata: { demoTemplateId: "capa" },
+      },
+    });
+    expect(seeded?.items.map((item) => item.sectionKey)).toEqual(
+      CAPA_SECTIONS.map((spec) => spec.key)
+    );
   });
 
   it("queues QSR section 6 seed templates with leftover CSV and conclusion", () => {

@@ -647,7 +647,9 @@ async function runReportBulk(
 
   const live: Partial<Record<string, unknown>> = {};
   if (args.documentType) {
-    for (const section of getWorkspaceSections(args.documentType)) {
+    for (const section of getWorkspaceSections(args.documentType, {
+      liveSectionKeys: args.sectionOrder,
+    })) {
       const content = args.sectionContentFor(section.key);
       if (content) live[section.key] = content;
     }

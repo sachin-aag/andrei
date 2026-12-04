@@ -1,5 +1,6 @@
 import type { SectionType } from "@/db/schema";
 import { cvpEquipmentItemIndexFromTarget } from "@/lib/document-types/cvp/equipment-item-path";
+import { DEMO_TIPTAP_NARRATIVE_FIELDS } from "@/lib/document-templates/tiptap-sections";
 
 /** Pattern entries use `[]` for a numeric array index slot. */
 export const SUGGEST_TARGET_FIELD_PATTERNS: Record<string, readonly string[]> = {
@@ -58,6 +59,7 @@ export const SUGGEST_TARGET_FIELD_PATTERNS: Record<string, readonly string[]> = 
   revision_history: ["table"],
   // Demo-only continuous Word-like document
   body: ["narrative"],
+  ...DEMO_TIPTAP_NARRATIVE_FIELDS,
   qra_approach: ["narrative", "impactKnown", "scopeDefined", "scopeNarrow"],
   qra_objective: ["narrative"],
   qra_scope: ["narrative"],
@@ -309,6 +311,7 @@ export const RICH_FIELD_PATHS: Partial<Record<string, readonly string[]>> = {
   observations: ["narrative"],
   revision_history: ["table"],
   body: ["narrative"],
+  ...DEMO_TIPTAP_NARRATIVE_FIELDS,
   qra_approach: ["narrative"],
   qra_objective: ["narrative"],
   qra_scope: ["narrative"],

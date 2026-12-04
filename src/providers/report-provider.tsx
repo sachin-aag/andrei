@@ -29,6 +29,7 @@ import {
   getDocumentType,
   getEvaluatableSections,
   getWorkspaceSections,
+  isValidSection,
   mergeSectionForType,
 } from "@/lib/document-types";
 import { CVP_LEGACY_SECTION_KEYS } from "@/lib/document-types/cvp/sections";
@@ -409,11 +410,17 @@ const AttachmentsSectionContext =
 
 function bundleToSections(
   rows: ReportSectionRecord[],
-  documentType: ReportRecord["documentType"] = "investigation_report"
+  documentType: ReportRecord["documentType"] = "investigation_report",
+  metadata?: Record<string, unknown> | null
 ): SectionContents {
   const def = getDocumentType(documentType);
+  const liveSectionKeys = rows.map((row) => row.section);
+  const workspace = getWorkspaceSections(documentType, {
+    metadata,
+    liveSectionKeys,
+  });
   const out: Record<string, unknown> = {};
-  for (const section of def.sections.filter((s) => !s.virtual)) {
+  for (const section of workspace) {
     const row = rows.find((r) => r.section === section.key);
     if (row) {
       out[section.key] = mergeSectionForType(
@@ -423,6 +430,17 @@ function bundleToSections(
       );
     } else {
       out[section.key] = section.emptyContent;
+    }
+  }
+  if (documentType === "generic_document") {
+    for (const row of rows) {
+      if (row.section in out) continue;
+      if (!isValidSection(documentType, row.section)) continue;
+      out[row.section] = mergeSectionForType(
+        documentType,
+        row.section,
+        row.content
+      );
     }
   }
   if (documentType === "cleaning_verification_protocol") {
@@ -470,7 +488,11 @@ export function ReportProvider({
     bundle.sections
   );
   const [sections, setSections] = useState<SectionContents>(() =>
-    bundleToSections(bundle.sections, bundle.report.documentType)
+    bundleToSections(
+      bundle.sections,
+      bundle.report.documentType,
+      bundle.report.metadata as Record<string, unknown> | null
+    )
   );
   const sectionsRef = useRef<SectionContents>(sections);
   useEffect(() => {
@@ -806,7 +828,10 @@ export function ReportProvider({
       const generated = firstGeneratedSuggestion(
         previousSuggestionIds,
         decision.newComments,
-        getWorkspaceSections(data.report.documentType).map((s) => s.key)
+        getWorkspaceSections(data.report.documentType, {
+          metadata: data.report.metadata as Record<string, unknown> | null,
+          liveSectionKeys: data.sections.map((row) => row.section),
+        }).map((s) => s.key)
       );
       if (generated?.section) {
         setSuggestionApplyTransition({});
@@ -820,7 +845,13 @@ export function ReportProvider({
     }
     setReport(data.report);
     setSectionRows(data.sections);
-    setSections(bundleToSections(data.sections, data.report.documentType));
+    setSections(
+      bundleToSections(
+        data.sections,
+        data.report.documentType,
+        data.report.metadata as Record<string, unknown> | null
+      )
+    );
     setEvaluations(
       (data.evaluations as EvaluationRecord[]).map((e) => ({
         ...e,
@@ -834,7 +865,10 @@ export function ReportProvider({
     const generated = firstGeneratedSuggestion(
       previousSuggestionIds,
       decision.comments,
-      getWorkspaceSections(data.report.documentType).map((s) => s.key)
+      getWorkspaceSections(data.report.documentType, {
+        metadata: data.report.metadata as Record<string, unknown> | null,
+        liveSectionKeys: data.sections.map((row) => row.section),
+      }).map((s) => s.key)
     );
     if (generated?.section) {
       // A parked "Go to next" bridge pins the gutter to the previous section.

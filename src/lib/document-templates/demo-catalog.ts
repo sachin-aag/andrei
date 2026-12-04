@@ -1,28 +1,21 @@
 import type { DocumentType } from "@/db/schema";
 import {
-  APPROVED_SUPPLIER_LIST_TEMPLATE,
-  SUPPLIER_CONTROL_PROCEDURE_TEMPLATE,
-  SUPPLIER_RISK_CLASSIFICATION_TEMPLATE,
-} from "./templates/supply-chain";
-import {
-  DESIGN_SPECS_TEMPLATE,
-  DFMEA_TEMPLATE,
-  USER_REQUIREMENTS_TEMPLATE,
-} from "./templates/design";
-import {
-  EQUIPMENT_QUALIFICATION_PLAN_TEMPLATE,
-  EQUIPMENT_QUALIFICATION_REPORT_TEMPLATE,
-  PROCESS_FLOW_DIAGRAM_TEMPLATE,
-} from "./templates/operations";
-import {
-  CAPA_TEMPLATE,
-  CHANGE_CONTROL_TEMPLATE,
-} from "./templates/quality";
-import {
-  DHF_DMR_TRANSFER_TEMPLATE,
-  DOCUMENT_TEMPLATE_TRANSFER_TEMPLATE,
-  RISK_FILE_TRANSFER_TEMPLATE,
-} from "./templates/ma-integration";
+  APPROVED_SUPPLIER_LIST_SECTIONS,
+  CAPA_SECTIONS,
+  CHANGE_CONTROL_SECTIONS,
+  DESIGN_SPECS_SECTIONS,
+  DFMEA_SECTIONS,
+  DHF_DMR_TRANSFER_SECTIONS,
+  DOCUMENT_TEMPLATE_TRANSFER_SECTIONS,
+  EQUIPMENT_QUALIFICATION_PLAN_SECTIONS,
+  EQUIPMENT_QUALIFICATION_REPORT_SECTIONS,
+  PROCESS_FLOW_DIAGRAM_SECTIONS,
+  RISK_FILE_TRANSFER_SECTIONS,
+  SUPPLIER_CONTROL_PROCEDURE_SECTIONS,
+  SUPPLIER_RISK_CLASSIFICATION_SECTIONS,
+  USER_REQUIREMENTS_SECTIONS,
+  type DemoTiptapSection,
+} from "./tiptap-sections";
 
 export const DEMO_TEMPLATE_SECTION_IDS = [
   "supply_chain",
@@ -78,6 +71,11 @@ export type DemoDocumentTemplate = {
   documentNoPlaceholder?: string;
   /** Seeded into a generic document body. Omit for structured types. */
   outlineMarkdown?: string;
+  /**
+   * Complete gallery templates: one blank TipTap box per section (MJ IR
+   * shape). Omit for incomplete outlines and structured document types.
+   */
+  tiptapSections?: readonly DemoTiptapSection[];
   /** Thumbnail lines when there is no outline to parse. */
   previewLines?: readonly string[];
   /** Hidden from section grids (header actions such as Blank document). */
@@ -103,6 +101,9 @@ export function templatePreviewLines(
   if (template.previewLines && template.previewLines.length > 0) {
     return template.previewLines;
   }
+  if (template.tiptapSections && template.tiptapSections.length > 0) {
+    return template.tiptapSections.slice(0, 5).map((section) => section.label);
+  }
   if (template.outlineMarkdown) {
     const fromOutline = headings(template.outlineMarkdown);
     if (fromOutline.length > 0) return fromOutline;
@@ -119,7 +120,7 @@ const SUPPLIER_CONTROL_PROCEDURE: DemoDocumentTemplate = {
   documentType: "generic_document",
   documentNoPlaceholder: "e.g. SOP-SC-001",
   complete: true,
-  outlineMarkdown: SUPPLIER_CONTROL_PROCEDURE_TEMPLATE,
+  tiptapSections: SUPPLIER_CONTROL_PROCEDURE_SECTIONS,
 };
 
 const SUPPLIER_RISK_CLASSIFICATION: DemoDocumentTemplate = {
@@ -131,7 +132,7 @@ const SUPPLIER_RISK_CLASSIFICATION: DemoDocumentTemplate = {
   documentType: "generic_document",
   documentNoPlaceholder: "e.g. SRC-2026-001",
   complete: true,
-  outlineMarkdown: SUPPLIER_RISK_CLASSIFICATION_TEMPLATE,
+  tiptapSections: SUPPLIER_RISK_CLASSIFICATION_SECTIONS,
 };
 
 const APPROVED_SUPPLIER_LIST: DemoDocumentTemplate = {
@@ -143,7 +144,7 @@ const APPROVED_SUPPLIER_LIST: DemoDocumentTemplate = {
   documentType: "generic_document",
   documentNoPlaceholder: "e.g. ASL-001",
   complete: true,
-  outlineMarkdown: APPROVED_SUPPLIER_LIST_TEMPLATE,
+  tiptapSections: APPROVED_SUPPLIER_LIST_SECTIONS,
 };
 
 const VENDOR_QUALIFICATION: DemoDocumentTemplate = {
@@ -392,7 +393,7 @@ const USER_REQUIREMENTS: DemoDocumentTemplate = {
   documentType: "generic_document",
   documentNoPlaceholder: "e.g. URS-2026-001",
   complete: true,
-  outlineMarkdown: USER_REQUIREMENTS_TEMPLATE,
+  tiptapSections: USER_REQUIREMENTS_SECTIONS,
 };
 
 const DESIGN_SPECS: DemoDocumentTemplate = {
@@ -404,7 +405,7 @@ const DESIGN_SPECS: DemoDocumentTemplate = {
   documentType: "generic_document",
   documentNoPlaceholder: "e.g. SPEC-2026-001",
   complete: true,
-  outlineMarkdown: DESIGN_SPECS_TEMPLATE,
+  tiptapSections: DESIGN_SPECS_SECTIONS,
 };
 
 const DFMEA: DemoDocumentTemplate = {
@@ -416,7 +417,7 @@ const DFMEA: DemoDocumentTemplate = {
   documentType: "generic_document",
   documentNoPlaceholder: "e.g. DFMEA-2026-001",
   complete: true,
-  outlineMarkdown: DFMEA_TEMPLATE,
+  tiptapSections: DFMEA_SECTIONS,
 };
 
 const DESIGN_TEST_METHODS: DemoDocumentTemplate = {
@@ -529,7 +530,7 @@ const PROCESS_FLOW: DemoDocumentTemplate = {
   documentType: "generic_document",
   documentNoPlaceholder: "e.g. PFD-2026-001",
   complete: true,
-  outlineMarkdown: PROCESS_FLOW_DIAGRAM_TEMPLATE,
+  tiptapSections: PROCESS_FLOW_DIAGRAM_SECTIONS,
 };
 
 const EQ_PLAN: DemoDocumentTemplate = {
@@ -541,7 +542,7 @@ const EQ_PLAN: DemoDocumentTemplate = {
   documentType: "generic_document",
   documentNoPlaceholder: "e.g. EQP-2026-001",
   complete: true,
-  outlineMarkdown: EQUIPMENT_QUALIFICATION_PLAN_TEMPLATE,
+  tiptapSections: EQUIPMENT_QUALIFICATION_PLAN_SECTIONS,
 };
 
 const EQ_REPORT: DemoDocumentTemplate = {
@@ -553,7 +554,7 @@ const EQ_REPORT: DemoDocumentTemplate = {
   documentType: "generic_document",
   documentNoPlaceholder: "e.g. EQR-2026-001",
   complete: true,
-  outlineMarkdown: EQUIPMENT_QUALIFICATION_REPORT_TEMPLATE,
+  tiptapSections: EQUIPMENT_QUALIFICATION_REPORT_SECTIONS,
 };
 
 const GOI: DemoDocumentTemplate = {
@@ -793,7 +794,7 @@ const CAPA: DemoDocumentTemplate = {
   documentType: "generic_document",
   documentNoPlaceholder: "e.g. CAPA-2026-001",
   complete: true,
-  outlineMarkdown: CAPA_TEMPLATE,
+  tiptapSections: CAPA_SECTIONS,
 };
 
 const DEVIATIONS: DemoDocumentTemplate = {
@@ -816,7 +817,7 @@ const CHANGE_CONTROL: DemoDocumentTemplate = {
   documentType: "generic_document",
   documentNoPlaceholder: "e.g. CC-2026-001",
   complete: true,
-  outlineMarkdown: CHANGE_CONTROL_TEMPLATE,
+  tiptapSections: CHANGE_CONTROL_SECTIONS,
 };
 
 const DOCUMENT_TEMPLATE_TRANSFER: DemoDocumentTemplate = {
@@ -828,7 +829,7 @@ const DOCUMENT_TEMPLATE_TRANSFER: DemoDocumentTemplate = {
   documentType: "generic_document",
   documentNoPlaceholder: "e.g. MA-DOC-2026-001",
   complete: true,
-  outlineMarkdown: DOCUMENT_TEMPLATE_TRANSFER_TEMPLATE,
+  tiptapSections: DOCUMENT_TEMPLATE_TRANSFER_SECTIONS,
 };
 
 const DHF_DMR_TRANSFER: DemoDocumentTemplate = {
@@ -840,7 +841,7 @@ const DHF_DMR_TRANSFER: DemoDocumentTemplate = {
   documentType: "generic_document",
   documentNoPlaceholder: "e.g. MA-DHF-2026-001",
   complete: true,
-  outlineMarkdown: DHF_DMR_TRANSFER_TEMPLATE,
+  tiptapSections: DHF_DMR_TRANSFER_SECTIONS,
 };
 
 const RISK_FILE_TRANSFER: DemoDocumentTemplate = {
@@ -852,7 +853,7 @@ const RISK_FILE_TRANSFER: DemoDocumentTemplate = {
   documentType: "generic_document",
   documentNoPlaceholder: "e.g. MA-RISK-2026-001",
   complete: true,
-  outlineMarkdown: RISK_FILE_TRANSFER_TEMPLATE,
+  tiptapSections: RISK_FILE_TRANSFER_SECTIONS,
 };
 
 const ECO_MIGRATION: DemoDocumentTemplate = {

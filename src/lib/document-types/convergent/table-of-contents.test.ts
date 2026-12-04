@@ -293,6 +293,21 @@ describe("getReportTableOfContents", () => {
     ]);
   });
 
+  it("numbers titled gallery boxes for a complete demo template", () => {
+    const toc = getReportTableOfContents(
+      "generic_document",
+      "demo",
+      undefined,
+      { demoTemplateId: "capa" }
+    );
+    expect(toc[0]).toEqual({
+      label: "1. Problem description",
+      sectionKey: "capa_problem",
+    });
+    expect(toc.at(-1)?.sectionKey).toBe("capa_closure");
+    expect(toc.some((entry) => entry.sectionKey === "body")).toBe(false);
+  });
+
   it("numbers 3xper vendor qualification Cover through scoring", () => {
     const toc = getReportTableOfContents("vendor_qualification", "3xper");
     expect(toc[0]).toEqual({ label: "1. Cover", sectionKey: "vq_cover" });

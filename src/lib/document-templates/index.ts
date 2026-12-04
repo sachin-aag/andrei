@@ -27,6 +27,13 @@ export {
   type DemoTemplateSection,
   type DemoTemplateSectionId,
 } from "./demo-catalog";
+export type { DemoTiptapSection } from "./tiptap-sections";
+export {
+  demoTiptapSectionsFromMetadata,
+  demoTiptapWorkspaceSections,
+  emptyDemoTiptapContent,
+  shouldUseDemoTiptapWorkspace,
+} from "./tiptap-sections";
 
 /**
  * Resolve a catalog template only when this pack shows the gallery.

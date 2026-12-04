@@ -36,8 +36,8 @@ function loadSectionEditorsUncached(
         (mod) => mod.MECHANICAL_DV_SECTION_EDITORS
       );
     case "generic_document":
-      return import("./sections/generic/generic-document-editor").then(
-        (mod) => ({ body: mod.GenericDocumentEditor })
+      return import("./sections/generic/generic-section-editors").then(
+        (mod) => mod.GENERIC_SECTION_EDITORS
       );
     case "quality_risk_assessment":
       return import("./sections/qra/qra-section-editors").then(

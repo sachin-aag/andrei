@@ -1576,6 +1576,12 @@ export function buildChatTools(opts: {
 }): ToolSet {
   const { reportId, canEdit, actor } = opts;
   const documentType = opts.documentType ?? "investigation_report";
+  const chatSectionOpts = {
+    metadata: opts.reportMetadata,
+    liveSectionKeys: opts.reportSections
+      ? Object.keys(opts.reportSections)
+      : undefined,
+  };
   const attachRecord = <T extends object>(
     payload: T,
     sectionContent: Record<string, unknown>,
@@ -1914,7 +1920,11 @@ export function buildChatTools(opts: {
       : {};
   const includePlotMeasurements = opts.includePlotMeasurements ?? true;
   const citationRule = documentCitationRule(citationsAtEndOfSection);
-  const allowedSections = chatSectionsInScope(sectionScope, documentType);
+  const allowedSections = chatSectionsInScope(
+    sectionScope,
+    documentType,
+    chatSectionOpts
+  );
   const pinnedAttachmentIds = Array.from(
     new Set((opts.pinnedAttachmentIds ?? []).filter((id) => id.trim().length > 0))
   );
@@ -1929,7 +1939,7 @@ export function buildChatTools(opts: {
         }
       : null;
   const mentionedSections = (opts.mentionedSections ?? []).filter((section) =>
-    isChatEditableSection(section, documentType)
+    isChatEditableSection(section, documentType, chatSectionOpts)
   );
   const mentionedTargetField = opts.mentionedTargetField;
   const sectionEnum = allowedSections as [SectionType, ...SectionType[]];
@@ -2064,7 +2074,7 @@ export function buildChatTools(opts: {
               : {}),
           };
         }
-        if (!isChatEditableSection(section, documentType)) {
+        if (!isChatEditableSection(section, documentType, chatSectionOpts)) {
           return { error: "invalid_section" as const };
         }
         if (!readableSections.includes(section)) {
@@ -2997,7 +3007,7 @@ export function buildChatTools(opts: {
             message: REVIEW_INCOMPLETE_MESSAGE,
           };
         }
-        if (!isChatEditableSection(section, documentType)) {
+        if (!isChatEditableSection(section, documentType, chatSectionOpts)) {
           return { status: "invalid_section", message: `Unknown section '${section}'.` };
         }
         const requestedResolved = resolveTargetField(section, targetField);
@@ -3513,7 +3523,7 @@ export function buildChatTools(opts: {
             message: REVIEW_INCOMPLETE_MESSAGE,
           };
         }
-        if (!isChatEditableSection(section, documentType)) {
+        if (!isChatEditableSection(section, documentType, chatSectionOpts)) {
           return { status: "invalid_section", message: `Unknown section '${section}'.` };
         }
         const requestedResolved = resolveTargetField(section, targetField);
@@ -3661,7 +3671,7 @@ export function buildChatTools(opts: {
             return { status: "image_not_found", message: locator.message };
           }
           const sourceSectionKey = locator.locator.section as SectionType;
-          if (!isChatEditableSection(sourceSectionKey, documentType)) {
+          if (!isChatEditableSection(sourceSectionKey, documentType, chatSectionOpts)) {
             return {
               status: "invalid_section",
               message: `Unknown section '${locator.locator.section}'.`,
@@ -4009,7 +4019,7 @@ export function buildChatTools(opts: {
               message: REVIEW_INCOMPLETE_MESSAGE,
             };
           }
-          if (!isChatEditableSection(section, documentType)) {
+          if (!isChatEditableSection(section, documentType, chatSectionOpts)) {
             return { status: "invalid_section", message: `Unknown section '${section}'.` };
           }
           const requestedResolved = resolveTargetField(section, targetField);
@@ -4310,7 +4320,7 @@ export function buildChatTools(opts: {
               message: REVIEW_INCOMPLETE_MESSAGE,
             };
           }
-          if (!isChatEditableSection(section, documentType)) {
+          if (!isChatEditableSection(section, documentType, chatSectionOpts)) {
             return { status: "invalid_section", message: `Unknown section '${section}'.` };
           }
           const requestedResolved = resolveTargetField(section, targetField);
@@ -4527,7 +4537,7 @@ export function buildChatTools(opts: {
             message: REVIEW_INCOMPLETE_MESSAGE,
           };
         }
-        if (!isChatEditableSection(section, documentType)) {
+        if (!isChatEditableSection(section, documentType, chatSectionOpts)) {
           return { status: "invalid_section", message: `Unknown section '${section}'.` };
         }
         const requestedResolved = resolveTargetField(section, targetField);
@@ -5226,7 +5236,7 @@ export function buildChatTools(opts: {
             message: REVIEW_INCOMPLETE_MESSAGE,
           };
         }
-        if (!isChatEditableSection(section, documentType)) {
+        if (!isChatEditableSection(section, documentType, chatSectionOpts)) {
           return { status: "invalid_section", message: `Unknown section '${section}'.` };
         }
         const requestedResolved = resolveTargetField(section, targetField);
@@ -5995,7 +6005,7 @@ export function buildChatTools(opts: {
             message: REVIEW_INCOMPLETE_MESSAGE,
           };
         }
-        if (!isQsrRtmSection(section) || !isChatEditableSection(section, documentType)) {
+        if (!isQsrRtmSection(section) || !isChatEditableSection(section, documentType, chatSectionOpts)) {
           return {
             status: "invalid_section",
             message: `Unknown RTM section '${section}'.`,

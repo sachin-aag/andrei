@@ -174,4 +174,10 @@ describe("manualRevisionSummary", () => {
       )
     ).toBe("Updated document details");
   });
+
+  it("names a demo gallery TipTap box", () => {
+    expect(manualRevisionSummary("generic_document", "capa_problem")).toBe(
+      "Edited Problem description"
+    );
+  });
 });

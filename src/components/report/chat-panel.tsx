@@ -976,6 +976,8 @@ export function ChatPanel({
         sections: targetingAnalytics
           ? []
           : chatMentionableSectionCandidates(report.documentType, {
+              metadata: report.metadata as Record<string, unknown> | null,
+              liveSectionKeys: Object.keys(sections),
               equipmentItems: cvpEquipmentTocChildren(
                 sections.cvp_equipment_sampling
               ),
@@ -1020,6 +1022,8 @@ export function ChatPanel({
       folders,
       mentionSheets,
       report.documentType,
+      report.metadata,
+      sections,
       sections.cvp_equipment_sampling,
       statsEnabled,
       targetingAnalytics,

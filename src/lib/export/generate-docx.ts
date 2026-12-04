@@ -27,6 +27,7 @@ import type { DocumentType, SectionType, reports as reportsTable } from "@/db/sc
 import { getCustomerPack } from "@/lib/customers/packs";
 import { getDocumentType, mergeSectionForType } from "@/lib/document-types";
 import { GENERIC_DOCUMENT_SECTION } from "@/lib/document-types/generic/sections";
+import { demoTiptapWorkspaceSections } from "@/lib/document-templates/tiptap-sections";
 import { getUser } from "@/lib/auth/user-directory";
 import { isHiddenExpertReviewerEmail } from "@/lib/reports/hidden-expert-reviewer";
 import { formatCalendarDate } from "@/lib/utils";
@@ -726,22 +727,70 @@ async function generateGenericDocumentDocx({
     pageSetup,
     nextImageIndex: nextUnusedImageIndexFromZip(zip),
   });
-  const bodyRow = sections.find((row) => row.section === GENERIC_DOCUMENT_SECTION);
-  const merged = mergeSectionForType(
-    "generic_document",
-    GENERIC_DOCUMENT_SECTION,
-    bodyRow?.content
-  ) as { narrative?: JSONContent };
-  const bodyXml = withWordComments(
-    narrativeToDocxXmlWithContext(
-      normalizeRichField(merged.narrative, { preserveHeadings: true }),
-      ctx
-    ).xml,
-    ctx,
-    comments,
-    GENERIC_DOCUMENT_SECTION,
-    "narrative"
+  const templateSections = demoTiptapWorkspaceSections(
+    report.metadata && typeof report.metadata === "object"
+      ? (report.metadata as Record<string, unknown>)
+      : null,
+    sections.map((row) => row.section)
   );
+  const headingDoc = (level: 1 | 2, text: string): JSONContent => ({
+    type: "doc",
+    content: [
+      {
+        type: "heading",
+        attrs: { level },
+        content: text ? [{ type: "text", text }] : [],
+      },
+    ],
+  });
+  let bodyXml: string;
+  if (templateSections && templateSections.length > 0) {
+    const chunks: string[] = [
+      narrativeToDocxXmlWithContext(
+        headingDoc(1, report.documentNo.trim() || "Document"),
+        ctx
+      ).xml,
+    ];
+    for (const spec of templateSections) {
+      const row = sections.find((item) => item.section === spec.key);
+      const merged = mergeSectionForType(
+        "generic_document",
+        spec.key,
+        row?.content
+      ) as { narrative?: JSONContent };
+      chunks.push(narrativeToDocxXmlWithContext(headingDoc(2, spec.label), ctx).xml);
+      chunks.push(
+        withWordComments(
+          narrativeToDocxXmlWithContext(
+            normalizeRichField(merged.narrative),
+            ctx
+          ).xml,
+          ctx,
+          comments,
+          spec.key,
+          "narrative"
+        )
+      );
+    }
+    bodyXml = chunks.join("");
+  } else {
+    const bodyRow = sections.find((row) => row.section === GENERIC_DOCUMENT_SECTION);
+    const merged = mergeSectionForType(
+      "generic_document",
+      GENERIC_DOCUMENT_SECTION,
+      bodyRow?.content
+    ) as { narrative?: JSONContent };
+    bodyXml = withWordComments(
+      narrativeToDocxXmlWithContext(
+        normalizeRichField(merged.narrative, { preserveHeadings: true }),
+        ctx
+      ).xml,
+      ctx,
+      comments,
+      GENERIC_DOCUMENT_SECTION,
+      "narrative"
+    );
+  }
 
   doc.render({
     date: formatCalendarDate(report.date),

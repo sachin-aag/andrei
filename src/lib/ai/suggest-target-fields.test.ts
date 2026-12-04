@@ -9,6 +9,7 @@ import { chatTargetFields } from "@/lib/ai/chat/fields";
 import type { DocumentType } from "@/db/schema";
 import { getDocumentType } from "@/lib/document-types";
 import { workspaceSections } from "@/lib/document-types/types";
+import { allDemoTiptapSectionKeys } from "@/lib/document-templates/tiptap-sections";
 import {
   RICH_FIELD_PATHS,
   SUGGEST_TARGET_FIELD_PATTERNS,
@@ -154,6 +155,15 @@ describe("suggest target field coverage", () => {
     for (const section of workspaceSections(def)) {
       expect(SUGGEST_TARGET_FIELD_PATTERNS[section.key]?.length ?? 0).toBeGreaterThan(0);
       expect(RICH_FIELD_PATHS[section.key]?.length ?? 0).toBeGreaterThan(0);
+    }
+  });
+
+  it("registers every demo gallery TipTap section as a narrative field", () => {
+    const keys = allDemoTiptapSectionKeys();
+    expect(keys.length).toBeGreaterThan(50);
+    for (const key of keys) {
+      expect(SUGGEST_TARGET_FIELD_PATTERNS[key]).toEqual(["narrative"]);
+      expect(RICH_FIELD_PATHS[key]).toEqual(["narrative"]);
     }
   });
 

@@ -97,6 +97,7 @@ import {
 } from "@/lib/comments/navigate";
 import { suggestionCardSectionKeys } from "@/lib/ai/criteria-view";
 import { getDocumentType, getWorkspaceSections, workspacePresentationFor } from "@/lib/document-types";
+import { shouldUseDemoTiptapWorkspace } from "@/lib/document-templates/tiptap-sections";
 import { cvpWorkspaceSectionDefs } from "@/lib/document-types/cvp/sections";
 import { captureEvent } from "@/lib/analytics/events";
 import { getCustomerPack, isStatisticalAnalysisEnabled } from "@/lib/customers/packs";
@@ -261,12 +262,16 @@ export function ReportWorkspace({
       sections.cvp_process_line,
     ]
   );
+  const liveSectionKeys = useMemo(() => Object.keys(sections), [sections]);
   const workspaceSectionList = useMemo(
     () =>
       report.documentType === "cleaning_verification_protocol"
         ? cvpWorkspaceSectionDefs(sections)
-        : getWorkspaceSections(report.documentType),
-    [report.documentType, sections]
+        : getWorkspaceSections(report.documentType, {
+            metadata: report.metadata as Record<string, unknown> | null,
+            liveSectionKeys,
+          }),
+    [liveSectionKeys, report.documentType, report.metadata, sections]
   );
   const sectionEditors = useDocumentSectionEditors(report.documentType);
   const { pendingPlaceholders } = useReportPlaceholders();
@@ -410,8 +415,12 @@ export function ReportWorkspace({
   );
   const documentType = report.documentType;
   const continuousDocument =
+    !shouldUseDemoTiptapWorkspace(
+      report.metadata as Record<string, unknown> | null,
+      Object.keys(sections)
+    ) &&
     workspacePresentationFor(getDocumentType(documentType)).kind ===
-    "continuous_document";
+      "continuous_document";
   const statsEnabled = isStatisticalAnalysisEnabled();
   const liveAttachmentIds = new Set(attachments.map((item) => item.id));
   let nextLayout = layout;
@@ -516,7 +525,9 @@ export function ReportWorkspace({
         const next: Partial<Record<SectionType, number>> = {};
         let changed = false;
 
-        for (const section of suggestionCardSectionKeys(documentType)) {
+        for (const section of suggestionCardSectionKeys(documentType, {
+          metadata: report.metadata as Record<string, unknown> | null,
+        })) {
           const delta = overflows[section];
           if (delta != null && delta > 1) {
             next[section] = Math.ceil(delta);
@@ -531,7 +542,7 @@ export function ReportWorkspace({
         return changed ? next : prev;
       });
     },
-    [documentType]
+    [documentType, report.metadata]
   );
 
   const { getUser, users } = useUserDirectory();
@@ -1099,6 +1110,7 @@ export function ReportWorkspace({
             documentType={report.documentType}
             onJumpToSection={jumpToSection}
             liveSectionContent={liveSectionContent}
+            metadata={report.metadata as Record<string, unknown> | null}
           />
           {documentsCollapsed ? null : (
             <WorkspaceResizeHandle

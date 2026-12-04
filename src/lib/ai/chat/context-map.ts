@@ -153,7 +153,10 @@ export function buildReportContextMap(input: BuildContextMapInput): string {
 
   const documentContents = orderedSectionContents({ documentType, sections });
 
-  for (const section of chatEditableSections(documentType)) {
+  for (const section of chatEditableSections(documentType, {
+    metadata: input.metadata,
+    liveSectionKeys: Object.keys(sections),
+  })) {
     const content = sections[section] ?? {};
     const primary = primaryFieldForSection(section);
     const text = sectionFieldPlainText(content, section, primary);
