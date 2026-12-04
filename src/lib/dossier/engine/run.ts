@@ -11,6 +11,14 @@ import {
 import { checkIntendedUser, checkLabelStorage } from "@/lib/dossier/engine/checks/users-storage";
 import { checkAnalyticalClaims, checkIntendedPurpose, checkSpecimens } from "@/lib/dossier/engine/checks/claims";
 import { checkElementChecklists, judgeNaJustifications } from "@/lib/dossier/engine/checks/judgements";
+import {
+  checkClinicalClaims,
+  checkInterference,
+  checkPmsChain,
+  checkPopulation,
+  checkRiskControls,
+  checkTraceability,
+} from "@/lib/dossier/engine/checks/release2";
 import { checkPlaceholders } from "@/lib/dossier/engine/checks/comp";
 import type { CheckContext, CheckRunResult, FindingDraft } from "@/lib/dossier/engine/types";
 
@@ -18,7 +26,7 @@ import type { CheckContext, CheckRunResult, FindingDraft } from "@/lib/dossier/e
  * Rule-set version stamped on every snapshot. Bump when a check's logic
  * changes so findings from different rule sets are not compared blindly.
  */
-export const DOSSIER_RULESET_VERSION = "dossier-rules-2026-12-04.2";
+export const DOSSIER_RULESET_VERSION = "dossier-rules-2026-12-04.3";
 
 export type CheckRunner = {
   checkId: string;
@@ -43,8 +51,14 @@ export const CHECK_RUNNERS: CheckRunner[] = [
   { checkId: "C-05", run: checkIntendedPurpose },
   { checkId: "C-06", run: checkSpecimens },
   { checkId: "C-07", run: checkIntendedUser },
+  { checkId: "C-08", run: checkPopulation },
+  { checkId: "C-09", run: checkRiskControls },
+  { checkId: "C-10", run: checkInterference },
   { checkId: "C-11", run: checkAnalyticalClaims },
+  { checkId: "C-12", run: checkClinicalClaims },
   { checkId: "C-15", run: checkNotifiedBody },
+  { checkId: "C-16", run: checkPmsChain },
+  { checkId: "C-17", run: checkTraceability },
   { checkId: "LBL", run: checkLabelStorage },
   {
     checkId: "COMP",

@@ -393,6 +393,10 @@ test.describe("dossiers", () => {
     await expect(lod).toContainText("AI-assisted");
     await expect(lod.locator('[data-testid="finding-citation"][data-role="reference"]').first()).toContainText("10.0 IFU/mL");
 
+    // Needs-expert judgement (C-09): the spermicide warning the risk file assigns to IFU §8 is missing there.
+    const riskControl = page.getByTestId("finding-card").filter({ hasText: "RC-02 is to be implemented" });
+    await expect(riskControl.first()).toContainText("Needs expert review");
+
     // Per-check list: no single score, counts per check.
     await expect(page.getByTestId("findings-checks").locator('[data-check="C-14"]')).toBeVisible();
 

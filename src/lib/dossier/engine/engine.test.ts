@@ -88,15 +88,16 @@ describe("document text", () => {
 });
 
 describe("checks on the mock dossier (replayed LLM)", () => {
-  it("S1: no near-miss false positives, and every release-1 check meets its target", async () => {
+  it("S1: no near-miss false positives, and every check meets its target", async () => {
     const { engine } = await runLiveChecks("v1", replayLlmRunner());
     const findings = engine.findings.filter((f) => !UNSCORED_CHECK_IDS.has(f.checkId)).map(toEvalFinding);
     const score = scoreFindings(KEY, findings);
     expect(score.nearMissHits).toEqual([]);
     const row = (id: string) => score.perCheck.find((c) => c.checkId === id)!;
     expect(row("C-14")).toMatchObject({ found: 4, falsePositives: 0 });
-    // Release 1 (Module 6): every planted issue of C-01..C-07, C-11, C-13..C-15 found, nothing else.
-    for (const id of ["C-01", "C-02", "C-03", "C-04", "C-05", "C-06", "C-07", "C-11", "C-13", "C-14", "C-15", "COMP", "LBL"]) {
+    // Every planted issue found, nothing else (Module 6 targets: rule P/R ≥ 0.95, LLM P ≥ 0.85 / R ≥ 0.80).
+    // Release 2 (CP2b) too: C-08, C-09, C-10, C-12, C-16.
+    for (const id of ["C-01", "C-02", "C-03", "C-04", "C-05", "C-06", "C-07", "C-08", "C-09", "C-10", "C-11", "C-12", "C-13", "C-14", "C-15", "C-16", "COMP", "LBL"]) {
       expect({ id, recall: row(id).recall, falsePositives: row(id).falsePositives }).toEqual({ id, recall: 1, falsePositives: 0 });
     }
     expect(engine.runs.filter((r) => r.error)).toEqual([]);
@@ -109,7 +110,7 @@ describe("checks on the mock dossier (replayed LLM)", () => {
     expect(score.falsePositiveIndexes).toEqual([]);
   }, 60_000);
 
-  it("S2: the IFU revision mismatch closes and the GSPR's citation of IFU rev D is new", async () => {
+  it("S2: the v1 → v2 scenario passes (19 closures, open issues stay open, R-01 and the consequential C-14 are new)", async () => {
     const { engine } = await runLiveChecks("v1+v2", replayLlmRunner());
     const v2 = scoreV2Scenario(KEY, engine.findings.map(toEvalFinding));
     const rows = new Map(v2.rows.map((r) => [r.id, r.ok]));
@@ -119,5 +120,6 @@ describe("checks on the mock dossier (replayed LLM)", () => {
     expect(rows.get("MD-028")).toBe(true);
     // R-01: v2 changed the IFU CT LoD to 100 IFU/mL.
     expect(rows.get("R-01")).toBe(true);
+    expect(v2.pass).toBe(true);
   }, 60_000);
 });
