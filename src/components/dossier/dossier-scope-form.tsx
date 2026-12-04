@@ -141,6 +141,8 @@ export function DossierScopeForm({
     persistOnLeave: canEdit,
     beaconUrl: `/api/dossiers/${dossierId}/scope`,
     beaconSerialize: (value) => JSON.stringify({ scope: value, confirm: false }),
+    // Safari drops fetch keepalive on unload; the scope route accepts the beacon POST.
+    beaconOnUnload: true,
   });
 
   const applicability = useMemo(() => applicabilityScopeOf(scope), [scope]);

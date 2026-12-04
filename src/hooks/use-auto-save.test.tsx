@@ -224,6 +224,37 @@ describe("useAutoSave", () => {
     fetchSpy.mockRestore();
   });
 
+  it("uses sendBeacon on pagehide when beaconOnUnload is set (WebKit drops fetch keepalive on unload)", () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 204 }));
+    const sendBeacon = vi.fn().mockReturnValue(true);
+    Object.defineProperty(navigator, "sendBeacon", { value: sendBeacon, configurable: true });
+    const { rerender, unmount } = renderHook(
+      ({ value }) =>
+        useAutoSave({
+          value,
+          onSave,
+          delayMs: 5_000,
+          beaconUrl: "/api/dossiers/d1/scope",
+          beaconOnUnload: true,
+        }),
+      { initialProps: { value: "initial" } }
+    );
+
+    rerender({ value: "typed-then-closed" });
+    act(() => {
+      window.dispatchEvent(new Event("pagehide"));
+    });
+
+    expect(sendBeacon).toHaveBeenCalledWith("/api/dossiers/d1/scope", expect.any(Blob));
+    expect(fetchSpy).not.toHaveBeenCalled();
+    // The beacon counted as persisted: unmounting does not send it a second time.
+    unmount();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
+    Reflect.deleteProperty(navigator, "sendBeacon");
+  });
+
   it("clears Saving… when the value matches the last persisted snapshot", async () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     const { rerender, result } = renderHook(
