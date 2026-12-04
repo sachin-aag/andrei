@@ -258,6 +258,11 @@ test.describe("dossiers", () => {
     await expect(conflict).toHaveAttribute("data-kind", "revision_conflict");
     await expect(conflict).toContainText("File revision C; index ND-TD-000 rev 3 lists rev D (2026-09-15).");
 
+    // One coverage segment per slot; clicking one brings its row into view.
+    await expect(page.getByTestId("queue-coverage").getByRole("button")).toHaveCount(25);
+    await page.getByRole("button", { name: /PSUR[^:]*: Missing\. Show in table/ }).click();
+    await expect(page.locator('[data-testid="queue-slot"][data-slot="pms_report_psur"]')).toBeInViewport();
+
     // The IFU waits for a person because of the conflict; everything else was sorted.
     const ifu = page.locator('[data-testid="queue-file"][data-file="07_ND-LB-201_Instructions_for_use.docx"]');
     await expect(ifu).toContainText("Instructions for use");
@@ -265,18 +270,31 @@ test.describe("dossiers", () => {
     await expect(page.locator('[data-testid="queue-slot"][data-slot="ifu"]')).toHaveAttribute("data-state", "present");
 
     // Device description fills several slots by section.
-    await expect(page.locator('[data-testid="queue-slot"][data-slot="udi_register"]')).toContainText("Variants and UDI-DIs");
+    // The section column is editable; editing it confirms the assignment.
+    const udi = page.locator('[data-testid="queue-slot"][data-slot="udi_register"]');
+    const udiSection = udi.getByLabel(/^Section of /);
+    await expect(udiSection).toHaveValue(/Variants and UDI-DIs/);
+    await udiSection.fill("5 Variants and UDI-DIs");
+    await udiSection.press("Enter");
+    await expect(udi.locator('[data-testid="queue-file"]')).toHaveAttribute("data-assignment-state", "confirmed");
 
+    // State is a dropdown; "Not applicable" needs a reason typed in the reason column.
     const psur = page.locator('[data-testid="queue-slot"][data-slot="pms_report_psur"]');
     await expect(psur).toHaveAttribute("data-state", "missing");
     await expect(psur).toContainText("PSUR");
-    await psur.getByRole("button", { name: "Not applicable…" }).click();
-    await psur.getByRole("button", { name: "Save" }).click();
+    await psur.getByRole("combobox", { name: /^State of / }).click();
+    await page.getByRole("option", { name: /^Not applicable/ }).click();
+    const reason = psur.getByLabel("Reason it is not applicable");
+    await reason.fill("no");
+    await reason.press("Enter");
     await expect(page.getByText("Give a reason")).toBeVisible();
-    await psur.getByLabel("Reason it is not applicable").fill("First PSUR due one year after certification");
-    await psur.getByRole("button", { name: "Save" }).click();
+    await reason.fill("First PSUR due one year after certification");
+    await reason.press("Enter");
     await expect(psur).toHaveAttribute("data-state", "not_applicable");
-    await expect(psur).toContainText("First PSUR due one year after certification");
+    await expect(psur.getByLabel("Reason it is not applicable")).toHaveValue("First PSUR due one year after certification");
+
+    // Unclassified files are listed below the table (none in the v1 mock).
+    await expect(page.getByTestId("queue-unclassified-section")).toHaveCount(0);
 
     await page.getByRole("button", { name: "Keep this file and flag it" }).click();
     await expect(summary).toContainText("0 conflicts");
@@ -286,7 +304,8 @@ test.describe("dossiers", () => {
     // Class B: PMS report replaces PSUR and the SSP slot drops out.
     await saveScopeViaApi(page, dossierId, "B");
     await page.reload();
-    await expect(page.locator('[data-testid="queue-slot"][data-slot="ssp"]')).toHaveCount(0);
+    // The SSP file stays visible (so it can be moved), on a "Not required" row.
+    await expect(page.locator('[data-testid="queue-slot"][data-slot="ssp"]')).toHaveAttribute("data-state", "not_required");
     await expect(page.locator('[data-testid="queue-slot"][data-slot="pms_report_psur"]')).toContainText("PMS report");
   });
 

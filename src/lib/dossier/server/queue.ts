@@ -168,6 +168,7 @@ export const queueActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("reject"), assignmentId: z.string().min(1) }),
   z.object({ action: z.literal("move"), assignmentId: z.string().min(1), slotKey: z.string().min(1) }),
   z.object({ action: z.literal("assign"), versionId: z.string().min(1), slotKey: z.string().min(1) }),
+  z.object({ action: z.literal("set_section"), assignmentId: z.string().min(1), sectionAnchor: z.string().trim().max(200) }),
   z.object({
     action: z.literal("resolve"),
     itemKey: z.string().min(1),
@@ -286,6 +287,25 @@ export async function applyQueueAction(input: {
       await insertUserAssignment(dossier.id, version.id, action.slotKey, user.id);
       await learnDocNumberPattern({ dossierId: dossier.id, versionId: version.id, slotKey: action.slotKey });
       summary = `Assigned a file to ${action.slotKey}`;
+      break;
+    }
+    case "set_section": {
+      const row = await loadAssignment(dossier.id, action.assignmentId);
+      if (!row) return { ok: false, status: 404, error: "Assignment not found" };
+      try {
+        // A person editing the section is also confirming the assignment.
+        await db
+          .update(dossierSlotAssignments)
+          .set({ sectionAnchor: action.sectionAnchor || null, state: "confirmed", confirmedBy: user.id, confirmedAt: now })
+          .where(eq(dossierSlotAssignments.id, row.id));
+      } catch (error) {
+        const pgError = error as { code?: string; cause?: { code?: string } };
+        if (pgError.code === "23505" || pgError.cause?.code === "23505") {
+          return { ok: false, status: 400, error: "This file is already in that slot for that section" };
+        }
+        throw error;
+      }
+      summary = `Set section of ${row.slotKey} to "${action.sectionAnchor || "whole document"}"`;
       break;
     }
     case "resolve": {

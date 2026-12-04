@@ -1,15 +1,15 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Fragment, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Check, ChevronDown, ChevronRight, Loader2, RefreshCw, X } from "lucide-react";
+import { AlertTriangle, Check, Loader2, Plus, RefreshCw, X } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { DOSSIER_SLOTS, getSlot } from "@/lib/dossier/catalogue/slots";
+import { DOSSIER_SLOTS, getSlot, SLOT_GROUP_LABELS, type SlotGroup } from "@/lib/dossier/catalogue/slots";
 import {
   dossierHref,
   type DossierAssignmentDto,
@@ -21,13 +21,44 @@ import {
 
 type Action = Record<string, unknown> & { action: string };
 
-const SLOT_STATE: Record<DossierSlotStateDto["state"], { label: string; variant: "success" | "warning" | "destructive" | "secondary" | "outline" }> = {
-  present: { label: "Present", variant: "success" },
-  queued: { label: "To confirm", variant: "warning" },
-  missing: { label: "Missing", variant: "destructive" },
-  missing_confirmed: { label: "Missing (confirmed)", variant: "destructive" },
-  not_applicable: { label: "Not applicable", variant: "secondary" },
+type SlotStateKey = DossierSlotStateDto["state"] | "not_required";
+
+/** Chip and coverage-strip styling per slot state (same colour in both places). */
+const SLOT_STATE: Record<SlotStateKey, { label: string; chip: string; segment: string }> = {
+  present: {
+    label: "Present",
+    chip: "bg-green-700/10 text-green-800",
+    segment: "bg-[var(--success)]",
+  },
+  queued: {
+    label: "To confirm",
+    chip: "bg-amber-500/15 text-amber-800",
+    segment: "bg-amber-400",
+  },
+  missing: {
+    label: "Missing",
+    chip: "bg-red-600/10 text-red-700",
+    segment: "bg-[var(--destructive)]",
+  },
+  missing_confirmed: {
+    label: "Missing (confirmed)",
+    chip: "bg-red-600/10 text-red-700",
+    segment:
+      "bg-[repeating-linear-gradient(135deg,var(--destructive)_0_3px,color-mix(in_srgb,var(--destructive)_45%,white)_3px_6px)]",
+  },
+  not_applicable: {
+    label: "Not applicable",
+    chip: "bg-[var(--muted)] text-[var(--muted-foreground)]",
+    segment: "bg-[var(--border)]",
+  },
+  not_required: {
+    label: "Not required",
+    chip: "border border-dashed border-[var(--border)] text-[var(--muted-foreground)]",
+    segment: "border border-dashed border-[var(--muted-foreground)]/50 bg-transparent",
+  },
 };
+
+const stateOf = (row: { slot: DossierSlotStateDto | null }): SlotStateKey => row.slot?.state ?? "not_required";
 
 const CONFLICT_TITLE: Record<string, string> = {
   revision_conflict: "Revision differs from the index",
@@ -37,7 +68,6 @@ const CONFLICT_TITLE: Record<string, string> = {
   out_of_scope: "Document for another device?",
 };
 
-const slotImpact = (key: string) => getSlot(key)?.impact ?? 9;
 const pct = (value: number) => `${Math.round(value * 100)}%`;
 
 export function DossierQueueView({
@@ -53,7 +83,6 @@ export function DossierQueueView({
   const [queue, setQueue] = useState(initialQueue);
   const [pending, setPending] = useState<string | null>(null);
   const [rerunning, setRerunning] = useState(false);
-  const [showAccepted, setShowAccepted] = useState(false);
 
   async function act(key: string, action: Action, success?: string) {
     setPending(key);
@@ -91,29 +120,16 @@ export function DossierQueueView({
 
   const live = queue.files.filter((file) => file.status !== "superseded");
   const superseded = queue.files.filter((file) => file.status === "superseded");
-  const toConfirm = useMemo(
-    () =>
-      live
-        .filter((file) => file.assignments.some((a) => a.state === "queued"))
-        .sort(
-          (a, b) =>
-            Math.min(...a.assignments.map((x) => slotImpact(x.slotKey))) -
-            Math.min(...b.assignments.map((x) => slotImpact(x.slotKey)))
-        ),
-    [live]
-  );
   const unclassified = live.filter((file) => file.assignments.every((a) => a.state === "rejected"));
-  const accepted = live.filter(
-    (file) => file.assignments.length > 0 && file.assignments.every((a) => a.state !== "queued") && !unclassified.includes(file)
-  );
   const confirmable = live
     .flatMap((file) => file.assignments)
     .filter((a) => a.state === "queued" || a.state === "auto_accepted")
     .map((a) => a.id);
-  const decisions = queue.conflicts.length + toConfirm.length + unclassified.length;
+  const rows = buildRows(queue, live, unclassified);
+  const decisionRows = rows.table.filter((row) => row.needsDecision).length;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 px-6 py-6">
+    <div className="mx-auto max-w-7xl space-y-8 px-6 py-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 text-sm" data-testid="queue-summary">
           <Badge variant="outline">{queue.summary.files} files</Badge>
@@ -157,7 +173,7 @@ export function DossierQueueView({
         </p>
       )}
 
-      {queue.files.length === 0 ? (
+      {queue.files.length === 0 && (
         <p className="text-sm text-[var(--muted-foreground)]">
           No files yet.{" "}
           <Link href={dossierHref(dossierId, "documents")} className="font-medium text-[var(--brand-600)] hover:underline">
@@ -165,65 +181,53 @@ export function DossierQueueView({
           </Link>{" "}
           and the files will be sorted into slots here.
         </p>
-      ) : (
-        <section data-testid="queue-decisions">
-          <h2 className="text-base font-semibold">Needs a decision ({decisions})</h2>
+      )}
+
+      {rows.unhosted.length > 0 && (
+        <div className="space-y-2">
+          {rows.unhosted.map((conflict) => (
+            <ConflictNote key={conflict.key} conflict={conflict} canEdit={canEdit} pending={pending} act={act} />
+          ))}
+        </div>
+      )}
+
+      <SlotTable
+        rows={rows.table}
+        decisionRows={decisionRows}
+        notApplicableByScope={queue.notApplicableByScope}
+        addableFiles={live}
+        canEdit={canEdit}
+        pending={pending}
+        act={act}
+      />
+
+      {unclassified.length > 0 && (
+        <section data-testid="queue-unclassified-section">
+          <h2 className="text-base font-semibold">Could not be classified ({unclassified.length})</h2>
           <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-            Core documents (IFU, DoC, GSPR checklist, risk report, PER) come first. Nothing here counts as evidence until a
-            person confirms it.
+            No slot matched these files. They never count as evidence until you pick a slot, or &ldquo;QMS / not TD&rdquo; for
+            reference material.
           </p>
-          <div className="mt-3 space-y-3">
-            {queue.conflicts.map((conflict) => (
-              <ConflictCard
-                key={conflict.key}
-                conflict={conflict}
+          <div className="mt-3 divide-y divide-[var(--border)] rounded-lg border border-[var(--border)] bg-[var(--card)]">
+            {unclassified.map((file) => (
+              <UnclassifiedRow
+                key={file.versionId}
+                file={file}
+                conflicts={rows.unclassifiedConflicts.get(file.versionId) ?? []}
                 canEdit={canEdit}
-                busy={pending === conflict.key}
-                onResolve={(resolution, versionId) =>
-                  act(conflict.key, { action: "resolve", itemKey: conflict.key, resolution, versionId }, "Resolved")
-                }
+                pending={pending}
+                act={act}
               />
             ))}
-            {toConfirm.map((file) => (
-              <FileCard key={file.versionId} file={file} canEdit={canEdit} pending={pending} act={act} />
-            ))}
-            {unclassified.map((file) => (
-              <UnclassifiedCard key={file.versionId} file={file} canEdit={canEdit} pending={pending} act={act} />
-            ))}
-            {decisions === 0 && (
-              <p className="rounded-md border border-[var(--border)] p-3 text-sm text-[var(--muted-foreground)]">
-                Nothing waiting. Every file is sorted; review the slots below.
-              </p>
-            )}
           </div>
         </section>
       )}
 
-      <SlotsSection queue={queue} canEdit={canEdit} pending={pending} act={act} />
-
-      {accepted.length > 0 && (
-        <section data-testid="queue-accepted">
-          <button
-            type="button"
-            className="flex items-center gap-1 text-base font-semibold"
-            onClick={() => setShowAccepted((value) => !value)}
-          >
-            {showAccepted ? <ChevronDown className="size-4" aria-hidden /> : <ChevronRight className="size-4" aria-hidden />}
-            Sorted files ({accepted.length})
-          </button>
-          {showAccepted && (
-            <div className="mt-3 space-y-2">
-              {accepted.map((file) => (
-                <FileCard key={file.versionId} file={file} canEdit={canEdit} pending={pending} act={act} compact />
-              ))}
-            </div>
-          )}
-        </section>
-      )}
-
       {superseded.length > 0 && (
-        <section className="text-sm text-[var(--muted-foreground)]" data-testid="queue-history">
-          <h2 className="text-sm font-semibold text-[var(--foreground)]">Superseded versions ({superseded.length})</h2>
+        <details className="text-sm text-[var(--muted-foreground)]" data-testid="queue-history">
+          <summary className="cursor-pointer text-sm font-semibold text-[var(--foreground)]">
+            Superseded versions ({superseded.length})
+          </summary>
           <p className="mt-1">Kept as history; they do not count towards slots.</p>
           <ul className="mt-2 space-y-0.5">
             {superseded.map((file) => (
@@ -232,10 +236,68 @@ export function DossierQueueView({
               </li>
             ))}
           </ul>
-        </section>
+        </details>
       )}
     </div>
   );
+}
+
+type SlotRow = {
+  key: string;
+  label: string;
+  group: SlotGroup;
+  /** Null for a slot the scope does not require that a file was still put in. */
+  slot: DossierSlotStateDto | null;
+  entries: { file: DossierQueueFileDto; assignment: DossierAssignmentDto; conflicts: DossierQueueConflictDto[] }[];
+  needsDecision: boolean;
+};
+
+const SLOT_ORDER = new Map(DOSSIER_SLOTS.map((slot, index) => [slot.key, index]));
+
+/**
+ * One row per slot in Annex II / III order, each file that fills it with its
+ * own actions. Every open conflict is shown once, on the first place its
+ * file appears: a slot row, else the unclassified list, else above the table.
+ */
+function buildRows(queue: DossierQueueDto, live: DossierQueueFileDto[], unclassified: DossierQueueFileDto[]) {
+  const shownAssignments = live.flatMap((file) =>
+    file.assignments.filter((a) => a.state !== "rejected").map((assignment) => ({ file, assignment }))
+  );
+  const bySlot = new Map<string, typeof shownAssignments>();
+  for (const entry of shownAssignments) {
+    const list = bySlot.get(entry.assignment.slotKey) ?? [];
+    list.push(entry);
+    bySlot.set(entry.assignment.slotKey, list);
+  }
+  const knownSlots = new Set(queue.slots.map((slot) => slot.key));
+  const extraKeys = [...bySlot.keys()].filter((key) => !knownSlots.has(key));
+  const base = [
+    ...queue.slots.map((slot) => ({ key: slot.key, label: slot.label, slot })),
+    ...extraKeys.map((key) => ({ key, label: getSlot(key)?.label ?? key, slot: null })),
+  ];
+
+  const hosted = new Set<string>();
+  const take = (versionId: string) =>
+    queue.conflicts.filter((conflict) => {
+      if (hosted.has(conflict.key) || !conflict.versions.some((v) => v.id === versionId)) return false;
+      hosted.add(conflict.key);
+      return true;
+    });
+
+  base.sort((a, b) => (SLOT_ORDER.get(a.key) ?? 99) - (SLOT_ORDER.get(b.key) ?? 99));
+  const table: SlotRow[] = base.map(({ key, label, slot }) => {
+    const entries = (bySlot.get(key) ?? [])
+      .sort((a, b) => Number(a.assignment.sectionAnchor != null) - Number(b.assignment.sectionAnchor != null))
+      .map((entry) => ({ ...entry, conflicts: take(entry.file.versionId) }));
+    const needsDecision =
+      entries.some((entry) => entry.assignment.state === "queued" || entry.conflicts.length > 0) ||
+      slot?.state === "missing" ||
+      slot?.state === "queued";
+    return { key, label, group: getSlot(key)?.group ?? "other", slot, entries, needsDecision };
+  });
+  const unclassifiedConflicts = new Map(unclassified.map((file) => [file.versionId, take(file.versionId)]));
+  const unhosted = queue.conflicts.filter((conflict) => !hosted.has(conflict.key));
+  return { table, unclassifiedConflicts, unhosted };
 }
 
 type ActFn = (key: string, action: Action, success?: string) => Promise<boolean>;
@@ -263,146 +325,58 @@ function FileHeader({ file }: { file: DossierQueueFileDto }) {
 }
 
 function SlotSelect({
-  value,
   onChange,
   disabled,
   label,
 }: {
-  value: string;
+  value?: string;
   onChange: (value: string) => void;
   disabled?: boolean;
   label: string;
 }) {
   return (
-    <select
-      aria-label={label}
-      className="h-8 rounded-md border border-[var(--border)] bg-[var(--background)] px-2 text-xs"
-      value={value}
-      disabled={disabled}
-      onChange={(event) => onChange(event.target.value)}
-    >
-      <option value="">{label}…</option>
-      {DOSSIER_SLOTS.map((slot) => (
-        <option key={slot.key} value={slot.key}>
-          {slot.label}
-        </option>
-      ))}
-    </select>
-  );
-}
-
-function AssignmentRow({
-  assignment,
-  canEdit,
-  pending,
-  act,
-}: {
-  assignment: DossierAssignmentDto;
-  canEdit: boolean;
-  pending: string | null;
-  act: ActFn;
-}) {
-  const busy = pending === assignment.id;
-  const queued = assignment.state === "queued";
-  return (
-    <li className="flex flex-wrap items-start gap-2 py-1.5" data-testid="queue-assignment" data-slot={assignment.slotKey}>
-      <div className="min-w-0 flex-1">
-        <p className="text-sm">
-          <span className="font-medium">{assignment.slotLabel}</span>
-          {assignment.sectionAnchor && (
-            <span className="text-[var(--muted-foreground)]"> · section &ldquo;{assignment.sectionAnchor}&rdquo;</span>
-          )}
-          <span className="ml-2 text-xs text-[var(--muted-foreground)]">
-            {assignment.method === "user" ? "set by a person" : `${pct(assignment.confidence)} confidence`}
-          </span>
-          {assignment.state === "confirmed" && <Badge variant="success" className="ml-2">Confirmed</Badge>}
-          {assignment.state === "auto_accepted" && <Badge variant="outline" className="ml-2">Auto-accepted</Badge>}
-        </p>
-        {assignment.evidenceQuote && (
-          <p className="mt-0.5 truncate text-xs text-[var(--muted-foreground)]" title={assignment.evidenceQuote}>
-            Evidence: &ldquo;{assignment.evidenceQuote}&rdquo;
-          </p>
-        )}
-      </div>
-      {canEdit && (
-        <div className="flex items-center gap-1">
-          {queued && (
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={busy}
-              onClick={() => act(assignment.id, { action: "confirm", assignmentIds: [assignment.id] }, "Confirmed")}
-            >
-              <Check className="size-3.5" aria-hidden />
-              Confirm
-            </Button>
-          )}
-          <SlotSelect
-            label="Move to"
-            value=""
-            disabled={busy}
-            onChange={(slotKey) =>
-              slotKey && act(assignment.id, { action: "move", assignmentId: assignment.id, slotKey }, "Moved")
-            }
-          />
-          <Button
-            size="sm"
-            variant="ghost"
-            aria-label={`Reject ${assignment.slotLabel}`}
-            disabled={busy}
-            onClick={() => act(assignment.id, { action: "reject", assignmentId: assignment.id }, "Rejected")}
-          >
-            <X className="size-3.5" aria-hidden />
-          </Button>
-        </div>
-      )}
-    </li>
-  );
-}
-
-function FileCard({
-  file,
-  canEdit,
-  pending,
-  act,
-  compact,
-}: {
-  file: DossierQueueFileDto;
-  canEdit: boolean;
-  pending: string | null;
-  act: ActFn;
-  compact?: boolean;
-}) {
-  const shown = file.assignments.filter((a) => a.state !== "rejected");
-  return (
-    <div
-      className={cn("rounded-lg border border-[var(--border)] bg-[var(--card)] p-3", compact && "py-2")}
-      data-testid={compact ? "queue-sorted-file" : "queue-file"}
-      data-file={file.filename}
-    >
-      <FileHeader file={file} />
-      <ul className="mt-1 divide-y divide-[var(--border)]">
-        {shown.map((assignment) => (
-          <AssignmentRow key={assignment.id} assignment={assignment} canEdit={canEdit} pending={pending} act={act} />
+    <Select value="" onValueChange={onChange} disabled={disabled}>
+      <SelectTrigger aria-label={label} className="h-8 w-32 bg-[var(--background)] text-xs">
+        <SelectValue placeholder={label} />
+      </SelectTrigger>
+      <SelectContent className="max-h-80">
+        {DOSSIER_SLOTS.map((slot) => (
+          <SelectItem key={slot.key} value={slot.key} className="text-xs">
+            {slot.label}
+          </SelectItem>
         ))}
-      </ul>
-    </div>
+      </SelectContent>
+    </Select>
   );
 }
 
-function UnclassifiedCard({
+function AssignmentBadge({ assignment }: { assignment: DossierAssignmentDto }) {
+  if (assignment.state === "confirmed") return <Badge variant="success">Confirmed</Badge>;
+  if (assignment.state === "queued") {
+    return <Badge variant="warning">To confirm · {pct(assignment.confidence)}</Badge>;
+  }
+  return (
+    <span className="text-xs text-[var(--muted-foreground)]">
+      {assignment.method === "user" ? "Set by a person" : `Auto · ${pct(assignment.confidence)}`}
+    </span>
+  );
+}
+
+function UnclassifiedRow({
   file,
+  conflicts,
   canEdit,
   pending,
   act,
 }: {
   file: DossierQueueFileDto;
+  conflicts: DossierQueueConflictDto[];
   canEdit: boolean;
   pending: string | null;
   act: ActFn;
 }) {
   return (
-    <div className="rounded-lg border border-dashed border-[var(--destructive)]/50 bg-[var(--card)] p-3" data-testid="queue-unclassified" data-file={file.filename}>
+    <div className="p-3" data-testid="queue-unclassified" data-file={file.filename}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <FileHeader file={file} />
         {canEdit && (
@@ -414,171 +388,548 @@ function UnclassifiedCard({
           />
         )}
       </div>
-      <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-        Unclassified files never count as evidence. Pick a slot, or &ldquo;QMS / not TD&rdquo; for reference material.
-      </p>
+      {conflicts.map((conflict) => (
+        <ConflictNote key={conflict.key} conflict={conflict} canEdit={canEdit} pending={pending} act={act} />
+      ))}
     </div>
   );
 }
 
-function ConflictCard({
+function ConflictNote({
   conflict,
-  canEdit,
-  busy,
-  onResolve,
-}: {
-  conflict: DossierQueueConflictDto;
-  canEdit: boolean;
-  busy: boolean;
-  onResolve: (resolution: "acknowledged" | "pick_current", versionId?: string) => void;
-}) {
-  const pickable = conflict.kind === "near_duplicate" || conflict.kind === "current_unclear";
-  return (
-    <div className="rounded-lg border border-amber-300 bg-amber-50/60 p-3" data-testid="queue-conflict" data-kind={conflict.kind}>
-      <p className="flex items-center gap-2 text-sm font-medium">
-        <AlertTriangle className="size-4 text-amber-600" aria-hidden />
-        {CONFLICT_TITLE[conflict.kind] ?? conflict.kind}
-        {conflict.docNumber && <span className="font-mono text-xs text-[var(--muted-foreground)]">{conflict.docNumber}</span>}
-      </p>
-      <p className="mt-1 text-sm">{conflict.detail}</p>
-      {canEdit && (
-        <div className="mt-2 flex flex-wrap gap-2">
-          {pickable &&
-            conflict.versions.map((version) => (
-              <Button key={version.id} size="sm" variant="outline" disabled={busy} onClick={() => onResolve("pick_current", version.id)}>
-                Use {version.filename}
-                {version.revision ? ` (rev ${version.revision})` : ""} as current
-              </Button>
-            ))}
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => onResolve("acknowledged")}>
-            {conflict.kind === "revision_conflict" ? "Keep this file and flag it" : "Acknowledge"}
-          </Button>
-        </div>
-      )}
-      {conflict.kind === "revision_conflict" && (
-        <p className="mt-2 text-xs text-[var(--muted-foreground)]">
-          Upload the indexed revision, or correct the index. The mismatch is also checked when the report runs (C-14).
-        </p>
-      )}
-    </div>
-  );
-}
-
-function SlotsSection({
-  queue,
   canEdit,
   pending,
   act,
 }: {
-  queue: DossierQueueDto;
+  conflict: DossierQueueConflictDto;
   canEdit: boolean;
   pending: string | null;
   act: ActFn;
 }) {
-  const [naFor, setNaFor] = useState<string | null>(null);
-  const [reason, setReason] = useState("");
+  const busy = pending === conflict.key;
+  const resolve = (resolution: "acknowledged" | "pick_current", versionId?: string) =>
+    act(conflict.key, { action: "resolve", itemKey: conflict.key, resolution, versionId }, "Resolved");
+  const pickable = conflict.kind === "near_duplicate" || conflict.kind === "current_unclear";
+  return (
+    <div className="mt-1 rounded-md border border-amber-300 bg-amber-50/60 p-2.5" data-testid="queue-conflict" data-kind={conflict.kind}>
+      <p className="flex items-center gap-2 text-sm font-medium">
+        <AlertTriangle className="size-4 shrink-0 text-amber-600" aria-hidden />
+        {CONFLICT_TITLE[conflict.kind] ?? conflict.kind}
+      </p>
+      <p className="mt-1 text-sm">{conflict.detail}</p>
+      {conflict.kind === "revision_conflict" && (
+        <p className="mt-1 text-xs text-[var(--muted-foreground)]">
+          Upload the indexed revision, or correct the index. The mismatch is also checked when the report runs (C-14).
+        </p>
+      )}
+      {canEdit && (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {pickable &&
+            conflict.versions.map((version) => (
+              <Button key={version.id} size="sm" variant="outline" disabled={busy} onClick={() => resolve("pick_current", version.id)}>
+                Use {version.filename}
+                {version.revision ? ` (rev ${version.revision})` : ""} as current
+              </Button>
+            ))}
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => resolve("acknowledged")}>
+            {conflict.kind === "revision_conflict" ? "Keep this file and flag it" : "Acknowledge"}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+type SlotStatusChoice = "auto" | "missing" | "not_applicable";
+
+const STATUS_CHOICES: { value: SlotStatusChoice; label: string; description: string }[] = [
+  { value: "auto", label: "From documents", description: "Present when a confirmed file fills it, else missing" },
+  { value: "missing", label: "Missing (confirmed)", description: "A person checked: the document does not exist yet" },
+  { value: "not_applicable", label: "Not applicable", description: "Needs a reason" },
+];
+
+/**
+ * Text cell that looks like plain text until focused. Saves on blur or
+ * Enter when the value changed; Escape reverts.
+ */
+function InlineText({
+  value,
+  placeholder,
+  label,
+  disabled,
+  autoFocus,
+  onSave,
+}: {
+  value: string;
+  placeholder: string;
+  label: string;
+  disabled?: boolean;
+  autoFocus?: boolean;
+  onSave: (value: string) => Promise<boolean> | void;
+}) {
+  const [draft, setDraft] = useState(value);
+  const [synced, setSynced] = useState(value);
+  if (value !== synced) {
+    setSynced(value);
+    setDraft(value);
+  }
+  return (
+    <input
+      aria-label={label}
+      placeholder={placeholder}
+      value={draft}
+      disabled={disabled}
+      autoFocus={autoFocus}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={async () => {
+        if (draft.trim() === value.trim()) return;
+        const ok = await onSave(draft.trim());
+        if (ok === false) setDraft(value);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.currentTarget.blur();
+        if (event.key === "Escape") {
+          setDraft(value);
+          requestAnimationFrame(() => (event.target as HTMLInputElement).blur());
+        }
+      }}
+      className="h-8 w-full rounded-md border border-transparent bg-transparent px-2 text-xs placeholder:text-[var(--muted-foreground)] hover:border-[var(--border)] focus:border-[var(--ring)] focus:bg-[var(--background)] focus:outline-none disabled:hover:border-transparent"
+    />
+  );
+}
+
+function SlotTable({
+  rows,
+  decisionRows,
+  notApplicableByScope,
+  addableFiles,
+  canEdit,
+  pending,
+  act,
+}: {
+  rows: SlotRow[];
+  decisionRows: number;
+  notApplicableByScope: { key: string; label: string }[];
+  addableFiles: DossierQueueFileDto[];
+  canEdit: boolean;
+  pending: string | null;
+  act: ActFn;
+}) {
+  /** Slot picked as "Not applicable" whose reason has not been saved yet. */
+  const [naDraft, setNaDraft] = useState<string | null>(null);
+  const [onlyDecisions, setOnlyDecisions] = useState(false);
+  const [flash, setFlash] = useState<string | null>(null);
+  const visible = onlyDecisions ? rows.filter((row) => row.needsDecision) : rows;
+  const groups: { group: SlotGroup; rows: SlotRow[] }[] = [];
+  for (const row of visible) {
+    const last = groups.at(-1);
+    if (last?.group === row.group) last.rows.push(row);
+    else groups.push({ group: row.group, rows: [row] });
+  }
+
+  const jumpTo = (key: string) => {
+    if (onlyDecisions && !visible.some((row) => row.key === key)) setOnlyDecisions(false);
+    requestAnimationFrame(() => {
+      document.getElementById(`slot-${key}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      setFlash(key);
+      window.setTimeout(() => setFlash((current) => (current === key ? null : current)), 1600);
+    });
+  };
+
+  const setStatus = (row: SlotRow, choice: SlotStatusChoice) => {
+    if (choice === "not_applicable") {
+      setNaDraft(row.key);
+      return;
+    }
+    setNaDraft(null);
+    void act(
+      `slot:${row.key}`,
+      { action: "slot_status", slotKey: row.key, state: choice === "auto" ? "clear" : "missing", reason: row.slot?.reason ?? "" },
+      choice === "auto" ? "Slot follows its documents" : "Marked missing"
+    );
+  };
+
   return (
     <section data-testid="queue-slots">
-      <h2 className="text-base font-semibold">Slots</h2>
-      <p className="mt-1 text-sm text-[var(--muted-foreground)]">
-        Present, missing, not applicable (with a reason) and to confirm are kept apart. Not applicable always needs a reason.
-      </p>
-      <table className="mt-3 w-full text-sm">
-        <thead>
-          <tr className="border-b border-[var(--border)] text-left text-xs text-[var(--muted-foreground)]">
-            <th className="py-1.5 pr-3 font-medium">Slot</th>
-            <th className="py-1.5 pr-3 font-medium">State</th>
-            <th className="py-1.5 pr-3 font-medium">Files / reason</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {queue.slots.map((slot) => {
-            const state = SLOT_STATE[slot.state];
-            const busy = pending === `slot:${slot.key}`;
-            return (
-              <tr key={slot.key} className="border-b border-[var(--border)] align-top last:border-0" data-testid="queue-slot" data-slot={slot.key} data-state={slot.state}>
-                <td className="py-2 pr-3">{slot.label}</td>
-                <td className="py-2 pr-3">
-                  <Badge variant={state.variant}>{state.label}</Badge>
-                </td>
-                <td className="py-2 pr-3 text-xs text-[var(--muted-foreground)]">
-                  {slot.state === "not_applicable" || slot.state === "missing_confirmed"
-                    ? slot.reason
-                    : slot.files.map((f) => `${f.filename}${f.sectionAnchor ? ` (${f.sectionAnchor})` : ""}`).join("; ")}
-                  {naFor === slot.key && (
-                    <form
-                      className="mt-2 flex gap-2"
-                      onSubmit={async (event) => {
-                        event.preventDefault();
-                        const ok = await act(
-                          `slot:${slot.key}`,
-                          { action: "slot_status", slotKey: slot.key, state: "not_applicable", reason },
-                          "Marked not applicable"
-                        );
-                        if (ok) {
-                          setNaFor(null);
-                          setReason("");
-                        }
-                      }}
-                    >
-                      <Input
-                        autoFocus
-                        aria-label="Reason it is not applicable"
-                        placeholder="Why does this slot not apply?"
-                        value={reason}
-                        onChange={(event) => setReason(event.target.value)}
-                        className="h-8 text-xs"
-                      />
-                      <Button size="sm" type="submit" disabled={busy}>
-                        Save
-                      </Button>
-                    </form>
-                  )}
-                </td>
-                <td className="py-2 text-right">
-                  {canEdit && slot.applicability === "required" && (
-                    <div className="flex justify-end gap-1">
-                      {(slot.state === "missing" || slot.state === "queued") && (
-                        <>
-                          <Button size="sm" variant="ghost" disabled={busy} onClick={() => setNaFor(slot.key)}>
-                            Not applicable…
-                          </Button>
-                          {slot.state === "missing" && (
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              disabled={busy}
-                              onClick={() => act(`slot:${slot.key}`, { action: "slot_status", slotKey: slot.key, state: "missing" }, "Marked missing")}
-                            >
-                              Confirm missing
-                            </Button>
-                          )}
-                        </>
-                      )}
-                      {(slot.state === "not_applicable" || slot.state === "missing_confirmed") && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={busy}
-                          onClick={() => act(`slot:${slot.key}`, { action: "slot_status", slotKey: slot.key, state: "clear" }, "Cleared")}
-                        >
-                          Clear
-                        </Button>
-                      )}
-                    </div>
-                  )}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold">Slots</h2>
+          <p className="mt-1 max-w-2xl text-sm text-[var(--muted-foreground)]">
+            In Annex II and III order. Change a slot&rsquo;s state, its files and the section or reason in place.
+            Suggestions count as evidence once confirmed.
+          </p>
+        </div>
+        <div className="flex rounded-md border border-[var(--border)] p-0.5 text-xs" role="group" aria-label="Show slots">
+          {[
+            { value: false, label: `All (${rows.length})` },
+            { value: true, label: `Needs a decision (${decisionRows})` },
+          ].map((option) => (
+            <button
+              key={option.label}
+              type="button"
+              aria-pressed={onlyDecisions === option.value}
+              onClick={() => setOnlyDecisions(option.value)}
+              className={cn(
+                "rounded px-2.5 py-1 transition-colors",
+                onlyDecisions === option.value
+                  ? "bg-[var(--brand-600)] font-medium text-white"
+                  : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+              )}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <CoverageStrip rows={rows} onJump={jumpTo} />
+      <div className="mt-4 overflow-x-auto rounded-lg border border-[var(--border)] bg-[var(--card)]">
+        <table className="w-full min-w-[60rem] table-fixed text-sm">
+          <colgroup>
+            <col className="w-48" />
+            <col className="w-40" />
+            <col />
+            <col className="w-56" />
+            <col className="w-64" />
+          </colgroup>
+          <thead>
+            <tr className="border-b border-[var(--border)] text-left text-xs text-[var(--muted-foreground)]">
+              <th className="px-3 py-2 font-medium">Slot</th>
+              <th className="px-3 py-2 font-medium">State</th>
+              <th className="px-3 py-2 font-medium">Document</th>
+              <th className="px-3 py-2 font-medium">Section / reason</th>
+              <th className="px-3 py-2">
+                <span className="sr-only">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          {visible.length === 0 && (
+            <tbody>
+              <tr>
+                <td colSpan={5} className="px-3 py-4 text-center text-sm text-[var(--muted-foreground)]">
+                  Nothing needs a decision.
                 </td>
               </tr>
+            </tbody>
+          )}
+          {groups.map(({ group, rows: groupRows }) => (
+            <Fragment key={group}>
+              <tbody>
+                <tr className="border-b border-[var(--border)] bg-[var(--muted)]/50">
+                  <th colSpan={5} scope="rowgroup" className="px-3 py-1.5 text-left text-xs font-semibold text-[var(--foreground)]">
+                    {SLOT_GROUP_LABELS[group]}
+                    <span className="ml-2 font-normal text-[var(--muted-foreground)]">
+                      {groupRows.filter((row) => row.slot?.state === "present").length} of{" "}
+                      {groupRows.filter((row) => row.slot && row.slot.state !== "not_applicable").length} present
+                    </span>
+                  </th>
+                </tr>
+              </tbody>
+          {groupRows.map((row) => {
+            const slot = row.slot;
+            const busy = pending === `slot:${row.key}`;
+            const editable = canEdit && slot != null;
+            const choice: SlotStatusChoice =
+              naDraft === row.key || slot?.state === "not_applicable"
+                ? "not_applicable"
+                : slot?.state === "missing_confirmed"
+                  ? "missing"
+                  : "auto";
+            const span = Math.max(1, row.entries.length + row.entries.filter((e) => e.conflicts.length > 0).length);
+            const reasonCell = (
+              <td className="px-3 py-2">
+                {choice === "not_applicable" || choice === "missing" ? (
+                  <InlineText
+                    key={`${row.key}-${choice}`}
+                    label="Reason it is not applicable"
+                    placeholder={choice === "not_applicable" ? "Why does this slot not apply? (required)" : "Note (optional)"}
+                    value={naDraft === row.key ? "" : (slot?.reason ?? "")}
+                    disabled={!editable || busy}
+                    autoFocus={naDraft === row.key}
+                    onSave={async (reason) => {
+                      const ok = await act(
+                        `slot:${row.key}`,
+                        { action: "slot_status", slotKey: row.key, state: choice, reason },
+                        choice === "not_applicable" ? "Marked not applicable" : "Note saved"
+                      );
+                      if (ok) setNaDraft(null);
+                      return ok;
+                    }}
+                  />
+                ) : (
+                  <span className="px-2 text-xs text-[var(--muted-foreground)]">—</span>
+                )}
+              </td>
+            );
+            const firstCells = (
+              <>
+                <td rowSpan={span} className="border-r border-[var(--border)] px-3 py-2 align-top">
+                  <div className="flex items-start justify-between gap-2">
+                          <p className="font-medium">{row.label}</p>
+                          {canEdit && (
+                            <FilePicker
+                              slotLabel={row.label}
+                              files={addableFiles.filter((file) => !row.entries.some((e) => e.file.versionId === file.versionId))}
+                              disabled={busy}
+                              onPick={(versionId) =>
+                                act(`slot:${row.key}`, { action: "assign", versionId, slotKey: row.key }, "Added to slot")
+                              }
+                            />
+                          )}
+                        </div>
+                      </td>
+                <td rowSpan={span} className="border-r border-[var(--border)] px-3 py-2 align-top">
+                  {editable ? (
+                    <Select value={choice} onValueChange={(value) => setStatus(row, value as SlotStatusChoice)} disabled={busy}>
+                      <SelectTrigger aria-label={`State of ${row.label}`} className="h-8 w-auto gap-1.5 border-transparent bg-transparent px-1.5 shadow-none hover:border-[var(--border)]">
+                        <SlotStateBadge slot={slot} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {STATUS_CHOICES.map((option) => (
+                          <SelectItem key={option.value} value={option.value} description={option.description}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <SlotStateBadge slot={slot} />
+                  )}
+                </td>
+              </>
+            );
+            return (
+              <tbody
+                key={row.key}
+                id={`slot-${row.key}`}
+                className={cn(
+                  "group/slot scroll-mt-24 border-b border-[var(--border)] transition-[box-shadow] duration-500 last:border-0",
+                  flash === row.key && "shadow-[inset_3px_0_0_var(--brand-600)] bg-[var(--brand-50,#eef2f8)]"
+                )}
+                data-testid="queue-slot"
+                data-slot={row.key}
+                data-state={slot?.state ?? "not_required"}
+              >
+                {row.entries.length === 0 ? (
+                  <tr className="align-top">
+                    {firstCells}
+                    <td className="px-3 py-2 text-xs text-[var(--muted-foreground)]">
+                      <span className="inline-block py-1.5">No file found</span>
+                    </td>
+                    {reasonCell}
+                    <td />
+                  </tr>
+                ) : (
+                  row.entries.map((entry, index) => {
+                    const assignment = entry.assignment;
+                    const fileBusy = pending === assignment.id;
+                    return (
+                      <Fragment key={assignment.id}>
+                      <tr
+                        className={cn("align-top", index > 0 && "border-t border-dashed border-[var(--border)]")}
+                        data-testid="queue-file"
+                        data-file={entry.file.filename}
+                        data-assignment-state={assignment.state}
+                      >
+                        {index === 0 && firstCells}
+                        <td className="px-3 py-2">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 text-sm">
+                            <span className="truncate font-medium" title={`${entry.file.relativePath}${assignment.evidenceQuote ? `\nEvidence: ${assignment.evidenceQuote}` : ""}`}>
+                              {entry.file.filename}
+                            </span>
+                            {entry.file.docNumber && (
+                              <span className="font-mono text-xs text-[var(--muted-foreground)]">
+                                {entry.file.docNumber}
+                                {entry.file.revision ? ` rev ${entry.file.revision}` : ""}
+                              </span>
+                            )}
+                            <AssignmentBadge assignment={assignment} />
+                          </div>
+                          <p className="truncate text-xs text-[var(--muted-foreground)]">
+                            {entry.file.title ?? "No title found"}
+                          </p>
+                        </td>
+                        {index === 0 && (choice === "not_applicable" || choice === "missing") ? (
+                          reasonCell
+                        ) : (
+                          <td className="px-3 py-2">
+                            <InlineText
+                              label={`Section of ${entry.file.filename} used for ${row.label}`}
+                              placeholder="Whole document"
+                              value={assignment.sectionAnchor ?? ""}
+                              disabled={!canEdit || fileBusy}
+                              onSave={(sectionAnchor) =>
+                                act(assignment.id, { action: "set_section", assignmentId: assignment.id, sectionAnchor }, "Section saved")
+                              }
+                            />
+                          </td>
+                        )}
+                        <td className="px-3 py-2">
+                          {canEdit && (
+                            <div className="flex items-center justify-end gap-1">
+                              {assignment.state === "queued" && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  disabled={fileBusy}
+                                  onClick={() => act(assignment.id, { action: "confirm", assignmentIds: [assignment.id] }, "Confirmed")}
+                                >
+                                  <Check className="size-3.5" aria-hidden />
+                                  Confirm
+                                </Button>
+                              )}
+                              <SlotSelect
+                                label="Move to"
+                                value=""
+                                disabled={fileBusy}
+                                onChange={(slotKey) =>
+                                  slotKey && act(assignment.id, { action: "move", assignmentId: assignment.id, slotKey }, "Moved")
+                                }
+                              />
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                className="size-8"
+                                aria-label={`Remove ${entry.file.filename} from ${row.label}`}
+                                title="Not this slot"
+                                disabled={fileBusy}
+                                onClick={() => act(assignment.id, { action: "reject", assignmentId: assignment.id }, "Removed from slot")}
+                              >
+                                <X className="size-3.5" aria-hidden />
+                              </Button>
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                      {entry.conflicts.length > 0 && (
+                        <tr>
+                          <td colSpan={3} className="px-3 pb-3">
+                            {entry.conflicts.map((conflict) => (
+                              <ConflictNote key={conflict.key} conflict={conflict} canEdit={canEdit} pending={pending} act={act} />
+                            ))}
+                          </td>
+                        </tr>
+                      )}
+                      </Fragment>
+                    );
+                  })
+                )}
+              </tbody>
             );
           })}
-        </tbody>
-      </table>
-      {queue.notApplicableByScope.length > 0 && (
+            </Fragment>
+          ))}
+        </table>
+      </div>
+      {notApplicableByScope.length > 0 && (
         <p className="mt-2 text-xs text-[var(--muted-foreground)]">
-          Not applicable for this scope (class / device flags): {queue.notApplicableByScope.map((s) => s.label).join("; ")}
+          Not applicable for this scope (class / device flags): {notApplicableByScope.map((s) => s.label).join("; ")}
         </p>
       )}
     </section>
+  );
+}
+
+function SlotStateBadge({ slot }: { slot: DossierSlotStateDto | null }) {
+  const state = SLOT_STATE[slot?.state ?? "not_required"];
+  return (
+    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium", state.chip)}>
+      <span className={cn("size-2 shrink-0 rounded-full", state.segment)} aria-hidden />
+      {state.label}
+    </span>
+  );
+}
+
+/**
+ * The dossier at a glance: one segment per slot in Annex order, grouped by
+ * area, coloured by state. Clicking a segment scrolls to its row.
+ */
+function CoverageStrip({ rows, onJump }: { rows: SlotRow[]; onJump: (key: string) => void }) {
+  const groups: { group: SlotGroup; rows: SlotRow[] }[] = [];
+  for (const row of rows) {
+    const last = groups.at(-1);
+    if (last?.group === row.group) last.rows.push(row);
+    else groups.push({ group: row.group, rows: [row] });
+  }
+  const counts = new Map<SlotStateKey, number>();
+  for (const row of rows) counts.set(stateOf(row), (counts.get(stateOf(row)) ?? 0) + 1);
+  const legendOrder: SlotStateKey[] = ["present", "queued", "missing", "missing_confirmed", "not_applicable", "not_required"];
+  return (
+    <div className="mt-4" data-testid="queue-coverage">
+      <div className="flex items-end gap-2 overflow-x-auto pb-1">
+        {groups.map(({ group, rows: groupRows }) => (
+          <div key={group} className="min-w-0" style={{ flexGrow: groupRows.length, flexBasis: 0 }}>
+            <div className="flex gap-0.5">
+              {groupRows.map((row) => {
+                const state = SLOT_STATE[stateOf(row)];
+                return (
+                  <button
+                    key={row.key}
+                    type="button"
+                    onClick={() => onJump(row.key)}
+                    title={`${row.label}: ${state.label}`}
+                    aria-label={`${row.label}: ${state.label}. Show in table`}
+                    className={cn(
+                      "h-7 min-w-2.5 flex-1 rounded-[3px] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ring)]",
+                      state.segment
+                    )}
+                  />
+                );
+              })}
+            </div>
+            <p className="mt-1.5 truncate text-[11px] text-[var(--muted-foreground)]" title={SLOT_GROUP_LABELS[group]}>
+              {SLOT_GROUP_LABELS[group]}
+            </p>
+          </div>
+        ))}
+      </div>
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--muted-foreground)]">
+        {legendOrder
+          .filter((key) => counts.get(key))
+          .map((key) => (
+            <li key={key} className="flex items-center gap-1.5">
+              <span className={cn("size-2.5 rounded-[2px]", SLOT_STATE[key].segment)} aria-hidden />
+              <span className="font-medium text-[var(--foreground)]">{counts.get(key)}</span> {SLOT_STATE[key].label.toLowerCase()}
+            </li>
+          ))}
+      </ul>
+    </div>
+  );
+}
+
+function FilePicker({
+  slotLabel,
+  files,
+  disabled,
+  onPick,
+}: {
+  slotLabel: string;
+  files: DossierQueueFileDto[];
+  disabled?: boolean;
+  onPick: (versionId: string) => void;
+}) {
+  if (files.length === 0) return null;
+  return (
+    <Select value="" onValueChange={onPick} disabled={disabled}>
+      <SelectTrigger
+        aria-label={`Add a document to ${slotLabel}`}
+        title="Add a document"
+        className="size-7 shrink-0 justify-center border-transparent bg-transparent p-0 text-[var(--muted-foreground)] shadow-none hover:border-[var(--border)] hover:text-[var(--foreground)] focus-visible:opacity-100 data-[state=open]:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/slot:opacity-100 [&>svg:last-child]:hidden"
+      >
+        <Plus className="size-4" aria-hidden />
+      </SelectTrigger>
+      <SelectContent className="max-w-md">
+        {files.map((file) => (
+          <SelectItem
+            key={file.versionId}
+            value={file.versionId}
+            description={[file.docNumber && `${file.docNumber}${file.revision ? ` rev ${file.revision}` : ""}`, file.title]
+              .filter(Boolean)
+              .join(" · ")}
+          >
+            {file.filename}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
