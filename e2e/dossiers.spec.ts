@@ -278,11 +278,23 @@ test.describe("dossiers", () => {
     await udiSection.press("Enter");
     await expect(udi.locator('[data-testid="queue-file"]')).toHaveAttribute("data-assignment-state", "confirmed");
 
-    // State is a dropdown; "Not applicable" needs a reason typed in the reason column.
+    // One document dropdown per slot: picking a file fills a missing slot (state follows)
+    // and puts the cursor in its section box; "Missing" takes it out again.
+    const certificate = page.locator('[data-testid="queue-slot"][data-slot="nb_certificate"]');
+    await expect(certificate).toHaveAttribute("data-state", "missing");
+    await certificate.getByRole("combobox", { name: /^Document for / }).click();
+    await page.getByRole("option", { name: /^12_ND-QA-901_EU_DoC_draft\.docx/ }).click();
+    await expect(certificate).toHaveAttribute("data-state", "present");
+    await expect(certificate.getByLabel(/^Section of /)).toBeFocused();
+    await certificate.getByRole("combobox", { name: /^Document for / }).click();
+    await page.getByRole("option", { name: /^Missing/ }).click();
+    await expect(certificate).toHaveAttribute("data-state", "missing");
+
+    // "Not applicable" in the same dropdown needs a reason typed in the reason column.
     const psur = page.locator('[data-testid="queue-slot"][data-slot="pms_report_psur"]');
     await expect(psur).toHaveAttribute("data-state", "missing");
     await expect(psur).toContainText("PSUR");
-    await psur.getByRole("combobox", { name: /^State of / }).click();
+    await psur.getByRole("combobox", { name: /^Document for / }).click();
     await page.getByRole("option", { name: /^Not applicable/ }).click();
     const reason = psur.getByLabel("Reason it is not applicable");
     await reason.fill("no");

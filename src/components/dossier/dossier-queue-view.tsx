@@ -1,13 +1,22 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Check, Loader2, Plus, RefreshCw, X } from "lucide-react";
+import { AlertTriangle, Check, Loader2, Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { DOSSIER_SLOTS, getSlot, SLOT_GROUP_LABELS, type SlotGroup } from "@/lib/dossier/catalogue/slots";
 import {
@@ -41,7 +50,7 @@ const SLOT_STATE: Record<SlotStateKey, { label: string; chip: string; segment: s
     segment: "bg-[var(--destructive)]",
   },
   missing_confirmed: {
-    label: "Missing (confirmed)",
+    label: "Missing",
     chip: "bg-red-600/10 text-red-700",
     segment:
       "bg-[repeating-linear-gradient(135deg,var(--destructive)_0_3px,color-mix(in_srgb,var(--destructive)_45%,white)_3px_6px)]",
@@ -195,7 +204,7 @@ export function DossierQueueView({
         rows={rows.table}
         decisionRows={decisionRows}
         notApplicableByScope={queue.notApplicableByScope}
-        addableFiles={live}
+        files={live.filter((file) => file.status !== "superseded")}
         canEdit={canEdit}
         pending={pending}
         act={act}
@@ -440,14 +449,6 @@ function ConflictNote({
   );
 }
 
-type SlotStatusChoice = "auto" | "missing" | "not_applicable";
-
-const STATUS_CHOICES: { value: SlotStatusChoice; label: string; description: string }[] = [
-  { value: "auto", label: "From documents", description: "Present when a confirmed file fills it, else missing" },
-  { value: "missing", label: "Missing (confirmed)", description: "A person checked: the document does not exist yet" },
-  { value: "not_applicable", label: "Not applicable", description: "Needs a reason" },
-];
-
 /**
  * Text cell that looks like plain text until focused. Saves on blur or
  * Enter when the value changed; Escape reverts.
@@ -469,6 +470,12 @@ function InlineText({
 }) {
   const [draft, setDraft] = useState(value);
   const [synced, setSynced] = useState(value);
+  const inputRef = useRef<HTMLInputElement>(null);
+  // Focus once enabled: a cell asked to take focus right after a save
+  // mounts disabled while that save is still settling.
+  useEffect(() => {
+    if (autoFocus && !disabled) inputRef.current?.focus();
+  }, [autoFocus, disabled]);
   if (value !== synced) {
     setSynced(value);
     setDraft(value);
@@ -479,7 +486,7 @@ function InlineText({
       placeholder={placeholder}
       value={draft}
       disabled={disabled}
-      autoFocus={autoFocus}
+      ref={inputRef}
       onChange={(event) => setDraft(event.target.value)}
       onBlur={async () => {
         if (draft.trim() === value.trim()) return;
@@ -498,11 +505,15 @@ function InlineText({
   );
 }
 
+const MISSING = "state:missing";
+const NOT_APPLICABLE = "state:not_applicable";
+const fileValue = (versionId: string) => `file:${versionId}`;
+
 function SlotTable({
   rows,
   decisionRows,
   notApplicableByScope,
-  addableFiles,
+  files,
   canEdit,
   pending,
   act,
@@ -510,13 +521,15 @@ function SlotTable({
   rows: SlotRow[];
   decisionRows: number;
   notApplicableByScope: { key: string; label: string }[];
-  addableFiles: DossierQueueFileDto[];
+  files: DossierQueueFileDto[];
   canEdit: boolean;
   pending: string | null;
   act: ActFn;
 }) {
   /** Slot picked as "Not applicable" whose reason has not been saved yet. */
   const [naDraft, setNaDraft] = useState<string | null>(null);
+  /** `${slotKey}|${versionId}` just picked: its section box takes focus. */
+  const [focusKey, setFocusKey] = useState<string | null>(null);
   const [onlyDecisions, setOnlyDecisions] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
   const visible = onlyDecisions ? rows.filter((row) => row.needsDecision) : rows;
@@ -536,17 +549,45 @@ function SlotTable({
     });
   };
 
-  const setStatus = (row: SlotRow, choice: SlotStatusChoice) => {
-    if (choice === "not_applicable") {
+  /**
+   * The one control per slot: pick a file (fills the slot, state follows),
+   * "Missing" (takes this file out, or clears a not-applicable mark) or
+   * "Not applicable" (asks for a reason first).
+   */
+  const choose = async (row: SlotRow, entry: SlotRow["entries"][number] | null, value: string) => {
+    const slotKey = `slot:${row.key}`;
+    const markedNa = row.slot?.state === "not_applicable" || row.slot?.state === "missing_confirmed";
+    if (value === NOT_APPLICABLE) {
       setNaDraft(row.key);
       return;
     }
     setNaDraft(null);
-    void act(
+    if (value === MISSING) {
+      if (entry) await act(entry.assignment.id, { action: "reject", assignmentId: entry.assignment.id }, "Removed from slot");
+      else if (markedNa) await act(slotKey, { action: "slot_status", slotKey: row.key, state: "clear" }, "Marked missing");
+      return;
+    }
+    const versionId = value.slice("file:".length);
+    if (entry?.file.versionId === versionId) return;
+    if (markedNa && !(await act(slotKey, { action: "slot_status", slotKey: row.key, state: "clear" }))) return;
+    if (entry && !(await act(entry.assignment.id, { action: "reject", assignmentId: entry.assignment.id }))) return;
+    if (await act(slotKey, { action: "assign", versionId, slotKey: row.key }, "Document added")) {
+      setFocusKey(`${row.key}|${versionId}`);
+    }
+  };
+
+  const saveNotApplicable = async (row: SlotRow, reason: string) => {
+    const ok = await act(
       `slot:${row.key}`,
-      { action: "slot_status", slotKey: row.key, state: choice === "auto" ? "clear" : "missing", reason: row.slot?.reason ?? "" },
-      choice === "auto" ? "Slot follows its documents" : "Marked missing"
+      { action: "slot_status", slotKey: row.key, state: "not_applicable", reason },
+      "Marked not applicable"
     );
+    if (!ok) return false;
+    setNaDraft(null);
+    for (const entry of row.entries) {
+      await act(entry.assignment.id, { action: "reject", assignmentId: entry.assignment.id });
+    }
+    return true;
   };
 
   return (
@@ -555,8 +596,8 @@ function SlotTable({
         <div>
           <h2 className="text-base font-semibold">Slots</h2>
           <p className="mt-1 max-w-2xl text-sm text-[var(--muted-foreground)]">
-            In Annex II and III order. Change a slot&rsquo;s state, its files and the section or reason in place.
-            Suggestions count as evidence once confirmed.
+            In Annex II and III order. Pick the document for each slot, or mark it missing or not applicable; the state
+            follows. Suggestions count as evidence once confirmed.
           </p>
         </div>
         <div className="flex rounded-md border border-[var(--border)] p-0.5 text-xs" role="group" aria-label="Show slots">
@@ -586,10 +627,10 @@ function SlotTable({
         <table className="w-full min-w-[60rem] table-fixed text-sm">
           <colgroup>
             <col className="w-48" />
-            <col className="w-40" />
+            <col className="w-36" />
             <col />
-            <col className="w-56" />
-            <col className="w-64" />
+            <col className="w-60" />
+            <col className="w-52" />
           </colgroup>
           <thead>
             <tr className="border-b border-[var(--border)] text-left text-xs text-[var(--muted-foreground)]">
@@ -624,198 +665,188 @@ function SlotTable({
                   </th>
                 </tr>
               </tbody>
-          {groupRows.map((row) => {
-            const slot = row.slot;
-            const busy = pending === `slot:${row.key}`;
-            const editable = canEdit && slot != null;
-            const choice: SlotStatusChoice =
-              naDraft === row.key || slot?.state === "not_applicable"
-                ? "not_applicable"
-                : slot?.state === "missing_confirmed"
-                  ? "missing"
-                  : "auto";
-            const span = Math.max(1, row.entries.length + row.entries.filter((e) => e.conflicts.length > 0).length);
-            const reasonCell = (
-              <td className="px-3 py-2">
-                {choice === "not_applicable" || choice === "missing" ? (
+              {groupRows.map((row) => {
+                const slot = row.slot;
+                const busy = pending === `slot:${row.key}`;
+                const editable = canEdit && slot != null;
+                const notApplicable = naDraft === row.key || slot?.state === "not_applicable";
+                const span = Math.max(1, row.entries.length + row.entries.filter((e) => e.conflicts.length > 0).length);
+                const inRow = new Set(row.entries.map((e) => e.file.versionId));
+                const reasonInput = (
                   <InlineText
-                    key={`${row.key}-${choice}`}
+                    key={`${row.key}-na-${naDraft === row.key}`}
                     label="Reason it is not applicable"
-                    placeholder={choice === "not_applicable" ? "Why does this slot not apply? (required)" : "Note (optional)"}
+                    placeholder="Why does this slot not apply? (required)"
                     value={naDraft === row.key ? "" : (slot?.reason ?? "")}
                     disabled={!editable || busy}
                     autoFocus={naDraft === row.key}
-                    onSave={async (reason) => {
-                      const ok = await act(
-                        `slot:${row.key}`,
-                        { action: "slot_status", slotKey: row.key, state: choice, reason },
-                        choice === "not_applicable" ? "Marked not applicable" : "Note saved"
-                      );
-                      if (ok) setNaDraft(null);
-                      return ok;
-                    }}
+                    onSave={(reason) => saveNotApplicable(row, reason)}
                   />
-                ) : (
-                  <span className="px-2 text-xs text-[var(--muted-foreground)]">—</span>
-                )}
-              </td>
-            );
-            const firstCells = (
-              <>
-                <td rowSpan={span} className="border-r border-[var(--border)] px-3 py-2 align-top">
-                  <div className="flex items-start justify-between gap-2">
-                          <p className="font-medium">{row.label}</p>
-                          {canEdit && (
-                            <FilePicker
-                              slotLabel={row.label}
-                              files={addableFiles.filter((file) => !row.entries.some((e) => e.file.versionId === file.versionId))}
-                              disabled={busy}
-                              onPick={(versionId) =>
-                                act(`slot:${row.key}`, { action: "assign", versionId, slotKey: row.key }, "Added to slot")
-                              }
-                            />
-                          )}
-                        </div>
-                      </td>
-                <td rowSpan={span} className="border-r border-[var(--border)] px-3 py-2 align-top">
-                  {editable ? (
-                    <Select value={choice} onValueChange={(value) => setStatus(row, value as SlotStatusChoice)} disabled={busy}>
-                      <SelectTrigger aria-label={`State of ${row.label}`} className="h-8 w-auto gap-1.5 border-transparent bg-transparent px-1.5 shadow-none hover:border-[var(--border)]">
-                        <SlotStateBadge slot={slot} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {STATUS_CHOICES.map((option) => (
-                          <SelectItem key={option.value} value={option.value} description={option.description}>
-                            {option.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    <SlotStateBadge slot={slot} />
-                  )}
-                </td>
-              </>
-            );
-            return (
-              <tbody
-                key={row.key}
-                id={`slot-${row.key}`}
-                className={cn(
-                  "group/slot scroll-mt-24 border-b border-[var(--border)] transition-[box-shadow] duration-500 last:border-0",
-                  flash === row.key && "shadow-[inset_3px_0_0_var(--brand-600)] bg-[var(--brand-50,#eef2f8)]"
-                )}
-                data-testid="queue-slot"
-                data-slot={row.key}
-                data-state={slot?.state ?? "not_required"}
-              >
-                {row.entries.length === 0 ? (
-                  <tr className="align-top">
-                    {firstCells}
-                    <td className="px-3 py-2 text-xs text-[var(--muted-foreground)]">
-                      <span className="inline-block py-1.5">No file found</span>
+                );
+                const slotCells = (
+                  <>
+                    <td rowSpan={span} className="border-r border-[var(--border)] px-3 py-2 align-top">
+                      <p className="py-1 font-medium">{row.label}</p>
                     </td>
-                    {reasonCell}
-                    <td />
-                  </tr>
-                ) : (
-                  row.entries.map((entry, index) => {
-                    const assignment = entry.assignment;
-                    const fileBusy = pending === assignment.id;
-                    return (
-                      <Fragment key={assignment.id}>
-                      <tr
-                        className={cn("align-top", index > 0 && "border-t border-dashed border-[var(--border)]")}
-                        data-testid="queue-file"
-                        data-file={entry.file.filename}
-                        data-assignment-state={assignment.state}
-                      >
-                        {index === 0 && firstCells}
+                    <td rowSpan={span} className="border-r border-[var(--border)] px-3 py-2 align-top">
+                      <div className="py-1">
+                        <SlotStateBadge slot={slot} />
+                      </div>
+                    </td>
+                  </>
+                );
+                return (
+                  <tbody
+                    key={row.key}
+                    id={`slot-${row.key}`}
+                    className={cn(
+                      "group/slot scroll-mt-24 border-b border-[var(--border)] transition-[box-shadow] duration-500 last:border-0",
+                      flash === row.key && "bg-[var(--brand-50,#eef2f8)] shadow-[inset_3px_0_0_var(--brand-600)]"
+                    )}
+                    data-testid="queue-slot"
+                    data-slot={row.key}
+                    data-state={slot?.state ?? "not_required"}
+                  >
+                    {row.entries.length === 0 || notApplicable ? (
+                      <tr className="align-top">
+                        {slotCells}
                         <td className="px-3 py-2">
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 text-sm">
-                            <span className="truncate font-medium" title={`${entry.file.relativePath}${assignment.evidenceQuote ? `\nEvidence: ${assignment.evidenceQuote}` : ""}`}>
-                              {entry.file.filename}
-                            </span>
-                            {entry.file.docNumber && (
-                              <span className="font-mono text-xs text-[var(--muted-foreground)]">
-                                {entry.file.docNumber}
-                                {entry.file.revision ? ` rev ${entry.file.revision}` : ""}
+                          {canEdit ? (
+                            <DocumentPicker
+                              slotLabel={row.label}
+                              files={files}
+                              value={notApplicable ? NOT_APPLICABLE : MISSING}
+                              allowStates
+                              disabled={busy}
+                              onChoose={(value) => void choose(row, null, value)}
+                            >
+                              <span className="text-[var(--muted-foreground)]">
+                                {notApplicable ? "Not applicable" : "No document. Choose one…"}
                               </span>
-                            )}
-                            <AssignmentBadge assignment={assignment} />
-                          </div>
-                          <p className="truncate text-xs text-[var(--muted-foreground)]">
-                            {entry.file.title ?? "No title found"}
-                          </p>
-                        </td>
-                        {index === 0 && (choice === "not_applicable" || choice === "missing") ? (
-                          reasonCell
-                        ) : (
-                          <td className="px-3 py-2">
-                            <InlineText
-                              label={`Section of ${entry.file.filename} used for ${row.label}`}
-                              placeholder="Whole document"
-                              value={assignment.sectionAnchor ?? ""}
-                              disabled={!canEdit || fileBusy}
-                              onSave={(sectionAnchor) =>
-                                act(assignment.id, { action: "set_section", assignmentId: assignment.id, sectionAnchor }, "Section saved")
-                              }
-                            />
-                          </td>
-                        )}
-                        <td className="px-3 py-2">
-                          {canEdit && (
-                            <div className="flex items-center justify-end gap-1">
-                              {assignment.state === "queued" && (
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  disabled={fileBusy}
-                                  onClick={() => act(assignment.id, { action: "confirm", assignmentIds: [assignment.id] }, "Confirmed")}
-                                >
-                                  <Check className="size-3.5" aria-hidden />
-                                  Confirm
-                                </Button>
-                              )}
-                              <SlotSelect
-                                label="Move to"
-                                value=""
-                                disabled={fileBusy}
-                                onChange={(slotKey) =>
-                                  slotKey && act(assignment.id, { action: "move", assignmentId: assignment.id, slotKey }, "Moved")
-                                }
-                              />
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                className="size-8"
-                                aria-label={`Remove ${entry.file.filename} from ${row.label}`}
-                                title="Not this slot"
-                                disabled={fileBusy}
-                                onClick={() => act(assignment.id, { action: "reject", assignmentId: assignment.id }, "Removed from slot")}
-                              >
-                                <X className="size-3.5" aria-hidden />
-                              </Button>
-                            </div>
+                            </DocumentPicker>
+                          ) : (
+                            <span className="text-xs text-[var(--muted-foreground)]">
+                              {notApplicable ? "Not applicable" : "No file found"}
+                            </span>
                           )}
                         </td>
+                        <td className="px-3 py-2">
+                          {notApplicable ? reasonInput : <span className="px-2 text-xs text-[var(--muted-foreground)]">—</span>}
+                        </td>
+                        <td />
                       </tr>
-                      {entry.conflicts.length > 0 && (
-                        <tr>
-                          <td colSpan={3} className="px-3 pb-3">
-                            {entry.conflicts.map((conflict) => (
-                              <ConflictNote key={conflict.key} conflict={conflict} canEdit={canEdit} pending={pending} act={act} />
-                            ))}
-                          </td>
-                        </tr>
-                      )}
-                      </Fragment>
-                    );
-                  })
-                )}
-              </tbody>
-            );
-          })}
+                    ) : (
+                      row.entries.map((entry, index) => {
+                        const assignment = entry.assignment;
+                        const fileBusy = pending === assignment.id || busy;
+                        const last = index === row.entries.length - 1;
+                        return (
+                          <Fragment key={assignment.id}>
+                            <tr
+                              className={cn("align-top", index > 0 && "border-t border-dashed border-[var(--border)]")}
+                              data-testid="queue-file"
+                              data-file={entry.file.filename}
+                              data-assignment-state={assignment.state}
+                            >
+                              {index === 0 && slotCells}
+                              <td className="px-3 py-2">
+                                {canEdit ? (
+                                  <DocumentPicker
+                                    slotLabel={row.label}
+                                    files={files.filter((file) => file.versionId === entry.file.versionId || !inRow.has(file.versionId))}
+                                    value={fileValue(entry.file.versionId)}
+                                    allowStates
+                                    disabled={fileBusy}
+                                    onChoose={(value) => void choose(row, entry, value)}
+                                  >
+                                    <span
+                                      className="truncate font-medium"
+                                      title={`${entry.file.relativePath}${assignment.evidenceQuote ? `\nEvidence: ${assignment.evidenceQuote}` : ""}`}
+                                    >
+                                      {entry.file.filename}
+                                    </span>
+                                  </DocumentPicker>
+                                ) : (
+                                  <p className="truncate py-1 font-medium">{entry.file.filename}</p>
+                                )}
+                                <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 px-2 text-xs text-[var(--muted-foreground)]">
+                                  {entry.file.docNumber && (
+                                    <span className="font-mono">
+                                      {entry.file.docNumber}
+                                      {entry.file.revision ? ` rev ${entry.file.revision}` : ""}
+                                    </span>
+                                  )}
+                                  <span className="truncate">{entry.file.title ?? "No title found"}</span>
+                                  <AssignmentBadge assignment={assignment} />
+                                </div>
+                                {canEdit && last && files.some((file) => !inRow.has(file.versionId)) && (
+                                  <DocumentPicker
+                                    slotLabel={row.label}
+                                    files={files.filter((file) => !inRow.has(file.versionId))}
+                                    value=""
+                                    add
+                                    disabled={busy}
+                                    onChoose={(value) => void choose(row, null, value)}
+                                  >
+                                    <Plus className="size-3.5" aria-hidden />
+                                    Add another document
+                                  </DocumentPicker>
+                                )}
+                              </td>
+                              <td className="px-3 py-2">
+                                <InlineText
+                                  label={`Section of ${entry.file.filename} used for ${row.label}`}
+                                  placeholder="Whole document"
+                                  value={assignment.sectionAnchor ?? ""}
+                                  disabled={!canEdit || fileBusy}
+                                  autoFocus={focusKey === `${row.key}|${entry.file.versionId}`}
+                                  onSave={(sectionAnchor) =>
+                                    act(assignment.id, { action: "set_section", assignmentId: assignment.id, sectionAnchor }, "Section saved")
+                                  }
+                                />
+                              </td>
+                              <td className="px-3 py-2">
+                                {canEdit && (
+                                  <div className="flex items-center justify-end gap-1">
+                                    {assignment.state === "queued" && (
+                                      <Button
+                                        size="sm"
+                                        variant="outline"
+                                        disabled={fileBusy}
+                                        onClick={() => act(assignment.id, { action: "confirm", assignmentIds: [assignment.id] }, "Confirmed")}
+                                      >
+                                        <Check className="size-3.5" aria-hidden />
+                                        Confirm
+                                      </Button>
+                                    )}
+                                    <SlotSelect
+                                      label="Move to"
+                                      value=""
+                                      disabled={fileBusy}
+                                      onChange={(slotKey) =>
+                                        slotKey && act(assignment.id, { action: "move", assignmentId: assignment.id, slotKey }, "Moved")
+                                      }
+                                    />
+                                  </div>
+                                )}
+                              </td>
+                            </tr>
+                            {entry.conflicts.length > 0 && (
+                              <tr>
+                                <td colSpan={3} className="px-3 pb-3">
+                                  {entry.conflicts.map((conflict) => (
+                                    <ConflictNote key={conflict.key} conflict={conflict} canEdit={canEdit} pending={pending} act={act} />
+                                  ))}
+                                </td>
+                              </tr>
+                            )}
+                          </Fragment>
+                        );
+                      })
+                    )}
+                  </tbody>
+                );
+              })}
             </Fragment>
           ))}
         </table>
@@ -896,39 +927,69 @@ function CoverageStrip({ rows, onJump }: { rows: SlotRow[]; onJump: (key: string
   );
 }
 
-function FilePicker({
+/**
+ * Document dropdown for a slot: the dossier's files, then (for a slot's
+ * main picker) "Missing" and "Not applicable". The trigger shows the
+ * current choice; `add` renders it as a quiet "Add another document" link.
+ */
+function DocumentPicker({
   slotLabel,
   files,
+  value,
+  allowStates,
+  add,
   disabled,
-  onPick,
+  onChoose,
+  children,
 }: {
   slotLabel: string;
   files: DossierQueueFileDto[];
+  value: string;
+  allowStates?: boolean;
+  add?: boolean;
   disabled?: boolean;
-  onPick: (versionId: string) => void;
+  onChoose: (value: string) => void;
+  children: React.ReactNode;
 }) {
-  if (files.length === 0) return null;
   return (
-    <Select value="" onValueChange={onPick} disabled={disabled}>
+    <Select value={value} onValueChange={onChoose} disabled={disabled}>
       <SelectTrigger
-        aria-label={`Add a document to ${slotLabel}`}
-        title="Add a document"
-        className="size-7 shrink-0 justify-center border-transparent bg-transparent p-0 text-[var(--muted-foreground)] shadow-none hover:border-[var(--border)] hover:text-[var(--foreground)] focus-visible:opacity-100 data-[state=open]:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/slot:opacity-100 [&>svg:last-child]:hidden"
+        aria-label={add ? `Add another document to ${slotLabel}` : `Document for ${slotLabel}`}
+        className={cn(
+          "text-left shadow-none",
+          add
+            ? "mt-1 h-7 w-auto justify-start gap-1 border-transparent bg-transparent px-2 text-xs hover:underline focus-visible:opacity-100 data-[state=open]:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/slot:opacity-100 [&>svg:last-child]:hidden"
+            : "h-8 gap-2 border-transparent bg-transparent px-2 hover:border-[var(--border)] data-[state=open]:border-[var(--ring)]"
+        )}
       >
-        <Plus className="size-4" aria-hidden />
+        <div className={cn("flex min-w-0 items-center gap-1 truncate", add && "text-[var(--brand-600)]")}>{children}</div>
       </SelectTrigger>
       <SelectContent className="max-w-md">
-        {files.map((file) => (
-          <SelectItem
-            key={file.versionId}
-            value={file.versionId}
-            description={[file.docNumber && `${file.docNumber}${file.revision ? ` rev ${file.revision}` : ""}`, file.title]
-              .filter(Boolean)
-              .join(" · ")}
-          >
-            {file.filename}
-          </SelectItem>
-        ))}
+        <SelectGroup>
+          <SelectLabel>Files in this dossier</SelectLabel>
+          {files.map((file) => (
+            <SelectItem
+              key={file.versionId}
+              value={fileValue(file.versionId)}
+              description={[file.docNumber && `${file.docNumber}${file.revision ? ` rev ${file.revision}` : ""}`, file.title]
+                .filter(Boolean)
+                .join(" · ")}
+            >
+              {file.filename}
+            </SelectItem>
+          ))}
+        </SelectGroup>
+        {allowStates && (
+          <>
+            <SelectSeparator />
+            <SelectItem value={MISSING} description="No document for this slot yet">
+              Missing
+            </SelectItem>
+            <SelectItem value={NOT_APPLICABLE} description="Needs a reason">
+              Not applicable
+            </SelectItem>
+          </>
+        )}
       </SelectContent>
     </Select>
   );
