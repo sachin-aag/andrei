@@ -25,6 +25,8 @@ export type ReserveAttachmentInput = {
   mimeType: string;
   sizeBytes: number;
   uploadedById: string;
+  /** Dossier files stay out of the vault (attachment_assets.dossier_id). */
+  dossierId?: string | null;
 };
 
 export type ReserveAttachmentResult =
@@ -90,6 +92,7 @@ export async function reserveAttachmentUpload(
       processingStatus: "uploading",
       processingProgress: 0,
       listedInLibrary: false,
+      dossierId: input.dossierId ?? null,
     });
 
     await tx.insert(reportAttachments).values({

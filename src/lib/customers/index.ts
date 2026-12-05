@@ -10,6 +10,7 @@ export {
   isDocumentTypeEnabled,
   isStatisticalAnalysisEnabled,
   isInsightsEnabled,
+  isDossiersEnabled,
   isDocumentTemplatesEnabled,
   voiceInputLanguageCodes,
   DEMO_PACK,

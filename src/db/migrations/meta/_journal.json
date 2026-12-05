@@ -533,6 +533,41 @@
       "when": 1789591200002,
       "tag": "0072_review_finding_severity",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1789591200003,
+      "tag": "0073_dossiers",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1789591200004,
+      "tag": "0074_attachment_asset_dossier",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1789591200005,
+      "tag": "0075_dossier_queue",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1789591200006,
+      "tag": "0076_dossier_findings",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1789591200007,
+      "tag": "0077_dossier_attestations",
+      "breakpoints": true
     }
   ]
 }

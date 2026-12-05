@@ -264,13 +264,15 @@ async function walkEntry(
 }
 
 /**
+ * Every file in a drop (folders walked, paths kept), before the vault's
+ * supported-type filter. Dossiers record unsupported files too.
  * Snapshot directory handles/entries in the drop event turn. Do not await
  * paint before calling this — Chrome drops the handles after the gesture.
  */
-export async function libraryUploadFilesFromDataTransfer(
+export async function collectDataTransferFiles(
   dataTransfer: DataTransfer,
   options?: DirectoryWalkOptions
-): Promise<LibraryUploadScan> {
+): Promise<LibraryUploadFile[]> {
   const collected: LibraryUploadFile[] = [];
   const items = [...dataTransfer.items];
   const canUseHandles = items.every(
@@ -284,7 +286,7 @@ export async function libraryUploadFilesFromDataTransfer(
       if (!handle) continue;
       await collectFromHandle(handle, "", collected, options);
     }
-    return classifyCollectedLibraryFiles(collected);
+    return collected;
   }
 
   if (items.some((item) => typeof item.webkitGetAsEntry === "function")) {
@@ -301,8 +303,29 @@ export async function libraryUploadFilesFromDataTransfer(
       if (!file) continue;
       collected.push({ file, relativePath: relativePathForFile(file) });
     }
-    return classifyCollectedLibraryFiles(collected);
+    return collected;
   }
 
-  return libraryUploadFilesFromList(dataTransfer.files);
+  return [...dataTransfer.files].map((file) => ({
+    file,
+    relativePath: relativePathForFile(file),
+  }));
+}
+
+/**
+ * Snapshot directory handles/entries in the drop event turn. Do not await
+ * paint before calling this — Chrome drops the handles after the gesture.
+ */
+export async function libraryUploadFilesFromDataTransfer(
+  dataTransfer: DataTransfer,
+  options?: DirectoryWalkOptions
+): Promise<LibraryUploadScan> {
+  return classifyCollectedLibraryFiles(
+    await collectDataTransferFiles(dataTransfer, options)
+  );
+}
+
+/** Paths for a FileList from `<input webkitdirectory>` or a plain picker. */
+export function relativeUploadFilesFromList(files: FileList | readonly File[]): LibraryUploadFile[] {
+  return [...files].map((file) => ({ file, relativePath: relativePathForFile(file) }));
 }
