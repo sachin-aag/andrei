@@ -13,6 +13,7 @@ import type {
   DossierSnapshotDto,
 } from "@/lib/dossier/dto";
 import { loadDossierQueue } from "@/lib/dossier/server/queue";
+import { failAbandonedSnapshots } from "@/lib/dossier/server/snapshot";
 
 const SEVERITY_ORDER = { high: 0, medium: 1, low: 2 } as const;
 
@@ -36,6 +37,7 @@ function snapshotDto(row: DossierSnapshotRow, names: Map<string, string>): Dossi
 
 /** Latest complete snapshot (or the one asked for) with its findings, grouped data for the UI. */
 export async function loadDossierFindings(dossier: DossierRow, snapshotId?: string): Promise<DossierFindingsDto> {
+  await failAbandonedSnapshots(dossier.id);
   const snapshots = await db
     .select()
     .from(dossierSnapshots)
@@ -110,6 +112,8 @@ export async function loadDossierFindings(dossier: DossierRow, snapshotId?: stri
 
   const queue = await loadDossierQueue(dossier);
   return {
+    scopeConfirmed: dossier.scopeConfirmedAt != null,
+    latestSnapshotId: snapshots.find((s) => s.status === "complete")?.id ?? null,
     snapshot: selected ? snapshotDto(selected, names) : null,
     snapshots: snapshots.map((s) => snapshotDto(s, names)),
     checks,
@@ -152,7 +156,7 @@ export async function reviewFinding(input: {
   dossier: DossierRow;
   findingId: string;
   action: ReviewAction;
-}): Promise<{ ok: true } | { ok: false; status: 404; error: string }> {
+}): Promise<{ ok: true } | { ok: false; status: 404 | 409; error: string }> {
   const { user, dossier, findingId, action } = input;
   const [row] = await db
     .select()
@@ -160,6 +164,16 @@ export async function reviewFinding(input: {
     .where(and(eq(dossierFindings.id, findingId), eq(dossierFindings.dossierId, dossier.id)))
     .limit(1);
   if (!row) return { ok: false, status: 404, error: "Finding not found" };
+  // Reviews carry forward from the latest snapshot only; an older one is a read-only record.
+  const [latest] = await db
+    .select({ id: dossierSnapshots.id })
+    .from(dossierSnapshots)
+    .where(and(eq(dossierSnapshots.dossierId, dossier.id), eq(dossierSnapshots.status, "complete")))
+    .orderBy(desc(dossierSnapshots.seq))
+    .limit(1);
+  if (latest?.id !== row.snapshotId) {
+    return { ok: false, status: 409, error: "This is an earlier snapshot. Review findings on the latest one." };
+  }
   const state = STATE_FOR_ACTION[action.action];
   const reopen = state === "open";
   await db

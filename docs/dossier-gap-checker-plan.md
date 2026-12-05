@@ -519,6 +519,15 @@ without an RA reviewer?
 
 The rules were written while looking at this dossier, so these numbers are an upper bound. The real test is a held-out design-partner dossier.
 
+**After the CP2 test run (2026-12-04)**
+
+- Checks run on a confirmed scope only (409 otherwise; the Findings tab links to Scope).
+- An AI read that errors or returns nothing usable is recorded on that check's run ("2 of 9 AI reads failed …"), and the check's rule findings still report. Before, C-13 and COMP lost their rule findings on a model error, and an empty answer looked like "nothing found".
+- A snapshot left on "running" past 6 minutes (route timeout or restart) is marked failed.
+- Earlier snapshots open from a picker on the banner, read-only; reviews happen on the latest. An unlabelled snapshot is just "S2".
+- A citation never quotes a bare heading: absence findings quote the start of the section searched (`excerpt`).
+- Scope: saving compares against the locked row, so a late draft save can no longer clear a fresh confirmation. Pre-fill never overwrites a typed value; it offers the document's value ("Use this" / "Use all"). Out-of-scope queue warnings are re-checked against the current scope.
+
 ### CP3 — Close the loop, share the report (P7–P8)
 
 | Commit | Scope |

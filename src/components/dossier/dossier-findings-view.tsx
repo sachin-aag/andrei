@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import {
@@ -25,6 +26,7 @@ import {
   type DossierFindingDto,
   type DossierFindingsDto,
   type DossierFindingState,
+  snapshotName,
 } from "@/lib/dossier/dto";
 
 const SEVERITY: Record<DossierFindingDto["severity"], { label: string; chip: string; dot: string }> = {
@@ -63,6 +65,7 @@ export function DossierFindingsView({
   const [check, setCheck] = useState<string | null>(initialCheck);
   const [stateFilter, setStateFilter] = useState<StateFilter>("open");
   const [pending, setPending] = useState<string | null>(null);
+  const [loadingSnapshot, setLoadingSnapshot] = useState(false);
 
   async function runChecks() {
     setRunning(true);
@@ -76,12 +79,29 @@ export function DossierFindingsView({
       if (!response.ok) throw new Error(body.error ?? "The checks could not run");
       setData(body);
       setLabel("");
+      router.replace(dossierHref(dossierId, "findings"), { scroll: false });
       router.refresh();
-      toast.success(`Snapshot S${body.snapshot?.seq} frozen: ${body.findings.length} findings`);
+      toast.success(`Snapshot ${body.snapshot ? snapshotName(body.snapshot) : ""} frozen: ${body.findings.length} findings`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "The checks could not run");
     } finally {
       setRunning(false);
+    }
+  }
+
+  async function openSnapshot(snapshotId: string) {
+    setLoadingSnapshot(true);
+    try {
+      const latest = snapshotId === data.latestSnapshotId;
+      const response = await fetch(`/api/dossiers/${dossierId}/findings${latest ? "" : `?snapshot=${snapshotId}`}`);
+      const body = (await response.json().catch(() => ({}))) as DossierFindingsDto & { error?: string };
+      if (!response.ok) throw new Error(body.error ?? "Could not open the snapshot");
+      setData(body);
+      router.replace(`${dossierHref(dossierId, "findings")}${latest ? "" : `?snapshot=${snapshotId}`}`, { scroll: false });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not open the snapshot");
+    } finally {
+      setLoadingSnapshot(false);
     }
   }
 
@@ -107,6 +127,8 @@ export function DossierFindingsView({
   }
 
   const snapshot = data.snapshot;
+  /** Earlier snapshots are a read-only record; reviews happen on the latest. */
+  const isLatest = snapshot != null && snapshot.id === data.latestSnapshotId;
   const reviewed = (f: DossierFindingDto) => f.state !== "open";
   const visible = data.findings
     .filter((f) => !check || f.checkId === check)
@@ -124,6 +146,8 @@ export function DossierFindingsView({
         onLabel={setLabel}
         onRun={runChecks}
         dossierId={dossierId}
+        loadingSnapshot={loadingSnapshot}
+        onOpenSnapshot={openSnapshot}
       />
 
       {snapshot && (
@@ -189,7 +213,7 @@ export function DossierFindingsView({
                 <FindingCard
                   key={finding.id}
                   finding={finding}
-                  canEdit={canEdit}
+                  canEdit={canEdit && isLatest}
                   busy={pending === finding.id}
                   onReview={(body) => review(finding, body)}
                 />
@@ -210,6 +234,8 @@ function SnapshotBanner({
   onLabel,
   onRun,
   dossierId,
+  loadingSnapshot,
+  onOpenSnapshot,
 }: {
   data: DossierFindingsDto;
   canEdit: boolean;
@@ -218,18 +244,45 @@ function SnapshotBanner({
   onLabel: (value: string) => void;
   onRun: () => void;
   dossierId: string;
+  loadingSnapshot: boolean;
+  onOpenSnapshot: (snapshotId: string) => void;
 }) {
   const snapshot = data.snapshot;
   const failed = data.snapshots[0]?.status === "failed" ? data.snapshots[0] : null;
+  const runningElsewhere = !running && data.snapshots[0]?.status === "running" ? data.snapshots[0] : null;
+  const complete = data.snapshots.filter((s) => s.status === "complete");
+  const latest = complete.find((s) => s.id === data.latestSnapshotId) ?? null;
+  const viewingEarlier = snapshot != null && latest != null && snapshot.id !== latest.id;
   return (
     <section className="rounded-lg border border-[var(--border)] bg-[var(--card)] p-4" data-testid="snapshot-banner">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           {snapshot ? (
             <>
-              <h2 className="text-base font-semibold">
-                S{snapshot.seq} · {snapshot.label}
-              </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-semibold" data-testid="snapshot-name">
+                  {snapshotName(snapshot)}
+                </h2>
+                {complete.length > 1 && (
+                  <Select value={snapshot.id} onValueChange={onOpenSnapshot} disabled={loadingSnapshot || running}>
+                    <SelectTrigger className="h-7 w-auto gap-1.5 text-xs" aria-label="Open another snapshot" data-testid="snapshot-picker">
+                      {loadingSnapshot && <Loader2 className="size-3 animate-spin" aria-hidden />}
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {complete.map((s) => (
+                        <SelectItem key={s.id} value={s.id}>
+                          {snapshotName(s)}
+                          <span className="ml-2 text-[var(--muted-foreground)]">
+                            {formatDate(s.createdAt)}
+                            {s.id === data.latestSnapshotId ? " · latest" : ""}
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              </div>
               <p className="mt-1 text-sm text-[var(--muted-foreground)]">
                 Frozen {formatDate(snapshot.createdAt)}
                 {snapshot.createdByName ? ` by ${snapshot.createdByName}` : ""} on {snapshot.fileCount} files. New uploads
@@ -252,6 +305,7 @@ function SnapshotBanner({
         {canEdit && (
           <form
             className="flex flex-wrap items-center gap-2"
+            title={data.scopeConfirmed ? undefined : "Confirm the scope first"}
             onSubmit={(event) => {
               event.preventDefault();
               onRun();
@@ -265,13 +319,43 @@ function SnapshotBanner({
               className="h-9 w-56"
               maxLength={120}
             />
-            <Button type="submit" disabled={running} data-testid="run-checks">
+            <Button type="submit" disabled={running || !data.scopeConfirmed} data-testid="run-checks">
               {running ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Play className="size-4" aria-hidden />}
               {running ? "Running checks…" : snapshot ? "Run checks again" : "Run checks"}
             </Button>
           </form>
         )}
       </div>
+      {viewingEarlier && (
+        <p className="mt-3 flex flex-wrap items-center gap-x-2 rounded-md bg-[var(--muted)] p-2 text-xs" data-testid="snapshot-earlier">
+          <span>
+            You are looking at an earlier snapshot. Its findings are a read-only record; review on the latest,{" "}
+            {snapshotName(latest)}.
+          </span>
+          <button
+            type="button"
+            className="font-medium text-[var(--brand-700)] underline underline-offset-2"
+            onClick={() => onOpenSnapshot(latest.id)}
+          >
+            Open {snapshotName(latest)}
+          </button>
+        </p>
+      )}
+      {canEdit && !data.scopeConfirmed && (
+        <p className="mt-3 rounded-md bg-amber-50 p-2 text-xs text-amber-900" data-testid="checks-need-scope">
+          The checks compare documents with the scope, so they run on a confirmed scope only.{" "}
+          <Link href={dossierHref(dossierId, "scope")} className="font-medium underline">
+            Confirm the scope
+          </Link>{" "}
+          first.
+        </p>
+      )}
+      {runningElsewhere && (
+        <p className="mt-3 text-xs text-[var(--muted-foreground)]">
+          {snapshotName(runningElsewhere)} started {formatDate(runningElsewhere.createdAt)} and is still running. Reload
+          the page in a minute to see it.
+        </p>
+      )}
       {data.unconfirmedFiles > 0 && (
         <p className="mt-3 rounded-md bg-amber-50 p-2 text-xs text-amber-900">
           {data.unconfirmedFiles} file{data.unconfirmedFiles === 1 ? " is" : "s are"} still waiting in the{" "}
@@ -283,7 +367,7 @@ function SnapshotBanner({
       )}
       {failed && (
         <p className="mt-3 rounded-md bg-red-50 p-2 text-xs text-red-800">
-          S{failed.seq} could not finish: {failed.error ?? "unknown error"}. Run the checks again.
+          {snapshotName(failed)} could not finish: {failed.error ?? "unknown error"}. Run the checks again.
         </p>
       )}
       {running && (
@@ -331,12 +415,17 @@ function CheckButton({
         )}
       </span>
       {summary ? (
-        summary.error || summary.skipped ? (
+        summary.findings === 0 && (summary.error || summary.skipped) ? (
           <span className="shrink-0 text-xs text-[var(--muted-foreground)]" title={summary.error ?? summary.skipped ?? ""}>
             {summary.error ? "failed" : "skipped"}
           </span>
         ) : (
           <span className="flex shrink-0 items-center gap-1">
+            {summary.error && (
+              <span title={summary.error}>
+                <AlertTriangle className="size-3.5 text-amber-600" aria-label="Partly failed" />
+              </span>
+            )}
             {(["high", "medium", "low"] as const)
               .filter((s) => summary.bySeverity[s] > 0)
               .map((s) => (
@@ -357,7 +446,11 @@ function CheckNote({ summary }: { summary: DossierCheckSummaryDto | null }) {
   if (!summary || (!summary.skipped && !summary.error)) return null;
   return (
     <p className="rounded-md bg-[var(--muted)] p-2 text-xs text-[var(--muted-foreground)]">
-      {summary.error ? `This check failed: ${summary.error}` : `This check did not run: ${summary.skipped}`}
+      {summary.error
+        ? summary.findings > 0
+          ? `Part of this check failed: ${summary.error}`
+          : `This check failed: ${summary.error}`
+        : `This check did not run: ${summary.skipped}`}
     </p>
   );
 }
@@ -526,7 +619,16 @@ function Passages({ title, citations, tone }: { title: string; citations: Dossie
                 </>
               ) : null}
             </p>
-            <blockquote className="mt-1 text-sm leading-snug">&ldquo;{citation.quote}&rdquo;</blockquote>
+            {citation.excerpt ? (
+              <>
+                <p className="mt-1 text-xs italic text-[var(--muted-foreground)]">Start of the section (the finding is about the section as a whole):</p>
+                <blockquote className="mt-0.5 line-clamp-4 text-sm leading-snug text-[var(--muted-foreground)]" data-excerpt="true">
+                  &ldquo;{citation.quote.split("\n").join(" · ")}&rdquo;
+                </blockquote>
+              </>
+            ) : (
+              <blockquote className="mt-1 text-sm leading-snug">&ldquo;{citation.quote}&rdquo;</blockquote>
+            )}
           </li>
         ))}
       </ul>

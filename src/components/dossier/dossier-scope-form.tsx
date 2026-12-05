@@ -48,7 +48,12 @@ import {
 } from "@/lib/dossier/scope";
 import type { ScopeCandidateField, ScopeSuggestions } from "@/lib/dossier/scope-extract";
 
-type Hint = { source: string; alternatives: { value: string; filename: string }[] };
+type Hint = {
+  source: string;
+  alternatives: { value: string; filename: string }[];
+  /** The field already held a different value; the documents say this. */
+  documentValue?: string;
+};
 type Hints = Partial<Record<keyof DossierScope, Hint>>;
 
 const SUGGESTION_TARGET: Record<ScopeCandidateField, keyof DossierScope> = {
@@ -72,6 +77,19 @@ const splitList = (value: string) =>
 
 function isEmpty(value: unknown): boolean {
   return value == null || value === "" || (Array.isArray(value) && value.length === 0);
+}
+
+/** Scope patch that sets one pre-fill target to a document value. */
+function withValue(target: keyof DossierScope, value: string): Partial<DossierScope> {
+  if (target === "basicUdiDis" || target === "certificateNumbers") return { [target]: [value] };
+  if (target === "deviceClass") return { deviceClass: value as DossierScope["deviceClass"] };
+  return { [target]: value };
+}
+
+function holdsValue(scope: DossierScope, target: keyof DossierScope, value: string): boolean {
+  const current = scope[target];
+  const same = (a: string) => a.trim().toLowerCase() === value.trim().toLowerCase();
+  return Array.isArray(current) ? current.some((item) => typeof item === "string" && same(item)) : same(String(current ?? ""));
 }
 
 const formatDeadline = (iso: string) =>
@@ -166,10 +184,12 @@ export function DossierScopeForm({
       });
       return;
     }
+    // Let any pending draft land first, while autosave is still enabled:
+    // disabling it aborts an in-flight save on the client, but the server
+    // may still apply it after the confirmation.
+    await autosave.flush().catch(() => {});
     setConfirming(true);
     try {
-      // Let any in-flight draft land first so it cannot clear the confirmation after it.
-      await autosave.flush().catch(() => {});
       const response = await fetch(`/api/dossiers/${dossierId}/scope`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -195,6 +215,28 @@ export function DossierScopeForm({
     }
   }
 
+  function applyDocumentValues(targets: (keyof DossierScope)[]) {
+    const patch: Partial<DossierScope> = {};
+    for (const target of targets) {
+      const value = hints[target]?.documentValue;
+      if (value) Object.assign(patch, withValue(target, value));
+    }
+    setScope((current) => ({ ...current, ...patch }));
+    setConfirmedAt(null);
+    setHints((current) => {
+      const nextHints = { ...current };
+      for (const target of targets) if (nextHints[target]) nextHints[target] = { ...nextHints[target]!, documentValue: undefined };
+      return nextHints;
+    });
+  }
+  const differingTargets = (Object.keys(hints) as (keyof DossierScope)[]).filter((key) => hints[key]?.documentValue);
+  /** Hint with its "use the document's value" action bound to the field. */
+  const hintFor = (target: keyof DossierScope): BoundHint | undefined => {
+    const hint = hints[target];
+    if (!hint) return undefined;
+    return { ...hint, onUse: canEdit && hint.documentValue ? () => applyDocumentValues([target]) : undefined };
+  };
+
   async function prefill() {
     setPrefilling(true);
     try {
@@ -213,15 +255,13 @@ export function DossierScopeForm({
         const suggestion = suggestions[field];
         if (!suggestion) continue;
         nextHints[target] = { source: suggestion.source.filename, alternatives: suggestion.alternatives };
-        if (!isEmpty(next[target])) continue;
-        filled += 1;
-        if (target === "basicUdiDis" || target === "certificateNumbers") {
-          (next[target] as string[]) = [suggestion.value];
-        } else if (target === "deviceClass") {
-          next.deviceClass = suggestion.value as DossierScope["deviceClass"];
-        } else {
-          (next[target] as string) = suggestion.value;
+        if (!isEmpty(next[target])) {
+          // Never overwrite what someone typed; offer the document's value instead.
+          if (!holdsValue(next, target, suggestion.value)) nextHints[target]!.documentValue = suggestion.value;
+          continue;
         }
+        filled += 1;
+        Object.assign(next, withValue(target, suggestion.value));
       }
       if (suggestions.variants) {
         nextHints.variants = { source: suggestions.variants.sources.join(", "), alternatives: suggestions.variants.alternatives };
@@ -234,8 +274,16 @@ export function DossierScopeForm({
       setHints(nextHints);
       if (filled > 0) setConfirmedAt(null);
       const conflicts = Object.values(nextHints).filter((hint) => hint && hint.alternatives.length > 0).length;
+      const differing = Object.values(nextHints).filter((hint) => hint?.documentValue).length;
       toast.success(
-        `Filled ${filled} field${filled === 1 ? "" : "s"} from ${data.scannedFiles?.length ?? 0} document${data.scannedFiles?.length === 1 ? "" : "s"}${conflicts ? `; ${conflicts} field${conflicts === 1 ? " has" : "s have"} conflicting values` : ""}. Check them, then confirm.`
+        [
+          `Filled ${filled} empty field${filled === 1 ? "" : "s"} from ${data.scannedFiles?.length ?? 0} document${data.scannedFiles?.length === 1 ? "" : "s"}.`,
+          differing ? `${differing} filled field${differing === 1 ? " differs" : "s differ"} from the documents.` : "",
+          conflicts ? `${conflicts} field${conflicts === 1 ? " has" : "s have"} conflicting values.` : "",
+          "Check them, then confirm.",
+        ]
+          .filter(Boolean)
+          .join(" ")
       );
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not read the documents");
@@ -283,31 +331,44 @@ export function DossierScopeForm({
               {fileCount} file{fileCount === 1 ? " is" : "s are"} uploaded. Fill empty fields from the DoC, certificate and
               device description, with the source shown under each field.
             </span>
-            <Button type="button" variant="outline" size="sm" onClick={prefill} disabled={prefilling}>
-              {prefilling ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Sparkles className="size-4" aria-hidden />}
-              Pre-fill from documents
-            </Button>
+            <div className="flex shrink-0 items-center gap-2">
+              {differingTargets.length > 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => applyDocumentValues(differingTargets)}
+                  data-testid="dossier-scope-use-all"
+                >
+                  Use all {differingTargets.length} document value{differingTargets.length === 1 ? "" : "s"}
+                </Button>
+              )}
+              <Button type="button" variant="outline" size="sm" onClick={prefill} disabled={prefilling}>
+                {prefilling ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Sparkles className="size-4" aria-hidden />}
+                Pre-fill from documents
+              </Button>
+            </div>
           </div>
         )}
 
         <Section title="Manufacturer">
-          <Field label="Manufacturer name" required missing={flag("Manufacturer")} hint={hints.manufacturerName}>
+          <Field label="Manufacturer name" required missing={flag("Manufacturer")} hint={hintFor("manufacturerName")}>
             <Input value={scope.manufacturerName} disabled={disabled} onChange={(e) => update("manufacturerName", e.target.value)} />
           </Field>
-          <Field label="SRN" hint={hints.srn}>
+          <Field label="SRN" hint={hintFor("srn")}>
             <Input value={scope.srn} disabled={disabled} placeholder="XX-MF-000000000" onChange={(e) => update("srn", e.target.value)} />
           </Field>
         </Section>
 
         <Section title="Device identity">
-          <Field label="Trade name" hint={hints.tradeName}>
+          <Field label="Trade name" hint={hintFor("tradeName")}>
             <Input value={scope.tradeName} disabled={disabled} onChange={(e) => update("tradeName", e.target.value)} />
           </Field>
           <Field
             label="Basic UDI-DI(s) in scope"
             required
             missing={flag("Basic UDI-DI")}
-            hint={hints.basicUdiDis}
+            hint={hintFor("basicUdiDis")}
             help="The scope key: the notified body samples one Basic UDI-DI. Separate several with commas."
           >
             <Input
@@ -327,7 +388,7 @@ export function DossierScopeForm({
         </Section>
 
         <Section title="Classification">
-          <Field label="Class" required missing={flag("Class")} hint={hints.deviceClass}>
+          <Field label="Class" required missing={flag("Class")} hint={hintFor("deviceClass")}>
             <div className="flex gap-2" role="radiogroup" aria-label="Class">
               {IVDR_CLASSES.map((value) => (
                 <button
@@ -349,7 +410,7 @@ export function DossierScopeForm({
               ))}
             </div>
           </Field>
-          <Field label="Classification rule" required missing={flag("Classification rule")} hint={hints.classificationRule}>
+          <Field label="Classification rule" required missing={flag("Classification rule")} hint={hintFor("classificationRule")}>
             <Input
               value={scope.classificationRule}
               disabled={disabled}
@@ -399,7 +460,7 @@ export function DossierScopeForm({
         </Section>
 
         <Section title="Notified body and certificate">
-          <Field label="Conformity assessment route" hint={hints.conformityRoute}>
+          <Field label="Conformity assessment route" hint={hintFor("conformityRoute")}>
             <ScopeSelect
               value={scope.conformityRoute}
               disabled={disabled}
@@ -413,14 +474,14 @@ export function DossierScopeForm({
               ))}
             </ScopeSelect>
           </Field>
-          <Field label="Notified body name" hint={hints.nbName}>
+          <Field label="Notified body name" hint={hintFor("nbName")}>
             <Input value={scope.nbName} disabled={disabled} onChange={(e) => update("nbName", e.target.value)} />
           </Field>
           <Field
             label="Notified body number"
             required={scope.deviceClass !== "A"}
             missing={flag("Notified body number")}
-            hint={hints.nbNumber}>
+            hint={hintFor("nbNumber")}>
             <Input
               value={scope.nbNumber}
               disabled={disabled}
@@ -430,7 +491,7 @@ export function DossierScopeForm({
               onChange={(e) => update("nbNumber", e.target.value.replace(/\D/g, ""))}
             />
           </Field>
-          <Field label="Certificate number(s)" hint={hints.certificateNumbers}>
+          <Field label="Certificate number(s)" hint={hintFor("certificateNumbers")}>
             <Input
               value={scope.certificateNumbers.join(", ")}
               disabled={disabled}
@@ -637,7 +698,7 @@ function Field({
   required?: boolean;
   missing?: boolean;
   help?: string;
-  hint?: Hint;
+  hint?: BoundHint;
   children: React.ReactNode;
 }) {
   const id = useId();
@@ -661,10 +722,29 @@ function Field({
   );
 }
 
-function HintLine({ hint }: { hint: Hint }) {
+type BoundHint = Hint & { onUse?: () => void };
+
+function HintLine({ hint }: { hint: BoundHint }) {
   return (
     <div className="space-y-0.5 text-xs" data-testid="dossier-scope-hint">
-      <p className="text-[var(--muted-foreground)]">From {hint.source}</p>
+      {hint.documentValue ? (
+        <p className="flex flex-wrap items-center gap-x-2 text-amber-800" data-testid="dossier-scope-differs">
+          <span>
+            {hint.source} says <span className="font-mono">{hint.documentValue}</span>
+          </span>
+          {hint.onUse && (
+            <button
+              type="button"
+              onClick={hint.onUse}
+              className="font-medium text-[var(--brand-700)] underline underline-offset-2 hover:text-[var(--brand-900)]"
+            >
+              Use this
+            </button>
+          )}
+        </p>
+      ) : (
+        <p className="text-[var(--muted-foreground)]">From {hint.source}</p>
+      )}
       {hint.alternatives.map((alternative) => (
         <p key={`${alternative.value}-${alternative.filename}`} className="text-amber-700">
           Also seen: <span className="font-mono">{alternative.value}</span> in {alternative.filename}

@@ -170,19 +170,29 @@ type FamilyOutput = {
   performance: PerformanceExtract;
 };
 
-const memo = new WeakMap<object, Map<string, Promise<unknown>>>();
+/** Per model runner, then per document text: each check's runner sees its own failures. */
+const memo = new WeakMap<object, WeakMap<object, Map<string, Promise<unknown>>>>();
 
-/** One cached call per (document, family); memoised per run so checks sharing a family call once. */
+/**
+ * One cached call per (document, family) and runner. Checks sharing a
+ * family still make one model call: the runner's cache and in-flight
+ * de-duplication answer the second check.
+ */
 export async function extractFamily<F extends FamilyName>(
   ctx: CheckContext,
   family: F,
   doc: CheckDocument
 ): Promise<FamilyOutput[F] | null> {
   if (!ctx.llm) return null;
-  let perDoc = memo.get(doc.text);
+  let perRunner = memo.get(ctx.llm);
+  if (!perRunner) {
+    perRunner = new WeakMap();
+    memo.set(ctx.llm, perRunner);
+  }
+  let perDoc = perRunner.get(doc.text);
   if (!perDoc) {
     perDoc = new Map();
-    memo.set(doc.text, perDoc);
+    perRunner.set(doc.text, perDoc);
   }
   const existing = perDoc.get(family);
   if (existing) return existing as Promise<FamilyOutput[F] | null>;

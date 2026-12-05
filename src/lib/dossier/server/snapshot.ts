@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, inArray, isNull, max } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, lt, max } from "drizzle-orm";
 import { db } from "@/db";
 import {
   dossierDocuments,
@@ -24,12 +24,29 @@ import { loadDossierQueue } from "@/lib/dossier/server/queue";
 import { touchDossier } from "@/lib/dossier/server/dossiers";
 import { loadVersionText } from "@/lib/dossier/server/version-text";
 
-/** A snapshot still "running" after this long is treated as abandoned. */
-const STALE_RUN_MS = 10 * 60 * 1000;
+/**
+ * A snapshot still "running" after this long was abandoned (the request
+ * outlived the route's 300 s limit or the server restarted).
+ */
+export const STALE_RUN_MS = 6 * 60 * 1000;
 
 export type FreezeResult =
   | { ok: true; snapshotId: string; findings: number }
   | { ok: false; status: 409 | 500; error: string };
+
+/** Marks abandoned "running" snapshots as failed so they never sit on "running" forever. */
+export async function failAbandonedSnapshots(dossierId: string): Promise<void> {
+  await db
+    .update(dossierSnapshots)
+    .set({ status: "failed", error: "The run stopped before it finished (timed out or the server restarted)" })
+    .where(
+      and(
+        eq(dossierSnapshots.dossierId, dossierId),
+        eq(dossierSnapshots.status, "running"),
+        lt(dossierSnapshots.createdAt, new Date(Date.now() - STALE_RUN_MS))
+      )
+    );
+}
 
 /**
  * Freezes the dossier's working state (current revision of every
@@ -42,6 +59,12 @@ export async function freezeSnapshot(input: {
   label: string;
 }): Promise<FreezeResult> {
   const { user, dossier } = input;
+  // Checks compare documents with the scope; unconfirmed reference values
+  // would turn guesses into findings.
+  if (dossier.scopeConfirmedAt == null) {
+    return { ok: false, status: 409, error: "Confirm the scope before running the checks." };
+  }
+  await failAbandonedSnapshots(dossier.id);
   const running = await db
     .select({ id: dossierSnapshots.id })
     .from(dossierSnapshots)
@@ -70,7 +93,8 @@ export async function freezeSnapshot(input: {
     .values({
       dossierId: dossier.id,
       seq: seq + 1,
-      label: input.label.trim() || `S${seq + 1}`,
+      // No label → none: the banner already says "S2".
+      label: input.label.trim(),
       scope,
       ruleSetVersion: DOSSIER_RULESET_VERSION,
       catalogueVersion: CATALOGUE_VERSION,
@@ -133,7 +157,7 @@ export async function freezeSnapshot(input: {
       action: "dossier_snapshot_frozen",
       entityType: "dossier",
       entityId: dossier.id,
-      summary: `Snapshot S${snapshot!.seq} "${snapshot!.label}": ${rows.length} findings on ${versionIds.length} files`,
+      summary: `Snapshot S${snapshot!.seq}${snapshot!.label ? ` "${snapshot!.label}"` : ""}: ${rows.length} findings on ${versionIds.length} files`,
       newValue: { snapshotId: snapshot!.id, seq: snapshot!.seq, findings: rows.length, runs: engine.runs },
       metadata: { ruleSetVersion: DOSSIER_RULESET_VERSION, catalogueVersion: CATALOGUE_VERSION, modelId: llm?.modelId ?? null },
     });

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CheckCircle2, Circle } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth/session";
-import { dossierHref } from "@/lib/dossier/dto";
+import { dossierHref, snapshotName } from "@/lib/dossier/dto";
 import { requireDossierAccess } from "@/lib/dossier/server/dossiers";
 import { loadOnboardingProgress } from "@/lib/dossier/server/progress";
 
@@ -52,7 +52,7 @@ export default async function DossierOverviewPage({
       done: progress.snapshot != null,
       title: "Run the checks",
       detail: progress.snapshot
-        ? `S${progress.snapshot.seq} "${progress.snapshot.label}": ${progress.snapshot.findings} finding${progress.snapshot.findings === 1 ? "" : "s"}, ${progress.snapshot.open} still to review.`
+        ? `${snapshotName(progress.snapshot)}: ${progress.snapshot.findings} finding${progress.snapshot.findings === 1 ? "" : "s"}, ${progress.snapshot.open} still to review.`
         : "Freezes a snapshot and compares the documents with each other and with the scope. Every finding quotes its passages.",
       href: dossierHref(dossierId, "findings"),
       cta: progress.snapshot ? "Open findings" : "Run checks",

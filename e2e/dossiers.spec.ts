@@ -224,20 +224,34 @@ test.describe("dossiers", () => {
     await expect(page.getByTestId("dossier-file-counts")).toContainText("17 read", { timeout: 90_000 });
 
     await dossierTab(page, "Scope").click();
-    await page.getByRole("button", { name: "Pre-fill from documents" }).click();
     const form = page.getByTestId("dossier-scope-form");
+    // A value someone already typed is never overwritten; the document's value is offered.
+    await form.getByLabel("Trade name").fill("B8 changed again");
+    await page.getByRole("button", { name: "Pre-fill from documents" }).click();
     await expect(form.getByLabel("Basic UDI-DI(s) in scope")).toHaveValue("TEST-BUDI-NDX-CTNG-01", { timeout: 30_000 });
     await expect(form.getByLabel("Manufacturer name")).toHaveValue("Neckar Diagnostics GmbH");
     await expect(form.getByLabel("Notified body number")).toHaveValue("9999");
+    await expect(form.getByLabel("Trade name")).toHaveValue("B8 changed again");
+    const differs = form.getByTestId("dossier-scope-differs");
+    await expect(differs).toHaveCount(1);
+    await expect(differs).toContainText("NeckarAmp CT/NG Real-Time PCR Kit");
+    await differs.getByRole("button", { name: "Use this" }).click();
     await expect(form.getByLabel("Trade name")).toHaveValue("NeckarAmp CT/NG Real-Time PCR Kit");
+    await expect(differs).toHaveCount(0);
     // Only current revisions vote: v2 fixed the SSP's letter-O typo, and superseded v1 files are never cited.
     await expect(form).toContainText("Also seen: NeckarAmp CT/NG PCR Assay in 12_ND-QA-901_EU_DoC_draft_v2.docx");
     await expect(form).not.toContainText("CTNG-O1");
     await expect(form).not.toContainText("12_ND-QA-901_EU_DoC_draft.docx");
     await expect(page.getByTestId("dossier-variants").locator("input").first()).toHaveValue("NDX-CTNG-96");
 
+    // Confirm straight after an edit (a draft save still pending): the confirmation sticks.
+    await form.getByLabel("SRN").fill("DE-MF-000012345");
     await page.getByRole("button", { name: "Confirm scope" }).click();
     await expect(page.getByTestId("dossier-scope-status")).toContainText("Confirmed", { timeout: 15_000 });
+    await page.waitForTimeout(2_500);
+    await page.reload();
+    await expect(page.getByTestId("dossier-scope-status")).toContainText("Confirmed");
+    await expect(page.getByTestId("dossier-scope-form").getByLabel("SRN")).toHaveValue("DE-MF-000012345");
   });
 
   test("confirmation queue: v1 sorted into slots, revision conflict, N/A needs a reason", async ({ page }) => {
@@ -344,6 +358,10 @@ test.describe("dossiers", () => {
   test("checks: freeze a snapshot, read cited findings, review them; decisions carry to the next snapshot", async ({ page }) => {
     test.setTimeout(180_000);
     dossierId = await createDossierViaUi(page, uniqueDossierName("Checks"));
+    // Checks run on a confirmed scope only.
+    await dossierTab(page, "Findings").click();
+    await expect(page.getByTestId("checks-need-scope")).toBeVisible();
+    await expect(page.getByTestId("run-checks")).toBeDisabled();
     await saveScopeViaApi(page, dossierId, "C");
     await dossierTab(page, "Documents").click();
     await page.getByTestId("dossier-file-input").setInputFiles({
@@ -402,7 +420,8 @@ test.describe("dossiers", () => {
 
     // S2 on the same files: the same findings, with the review decisions carried over.
     await page.getByTestId("run-checks").click();
-    await expect(page.getByTestId("snapshot-banner")).toContainText("S2", { timeout: 120_000 });
+    // No label: named "S2", not "S2 · S2".
+    await expect(page.getByTestId("snapshot-name")).toHaveText("S2", { timeout: 120_000 });
     await page.getByRole("button", { name: /^Reviewed/ }).click();
     await expect(page.getByTestId("finding-card").filter({ hasText: "GSPR 15 is marked N/A" }).getByTestId("finding-review")).toContainText(
       "Row 15 is covered"
@@ -410,6 +429,22 @@ test.describe("dossiers", () => {
     await expect(page.getByTestId("finding-card").filter({ hasText: "§10, which does not exist" }).getByTestId("finding-review")).toContainText(
       "M. Muster, Head of QA/RA"
     );
+
+    // Absence findings quote what the section says, not just its heading.
+    await page.getByRole("button", { name: /^All$/ }).click();
+    const rectal = page.getByTestId("finding-card").filter({ hasText: "The IFU claims rectal swabs" });
+    await expect(rectal.locator('[data-excerpt="true"]').first()).toContainText("First-void urine");
+
+    // Earlier snapshots stay readable, as a read-only record.
+    await page.getByTestId("snapshot-picker").click();
+    await page.getByRole("option", { name: /S1 · First gap review/ }).click();
+    await expect(page.getByTestId("snapshot-name")).toHaveText("S1 · First gap review");
+    await expect(page).toHaveURL(/snapshot=/);
+    await expect(page.getByTestId("snapshot-earlier")).toBeVisible();
+    await expect(page.getByTestId("finding-card").first().getByRole("button", { name: "Confirm" })).toHaveCount(0);
+    await page.getByTestId("snapshot-earlier").getByRole("button", { name: "Open S2" }).click();
+    await expect(page.getByTestId("snapshot-name")).toHaveText("S2");
+    await expect(page.getByTestId("snapshot-earlier")).toHaveCount(0);
   });
 
   test("keeps dossier holder reports out of the reports list", async ({ page }) => {

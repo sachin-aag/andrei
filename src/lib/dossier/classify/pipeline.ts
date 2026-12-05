@@ -199,7 +199,7 @@ export function runOnboardingPipeline(input: {
         kind: "out_of_scope",
         docNumber: file.control.docNumber,
         versionIds: [file.id],
-        detail: `${file.filename} names Basic UDI-DI ${found}, which is not in scope. Out of scope?`,
+        detail: outOfScopeDetail(file.filename, found),
       });
     }
   }
@@ -221,6 +221,21 @@ export function runOnboardingPipeline(input: {
   }));
 
   return { files, documents, register, conflicts };
+}
+
+const outOfScopeDetail = (filename: string, basicUdiDi: string) =>
+  `${filename} names Basic UDI-DI ${basicUdiDi}, which is not in scope. Out of scope?`;
+
+/**
+ * Out-of-scope warnings are raised against the scope at sorting time. The
+ * queue re-checks them against the scope as it is now: a warning whose
+ * Basic UDI-DI has since been put in scope (or with no scope UDI to compare)
+ * no longer applies.
+ */
+export function outOfScopeStillApplies(detail: string, scopeBasicUdiDis: readonly string[]): boolean {
+  const named = /names Basic UDI-DI (\S+), which is not in scope/.exec(detail)?.[1];
+  if (!named) return true;
+  return scopeBasicUdiDis.length > 0 && !scopeBasicUdiDis.includes(named);
 }
 
 /** A file skips the queue when its slots are confident and nothing about it is disputed. */

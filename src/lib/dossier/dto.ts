@@ -129,6 +129,8 @@ export type DossierCitationDto = {
   quote: string;
   value?: string;
   role: "deviation" | "reference" | "context";
+  /** Quote is the opening of the section searched (absence findings). */
+  excerpt?: boolean;
 };
 
 export type DossierFindingState = "open" | "confirmed" | "rejected" | "accepted_risk";
@@ -182,6 +184,10 @@ export type DossierCheckSummaryDto = {
 };
 
 export type DossierFindingsDto = {
+  /** Checks run only on a confirmed scope. */
+  scopeConfirmed: boolean;
+  /** Latest complete snapshot: the only one whose findings can be reviewed. */
+  latestSnapshotId: string | null;
   snapshot: DossierSnapshotDto | null;
   snapshots: DossierSnapshotDto[];
   checks: DossierCheckSummaryDto[];
@@ -189,3 +195,9 @@ export type DossierFindingsDto = {
   /** Files still waiting in the confirmation queue when the snapshot was taken (now). */
   unconfirmedFiles: number;
 };
+
+/** "S2" or "S2 · NB submission". Older unlabelled snapshots stored "S2" as their label. */
+export function snapshotName(snapshot: { seq: number; label: string }): string {
+  const label = snapshot.label.trim();
+  return label && label !== `S${snapshot.seq}` ? `S${snapshot.seq} · ${label}` : `S${snapshot.seq}`;
+}

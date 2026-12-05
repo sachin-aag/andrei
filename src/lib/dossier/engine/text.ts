@@ -130,15 +130,50 @@ export function citeLine(
 ): Citation {
   const view = documentLines(doc);
   const section = view.sectionAt(lineIndex);
+  const line = view.lines[lineIndex] ?? "";
+  // A heading alone says nothing: cite what the section says instead
+  // (absence findings point at the section the item was looked for in).
+  const isHeading = section != null && section.start === lineIndex;
+  if (isHeading && (options.quote === undefined || normalizeSpace(options.quote) === normalizeSpace(line))) {
+    const excerpt = sectionExcerpt(view, section);
+    if (excerpt) {
+      return {
+        versionId: doc.versionId,
+        docNumber: doc.docNumber,
+        filename: doc.filename,
+        section: section.heading,
+        quote: excerpt,
+        value: options.value,
+        role,
+        excerpt: true,
+      };
+    }
+  }
   return {
     versionId: doc.versionId,
     docNumber: doc.docNumber,
     filename: doc.filename,
     section: section?.heading ?? null,
-    quote: options.quote ?? view.lines[lineIndex] ?? "",
+    quote: options.quote ?? line,
     value: options.value,
     role,
   };
+}
+
+const EXCERPT_CHARS = 320;
+
+/** Opening lines of a section's body (whole lines, verbatim), or null when the section is empty. */
+function sectionExcerpt(view: DocumentLines, section: Section): string | null {
+  const body = view.lines.slice(section.start + 1, section.end).filter((l) => l.trim().length > 0);
+  if (body.length === 0) return null;
+  const kept: string[] = [];
+  let length = 0;
+  for (const line of body) {
+    if (kept.length > 0 && length + line.length > EXCERPT_CHARS) break;
+    kept.push(line);
+    length += line.length + 1;
+  }
+  return kept.join("\n");
 }
 
 /** Cite a verbatim quote; returns null when the quote is not in the document (citation guard). */

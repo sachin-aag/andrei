@@ -31,8 +31,6 @@ export async function saveDossierScope(input: {
   confirm: boolean;
 }): Promise<SaveScopeResult> {
   const { user, dossier, scope, confirm } = input;
-  const previous = parseStoredScope(dossier.scope);
-  const changed = JSON.stringify(previous) !== JSON.stringify(scope);
 
   if (confirm) {
     const missing = missingRequiredScopeFields(scope);
@@ -41,28 +39,41 @@ export async function saveDossierScope(input: {
     }
   }
 
-  const keepConfirmation = !changed && dossier.scopeConfirmedAt != null;
-  const confirmedAt = confirm ? new Date() : keepConfirmation ? dossier.scopeConfirmedAt : null;
-  const confirmedBy = confirm ? user.id : keepConfirmation ? dossier.scopeConfirmedBy : null;
+  // Compare against the row as it is now, under a lock: a draft save that was
+  // already on its way when the user clicked Confirm (or a leave-beacon) can
+  // land after the confirmation. It carries the same values, so it must not
+  // clear it. Comparing against the dossier loaded at request start did.
+  const outcome = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .select({ scope: dossiers.scope, confirmedAt: dossiers.scopeConfirmedAt, confirmedBy: dossiers.scopeConfirmedBy })
+      .from(dossiers)
+      .where(eq(dossiers.id, dossier.id))
+      .for("update");
+    const previous = parseStoredScope(row?.scope ?? dossier.scope);
+    const changed = JSON.stringify(previous) !== JSON.stringify(scope);
+    const keepConfirmation = !changed && row?.confirmedAt != null;
+    const confirmedAt = confirm ? new Date() : keepConfirmation ? row!.confirmedAt : null;
+    const confirmedBy = confirm ? user.id : keepConfirmation ? row!.confirmedBy : null;
+    await tx
+      .update(dossiers)
+      .set({ scope, scopeConfirmedAt: confirmedAt, scopeConfirmedBy: confirmedBy, updatedAt: new Date() })
+      .where(eq(dossiers.id, dossier.id));
+    return { previous, changed, confirmedAt };
+  });
 
-  await db
-    .update(dossiers)
-    .set({ scope, scopeConfirmedAt: confirmedAt, scopeConfirmedBy: confirmedBy, updatedAt: new Date() })
-    .where(eq(dossiers.id, dossier.id));
-
-  if (changed || confirm) {
+  if (outcome.changed || confirm) {
     await recordAuditEvent({
       actor: auditActorFromUser(user),
       action: "dossier_scope_updated",
       entityType: "dossier",
       entityId: dossier.id,
       summary: confirm ? "Dossier scope confirmed" : "Dossier scope saved",
-      oldValue: previous,
+      oldValue: outcome.previous,
       newValue: scope,
       metadata: { confirmed: confirm },
     });
   }
-  return { ok: true, scope, confirmedAt: confirmedAt?.toISOString() ?? null };
+  return { ok: true, scope, confirmedAt: outcome.confirmedAt?.toISOString() ?? null };
 }
 
 /** Filename hints, strongest first: identity documents carry the scope fields. */

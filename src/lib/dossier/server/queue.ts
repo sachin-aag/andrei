@@ -24,6 +24,7 @@ import type {
   DossierQueueFileDto,
   DossierSlotStateDto,
 } from "@/lib/dossier/dto";
+import { outOfScopeStillApplies } from "@/lib/dossier/classify/pipeline";
 import { applicabilityScopeOf, parseStoredScope } from "@/lib/dossier/scope";
 import { learnDocNumberPattern } from "@/lib/dossier/server/classify";
 import { touchDossier } from "@/lib/dossier/server/dossiers";
@@ -32,7 +33,7 @@ export async function loadDossierQueue(dossier: DossierRow): Promise<DossierQueu
   const scope = parseStoredScope(dossier.scope);
   const applicability = applicabilityScopeOf(scope);
 
-  const [versions, documents, assignments, statuses, items, unreadable] = await Promise.all([
+  const [versions, documents, assignments, statuses, openItems, unreadable] = await Promise.all([
     db
       .select()
       .from(dossierDocumentVersions)
@@ -63,6 +64,9 @@ export async function loadDossierQueue(dossier: DossierRow): Promise<DossierQueu
       ),
   ]);
 
+  const items = openItems.filter(
+    (item) => item.kind !== "out_of_scope" || outOfScopeStillApplies(item.detail, scope.basicUdiDis)
+  );
   const docById = new Map(documents.map((doc) => [doc.id, doc]));
   const liveIds = new Set(versions.map((version) => version.id));
   const assignmentsByVersion = new Map<string, typeof assignments>();

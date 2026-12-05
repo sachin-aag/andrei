@@ -20,13 +20,13 @@ import {
   checkTraceability,
 } from "@/lib/dossier/engine/checks/release2";
 import { checkPlaceholders } from "@/lib/dossier/engine/checks/comp";
-import type { CheckContext, CheckRunResult, FindingDraft } from "@/lib/dossier/engine/types";
+import type { CheckContext, CheckRunResult, FindingDraft, LlmRunner } from "@/lib/dossier/engine/types";
 
 /**
  * Rule-set version stamped on every snapshot. Bump when a check's logic
  * changes so findings from different rule sets are not compared blindly.
  */
-export const DOSSIER_RULESET_VERSION = "dossier-rules-2026-12-04.3";
+export const DOSSIER_RULESET_VERSION = "dossier-rules-2026-12-04.4";
 
 export type CheckRunner = {
   checkId: string;
@@ -73,15 +73,57 @@ export type EngineResult = {
   runs: { checkId: string; findings: number; skipped: string | null; error: string | null }[];
 };
 
+/**
+ * Wraps the model for one check: a call that throws or returns an answer
+ * that does not parse counts as failed and reads as null, so the check's
+ * rule-based part still reports. The failure is then recorded on the run
+ * instead of looking like "nothing found".
+ */
+function trackedLlm(base: LlmRunner): { llm: LlmRunner; failure(): string | null } {
+  let calls = 0;
+  let failed = 0;
+  let reason: string | null = null;
+  return {
+    llm: {
+      modelId: base.modelId,
+      async run(request, schema) {
+        calls += 1;
+        try {
+          const answer = await base.run(request, schema);
+          if (answer === null) {
+            failed += 1;
+            reason ??= "no usable answer";
+          }
+          return answer;
+        } catch (error) {
+          failed += 1;
+          reason = error instanceof Error ? error.message : String(error);
+          return null;
+        }
+      },
+    },
+    failure: () =>
+      failed === 0
+        ? null
+        : `${failed} of ${calls} AI reads failed (${reason}). Findings that depend on them may be missing; run the checks again.`,
+  };
+}
+
 /** Runs every check; one failing check never stops the others. */
 export async function runDossierChecks(ctx: CheckContext, runners: CheckRunner[] = CHECK_RUNNERS): Promise<EngineResult> {
   const findings: FindingDraft[] = [];
   const runs: EngineResult["runs"] = [];
   for (const runner of runners) {
+    const tracked = ctx.llm ? trackedLlm(ctx.llm) : null;
     try {
-      const result = await runner.run(ctx);
+      const result = await runner.run(tracked ? { ...ctx, llm: tracked.llm } : ctx);
       findings.push(...result.findings);
-      runs.push({ checkId: runner.checkId, findings: result.findings.length, skipped: result.skipped, error: null });
+      runs.push({
+        checkId: runner.checkId,
+        findings: result.findings.length,
+        skipped: result.skipped,
+        error: tracked?.failure() ?? null,
+      });
     } catch (error) {
       runs.push({
         checkId: runner.checkId,

@@ -11,7 +11,7 @@ import {
   sameTemperatureRange,
 } from "@/lib/dossier/engine/normalize";
 import { documentLines } from "@/lib/dossier/engine/text";
-import type { CheckDocument, FindingDraft } from "@/lib/dossier/engine/types";
+import type { CheckDocument, FindingDraft, LlmRunner } from "@/lib/dossier/engine/types";
 import { runLiveChecks, toEvalFinding, UNSCORED_CHECK_IDS } from "@/lib/dossier/eval/live-checks";
 import { replayLlmRunner } from "@/lib/dossier/eval/llm-replay";
 import { MOCK_DOSSIER_ANSWER_KEY as KEY, MOCK_DOSSIER_SCOPE } from "@/lib/dossier/eval/mock-dossier";
@@ -121,5 +121,44 @@ describe("checks on the mock dossier (replayed LLM)", () => {
     // R-01: v2 changed the IFU CT LoD to 100 IFU/mL.
     expect(rows.get("R-01")).toBe(true);
     expect(v2.pass).toBe(true);
+  }, 60_000);
+});
+
+describe("AI failures", () => {
+  const failing = (mode: "throw" | "empty"): LlmRunner => ({
+    modelId: "test-model",
+    async run() {
+      if (mode === "throw") throw new Error("quota exceeded");
+      return null;
+    },
+  });
+
+  it.each(["throw", "empty"] as const)("a model that fails (%s) keeps the rule findings and flags the check", async (mode) => {
+    const { engine: rulesOnly } = await runLiveChecks("v1", null);
+    const { engine } = await runLiveChecks("v1", failing(mode));
+    const count = (result: typeof engine, id: string) => result.findings.filter((f) => f.checkId === id).length;
+    // C-13 (GSPR pointers) and COMP (placeholders) are rule checks with an AI part on top.
+    for (const id of ["C-13", "COMP"]) {
+      expect(count(engine, id)).toBe(count(rulesOnly, id));
+      expect(count(engine, id)).toBeGreaterThan(0);
+      expect(engine.runs.find((r) => r.checkId === id)?.error).toMatch(/AI reads failed/);
+    }
+    // An LLM-only check says it could not read, instead of "no findings".
+    expect(engine.runs.find((r) => r.checkId === "C-11")?.error).toMatch(mode === "throw" ? /quota exceeded/ : /no usable answer/);
+    // Pure rule checks are untouched.
+    expect(engine.runs.find((r) => r.checkId === "C-14")?.error).toBeNull();
+  }, 60_000);
+});
+
+describe("citations", () => {
+  it("absence findings quote what the searched section says, never a bare heading", async () => {
+    const { engine } = await runLiveChecks("v1", replayLlmRunner());
+    const rectal = engine.findings.find((f) => f.checkId === "C-06" && f.subjectKey === "rectal_swab")!;
+    const ap611 = rectal.citations.find((c) => c.docNumber === "ND-AP-611")!;
+    expect(ap611).toMatchObject({ section: "3 Specimen types and stability", excerpt: true });
+    expect(ap611.quote).toContain("First-void urine");
+    for (const finding of engine.findings) {
+      for (const citation of finding.citations) expect(citation.quote.trim()).not.toBe(citation.section);
+    }
   }, 60_000);
 });

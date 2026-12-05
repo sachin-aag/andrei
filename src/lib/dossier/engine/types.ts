@@ -41,6 +41,11 @@ export type Citation = {
   value?: string;
   /** "deviation" = the passage that disagrees; "reference" = what it is compared with. */
   role: "deviation" | "reference" | "context";
+  /**
+   * The quote is the opening of the section the finding is about (e.g.
+   * the section an item is missing from), not one statement of the value.
+   */
+  excerpt?: boolean;
 };
 
 export type FindingSeverity = "high" | "medium" | "low";
