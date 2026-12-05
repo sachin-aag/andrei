@@ -11,4 +11,6 @@ export const DOSSIER_PROMPT_VERSIONS: Record<string, string> = {
   element_checklist: "elements-2026-12-04.1",
   risk_control_coverage: "rc-2026-12-04.1",
   interference_judgement: "intf-2026-12-04.1",
+  /** Tracked-change fix drafting (P9); not a check, so not part of a snapshot's findings. */
+  patch_draft: "patch-2026-12-05.1",
 };

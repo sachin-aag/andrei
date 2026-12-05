@@ -528,6 +528,28 @@ The rules were written while looking at this dossier, so these numbers are an up
 - A citation never quotes a bare heading: absence findings quote the start of the section searched (`excerpt`).
 - Scope: saving compares against the locked row, so a late draft save can no longer clear a fresh confirmation. Pre-fill never overwrites a typed value; it offers the document's value ("Use this" / "Use all"). Out-of-scope queue warnings are re-checked against the current scope.
 
+### CP3 + CP4 — as built (2026-12-05, one checkpoint)
+
+CP3 and CP4 were combined into one checkpoint at the user's request.
+
+| Commit | What landed |
+|---|---|
+| P7 | Snapshot diff by fingerprint: verified (with the closing revision), still open, new, reopened, no longer raised (rejected); documents revised / added / removed; scope changes; legacy significant-change flag (Art. 110(3)). Snapshots tab; New / Reopened badges on findings |
+| P8 | Overview readiness per Annex II / III area (no score); Matrix tab (Catalogue v1 rows that apply × current documents); XLSX + PDF gap report incl. GSPR checklist export; password-re-authenticated "reviewed" attestation with a content hash (migration 0077); dossier audit trail CSV |
+| P9 | "Draft a fix" on a confirmed finding: choose the reference, preview, download a copy of the customer's own DOCX with Word tracked changes (w:del / w:ins / deleted table row) by "Andrei (AI-drafted)" and a comment marking AI-generated text (Art. 50(2)). Identifiers are replaced by rule; other fixes are drafted by the model and guarded (span must exist and be unique, no value that is not in the reference, an unsupported claim may be removed or stated as a limitation, never reworded). The other direction (changing evidence to match a claim) is never offered |
+
+**Decisions made while building**
+
+- **Documents are sorted inside the engine** (doc number, then filename), so finding messages and citation order no longer depend on load order. Needed for deterministic patch-draft caching; rule set bumped to `dossier-rules-2026-12-05.1`.
+- **Attestation records the review state, it does not require it.** A snapshot can be attested with findings still unreviewed; the statement says how many. Reviewing a finding afterwards shows the attestation as out of date.
+- **The patched copy keeps the document's revision.** The customer sets the next revision in Word before uploading; a re-upload with the same revision still becomes the current version.
+
+**Gates**
+
+- v1 → v1+v2 diff: all 19 closures verified, open issues still open, R-01 and the GSPR C-14 new, nothing reopened (`snapshot-diff.test.ts`).
+- Patch scripts: every recorded draft (MD-011, SSP CT LoD, label storage, DoC trade name) applies with no skipped edit; untouched paragraphs are byte-identical (`docx-patch.test.ts`, `patch-verify.test.ts`).
+- MD-011 fix → re-read IFU → checks: verified, nothing new, no rule finding changed. **Known weakness:** re-reading the changed IFU re-runs the model's whole-document performance extraction, and the recorded run dropped the IFU's NG clinical specificity claim (C-12) although §12.3 was not edited. Extraction per section (not per document) would contain this; not built.
+
 ### CP3 — Close the loop, share the report (P7–P8)
 
 | Commit | Scope |

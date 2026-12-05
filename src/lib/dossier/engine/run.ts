@@ -26,7 +26,7 @@ import type { CheckContext, CheckRunResult, FindingDraft, LlmRunner } from "@/li
  * Rule-set version stamped on every snapshot. Bump when a check's logic
  * changes so findings from different rule sets are not compared blindly.
  */
-export const DOSSIER_RULESET_VERSION = "dossier-rules-2026-12-04.4";
+export const DOSSIER_RULESET_VERSION = "dossier-rules-2026-12-05.1";
 
 export type CheckRunner = {
   checkId: string;

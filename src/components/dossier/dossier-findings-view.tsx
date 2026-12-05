@@ -17,6 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DossierPatchButton } from "@/components/dossier/dossier-patch-dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import {
@@ -213,6 +214,7 @@ export function DossierFindingsView({
               visible.map((finding) => (
                 <FindingCard
                   key={finding.id}
+                  dossierId={dossierId}
                   finding={finding}
                   canEdit={canEdit && isLatest}
                   busy={pending === finding.id}
@@ -481,11 +483,13 @@ function CheckNote({ summary }: { summary: DossierCheckSummaryDto | null }) {
 }
 
 function FindingCard({
+  dossierId,
   finding,
   canEdit,
   busy,
   onReview,
 }: {
+  dossierId: string;
   finding: DossierFindingDto;
   canEdit: boolean;
   busy: boolean;
@@ -606,10 +610,13 @@ function FindingCard({
               </Button>
             </>
           ) : (
-            <Button size="sm" variant="ghost" disabled={busy} onClick={() => void onReview({ action: "reopen" })}>
-              <RotateCcw className="size-3.5" aria-hidden />
-              Reopen
-            </Button>
+            <>
+              {finding.state === "confirmed" && deviations.length > 0 && <DossierPatchButton dossierId={dossierId} finding={finding} />}
+              <Button size="sm" variant="ghost" disabled={busy} onClick={() => void onReview({ action: "reopen" })}>
+                <RotateCcw className="size-3.5" aria-hidden />
+                Reopen
+              </Button>
+            </>
           )}
           {busy && <Loader2 className="size-4 animate-spin text-[var(--muted-foreground)]" aria-hidden />}
         </footer>

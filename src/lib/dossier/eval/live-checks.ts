@@ -19,13 +19,15 @@ export const UNSCORED_CHECK_IDS = new Set(["SLOT"]);
 export async function runLiveChecks(
   scenario: OnboardingScenario,
   llm: LlmRunner | null,
-  scope: DossierScope = MOCK_DOSSIER_SCOPE
+  scope: DossierScope = MOCK_DOSSIER_SCOPE,
+  /** Swap document texts before the checks run (a patched re-upload in tests). */
+  transform: (documents: CheckDocument[]) => CheckDocument[] = (documents) => documents
 ): Promise<{ engine: EngineResult; documents: CheckDocument[] }> {
   const { result, files } = await runLiveOnboarding(scenario);
   const currentIds = new Set(result.documents.map((doc) => doc.currentVersionId));
   const byId = new Map(files.map((file) => [file.id, file]));
   const titles = new Map(result.documents.map((doc) => [doc.docNumber, doc.title]));
-  const documents: CheckDocument[] = result.files
+  const documents: CheckDocument[] = transform(result.files
     .filter((file) => currentIds.has(file.id) || !file.docControl.docNumber)
     .map((file) => {
       const source = byId.get(file.id)!;
@@ -39,7 +41,7 @@ export async function runLiveChecks(
         slots: file.suggestions.map((s) => s.slot),
         text: source.text,
       };
-    });
+    }));
   const otherDocNumbers = result.files
     .filter((file) => !currentIds.has(file.id))
     .map((file) => file.docControl.docNumber)

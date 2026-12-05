@@ -538,6 +538,60 @@ test.describe("dossiers", () => {
     await expect(matrix.locator("thead")).toContainText("ND-LB-201");
   });
 
+  test("fix loop: draft a tracked-change fix for MD-011, re-upload it, S2 verifies it and nothing else changes", async ({ page }, testInfo) => {
+    test.setTimeout(240_000);
+    dossierId = await createDossierViaUi(page, uniqueDossierName("Fix loop"));
+    await saveScopeViaApi(page, dossierId, "C");
+    await dossierTab(page, "Documents").click();
+    await page.getByTestId("dossier-file-input").setInputFiles({
+      name: "v1.zip",
+      mimeType: "application/zip",
+      buffer: buildMockDossierZip({ versions: ["v1"], extras: false }),
+    });
+    await expect(page.getByTestId("dossier-register")).toContainText("ND-LB-201", { timeout: 90_000 });
+    const s1 = await page.request.post(`/api/dossiers/${dossierId}/snapshots`, { data: { label: "" }, timeout: 120_000 });
+    expect(s1.ok(), await s1.text()).toBeTruthy();
+
+    await dossierTab(page, "Findings").click();
+    const card = page.getByTestId("finding-card").filter({ hasText: "The IFU claims rectal swabs" });
+    // A fix is offered only once the finding is accepted.
+    await expect(card.getByTestId("patch-open")).toHaveCount(0);
+    await card.getByRole("button", { name: "Confirm" }).click();
+    await page.getByRole("button", { name: /^Reviewed/ }).click();
+    await card.getByTestId("patch-open").click();
+    const dialog = page.getByTestId("patch-dialog");
+    await expect(dialog).toContainText("Change ND-LB-201");
+    await expect(page.getByTestId("patch-inverse")).toContainText("needs evidence, not an edit");
+    await page.getByTestId("patch-draft").click();
+    const preview = page.getByTestId("patch-preview");
+    await expect(preview).toContainText("3 tracked changes", { timeout: 60_000 });
+    await expect(preview).toContainText("AI-drafted");
+    await expect(preview).toContainText("Delete table row");
+    await expect(preview.locator("del").first()).toContainText("rectal");
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByTestId("patch-download").click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toBe("07_ND-LB-201_Instructions_for_use_andrei-fix_C-06.docx");
+    const patchedPath = testInfo.outputPath(download.suggestedFilename());
+    await download.saveAs(patchedPath);
+    const patched = new PizZip(fs.readFileSync(patchedPath));
+    expect(patched.file("word/document.xml")!.asText()).toContain('w:author="Andrei (AI-drafted)"');
+    expect(patched.file("word/comments.xml")!.asText()).toContain("Art. 50(2)");
+
+    // Re-upload the patched IFU as the next revision of ND-LB-201.
+    await dossierTab(page, "Documents").click();
+    await page.getByTestId("dossier-file-input").setInputFiles(patchedPath);
+    await expect(page.getByTestId("dossier-file-counts")).toContainText("14 read", { timeout: 90_000 });
+    await dossierTab(page, "Findings").click();
+    await page.getByTestId("run-checks").click();
+    await expect(page.getByTestId("snapshot-name")).toHaveText("S2", { timeout: 120_000 });
+    await page.getByTestId("snapshot-compare").click();
+    const verified = page.getByTestId("diff-verified");
+    await expect(verified).toContainText("The IFU claims rectal swabs");
+    await expect(page.getByTestId("diff-counts").locator('[data-count="New"]')).toContainText("0");
+    await expect(page.getByTestId("diff-counts").locator('[data-count="Reopened"]')).toContainText("0");
+  });
+
   test("keeps dossier holder reports out of the reports list", async ({ page }) => {
     dossierId = await createDossierViaUi(page, uniqueDossierName("Holder check"));
     const response = await page.request.get("/api/reports");

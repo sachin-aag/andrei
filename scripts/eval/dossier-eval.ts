@@ -32,6 +32,7 @@ import {
 import { runLiveOnboarding } from "@/lib/dossier/eval/live-onboarding";
 import { runLiveChecks, toEvalFinding, UNSCORED_CHECK_IDS } from "@/lib/dossier/eval/live-checks";
 import { recordingLlmRunner, replayLlmRunner } from "@/lib/dossier/eval/llm-replay";
+import { draftFixtureFix, evalPatchFindings, verifyFixtureFix } from "@/lib/dossier/eval/patches";
 import {
   labelsForScenario,
   ONBOARDING_TARGETS,
@@ -206,7 +207,24 @@ async function liveChecks(args: Args) {
   const scenarios: OnboardingScenario[] = args.scenario === "v1+v2" ? ["v1+v2"] : ["v1", "v1+v2"];
   const output: Record<string, unknown> = {};
   for (const scenario of scenarios) {
-    const { engine } = await runLiveChecks(scenario, llm);
+    const { engine, documents } = await runLiveChecks(scenario, llm);
+    if (scenario === "v1") {
+      // Tracked-change fix drafts (P9) for a few findings, replayed by tests and E2E.
+      for (const finding of evalPatchFindings(engine.findings)) {
+        const drafted = await draftFixtureFix(finding, documents, llm);
+        if (!args.json && drafted) {
+          console.log(`Patch ${finding.checkId} ${finding.subjectKey}: ${drafted.plan.method}, ${drafted.plan.edits.length} edits${drafted.plan.refused ? ` (refused: ${drafted.plan.refused})` : ""}${drafted.plan.dropped.length ? `, ${drafted.plan.dropped.length} dropped` : ""}`);
+          for (const edit of drafted.plan.edits) console.log(`  [${edit.paragraph}] ${edit.kind === "delete_row" ? `delete row "${edit.before}"` : `"${edit.find}" → "${edit.replace}"`}`);
+          for (const d of drafted.plan.dropped) console.log(`  dropped: ${d.reason}: ${d.text}`);
+        }
+      }
+      const gate = await verifyFixtureFix(llm);
+      if (!args.json) {
+        console.log(`Patch gate (MD-011 → re-read IFU → checks): ${gate.verified ? "verified" : "NOT verified"}; closed ${gate.closed.length} (${gate.closed.map((f) => `${f.checkId} ${f.subjectKey}`).join(", ")}); new ${gate.added.length}`);
+        for (const f of gate.added) console.log(`  new: ${f.checkId} ${f.title}`);
+        printRuns(gate.after.engine.runs);
+      }
+    }
     const scored = engine.findings.filter((f) => !UNSCORED_CHECK_IDS.has(f.checkId));
     const evalFindings = scored.map(toEvalFinding);
     if (args.dumpFindings) {

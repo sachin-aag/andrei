@@ -44,7 +44,13 @@ export function buildCheckContext(input: {
     }));
   return {
     scope: input.scope,
-    documents: input.documents,
+    // One order everywhere (app, eval, tests): messages and citation lists do not depend on how files were loaded.
+    documents: [...input.documents].sort(
+      (a, b) =>
+        (a.docNumber ?? "\uffff").localeCompare(b.docNumber ?? "\uffff", undefined, { numeric: true }) ||
+        a.filename.localeCompare(b.filename) ||
+        a.versionId.localeCompare(b.versionId)
+    ),
     register: input.register ? { docNumber: registerDoc?.docNumber ?? null, entries: input.register.entries } : null,
     knownDocNumbers: [...known].sort(),
     slots,
