@@ -384,6 +384,36 @@ export const dossierFindings = pgTable(
   })
 );
 
+/**
+ * "Reviewed" attestation on a frozen snapshot: who, when, re-authenticated
+ * with their password, and a hash of what they attested (the snapshot's
+ * files and every finding's review state).
+ */
+export const dossierAttestations = pgTable(
+  "dossier_attestations",
+  {
+    id: text("id").primaryKey().$defaultFn(() => createId()),
+    dossierId: text("dossier_id")
+      .notNull()
+      .references(() => dossiers.id, { onDelete: "cascade" }),
+    snapshotId: text("snapshot_id")
+      .notNull()
+      .references(() => dossierSnapshots.id, { onDelete: "cascade" }),
+    signerId: text("signer_id").notNull(),
+    signerName: text("signer_name").notNull(),
+    meaning: text("meaning").notNull().default("reviewed"),
+    statement: text("statement").notNull(),
+    contentHash: text("content_hash").notNull(),
+    findingCounts: jsonb("finding_counts").$type<Record<string, number>>().notNull().default({}),
+    authMethod: text("auth_method").notNull().default("password"),
+    auditEventId: text("audit_event_id").notNull(),
+    signedAt: timestamp("signed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    bySnapshot: index("dossier_attestations_snapshot_idx").on(t.snapshotId),
+  })
+);
+
 /** LLM extraction / judgement outputs, keyed by family + prompt version + model + passage hash. */
 export const dossierLlmCache = pgTable("dossier_llm_cache", {
   key: text("key").primaryKey(),
@@ -398,6 +428,7 @@ export type DossierRow = typeof dossiers.$inferSelect;
 export type DossierQueueItemRow = typeof dossierQueueItems.$inferSelect;
 export type DossierSnapshotRow = typeof dossierSnapshots.$inferSelect;
 export type DossierFindingRow = typeof dossierFindings.$inferSelect;
+export type DossierAttestationRow = typeof dossierAttestations.$inferSelect;
 export type DossierDocumentRow = typeof dossierDocuments.$inferSelect;
 export type DossierDocumentVersionRow = typeof dossierDocumentVersions.$inferSelect;
 export type DossierSlotAssignmentRow = typeof dossierSlotAssignments.$inferSelect;

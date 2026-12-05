@@ -15,6 +15,7 @@ import type {
 import { loadDossierQueue } from "@/lib/dossier/server/queue";
 import { failAbandonedSnapshots } from "@/lib/dossier/server/snapshot";
 import { findingChanges } from "@/lib/dossier/server/snapshot-diff";
+import { attestationContentHash, loadAttestations } from "@/lib/dossier/server/attestations";
 
 const SEVERITY_ORDER = { high: 0, medium: 1, low: 2 } as const;
 
@@ -33,6 +34,8 @@ function snapshotDto(row: DossierSnapshotRow, names: Map<string, string>): Dossi
     catalogueVersion: row.catalogueVersion,
     modelId: row.modelId,
     checkRuns: row.checkRuns,
+    versionIds: row.versionIds,
+    scope: row.scope,
   };
 }
 
@@ -63,6 +66,7 @@ export async function loadDossierFindings(dossier: DossierRow, snapshotId?: stri
     .map((row) => ({
       id: row.id,
       checkId: row.checkId,
+      subjectKey: row.subjectKey,
       checkLabel: getCheck(row.checkId)?.label ?? row.checkId,
       severity: row.severity as DossierFindingDto["severity"],
       kind: row.kind,
@@ -116,7 +120,14 @@ export async function loadDossierFindings(dossier: DossierRow, snapshotId?: stri
   });
 
   const queue = await loadDossierQueue(dossier);
+  const attestations = selected ? await loadAttestations(selected.id) : [];
+  const attestationCurrent =
+    selected && attestations[0]
+      ? attestationContentHash({ snapshotId: selected.id, versionIds: selected.versionIds, findings: rows }) === attestations[0].contentHash
+      : null;
   return {
+    attestations,
+    attestationCurrent,
     scopeConfirmed: dossier.scopeConfirmedAt != null,
     latestSnapshotId: snapshots.find((s) => s.status === "complete")?.id ?? null,
     snapshot: selected ? snapshotDto(selected, names) : null,

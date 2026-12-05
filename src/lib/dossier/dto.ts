@@ -21,6 +21,7 @@ export const DOSSIER_TABS = [
   { key: "documents", label: "Documents", href: "/documents" },
   { key: "queue", label: "Confirmation queue", href: "/queue" },
   { key: "findings", label: "Findings", href: "/findings" },
+  { key: "matrix", label: "Matrix", href: "/matrix" },
   { key: "snapshots", label: "Snapshots", href: "/snapshots" },
 ] as const;
 
@@ -137,6 +138,7 @@ export type DossierCitationDto = {
 export type DossierFindingState = "open" | "confirmed" | "rejected" | "accepted_risk";
 
 export type DossierFindingDto = {
+  subjectKey: string;
   id: string;
   checkId: string;
   checkLabel: string;
@@ -171,6 +173,9 @@ export type DossierSnapshotDto = {
   ruleSetVersion: string;
   catalogueVersion: string;
   modelId: string | null;
+  versionIds: string[];
+  /** Scope frozen with the snapshot. */
+  scope: unknown;
   checkRuns: { checkId: string; findings: number; skipped: string | null; error: string | null }[];
 };
 
@@ -187,6 +192,10 @@ export type DossierCheckSummaryDto = {
 };
 
 export type DossierFindingsDto = {
+  /** "Reviewed" attestations on the shown snapshot, newest first. */
+  attestations: DossierAttestationDto[];
+  /** Whether review states still match the newest attestation (null when none). */
+  attestationCurrent: boolean | null;
   /** Checks run only on a confirmed scope. */
   scopeConfirmed: boolean;
   /** Latest complete snapshot: the only one whose findings can be reviewed. */
@@ -204,3 +213,14 @@ export function snapshotName(snapshot: { seq: number; label: string }): string {
   const label = snapshot.label.trim();
   return label && label !== `S${snapshot.seq}` ? `S${snapshot.seq} · ${label}` : `S${snapshot.seq}`;
 }
+
+export type DossierAttestationDto = {
+  id: string;
+  snapshotId: string;
+  signerName: string;
+  meaning: string;
+  statement: string;
+  contentHash: string;
+  findingCounts: Record<string, number>;
+  signedAt: string;
+};

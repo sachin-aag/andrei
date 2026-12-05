@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Check, ExternalLink, Loader2, Play, RotateCcw, ShieldCheck, Sparkles, X } from "lucide-react";
+import { AlertTriangle, BadgeCheck, Check, ExternalLink, Loader2, Play, RotateCcw, ShieldCheck, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -148,6 +148,7 @@ export function DossierFindingsView({
         dossierId={dossierId}
         loadingSnapshot={loadingSnapshot}
         onOpenSnapshot={openSnapshot}
+        onAttested={() => snapshot && openSnapshot(snapshot.id)}
       />
 
       {snapshot && (
@@ -236,6 +237,7 @@ function SnapshotBanner({
   dossierId,
   loadingSnapshot,
   onOpenSnapshot,
+  onAttested,
 }: {
   data: DossierFindingsDto;
   canEdit: boolean;
@@ -246,6 +248,7 @@ function SnapshotBanner({
   dossierId: string;
   loadingSnapshot: boolean;
   onOpenSnapshot: (snapshotId: string) => void;
+  onAttested: () => void;
 }) {
   const snapshot = data.snapshot;
   const failed = data.snapshots[0]?.status === "failed" ? data.snapshots[0] : null;
@@ -300,6 +303,19 @@ function SnapshotBanner({
               <p className="mt-1 text-xs text-[var(--muted-foreground)]" data-testid="snapshot-versions">
                 Rules {snapshot.ruleSetVersion} · catalogue {snapshot.catalogueVersion} · model {snapshot.modelId ?? "none (AI checks skipped)"}
               </p>
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+                <span className="flex items-center gap-2">
+                  <span className="text-[var(--muted-foreground)]">Gap report</span>
+                  <a className="font-medium text-[var(--brand-600)] hover:underline" href={`/api/dossiers/${dossierId}/export?format=pdf&snapshot=${snapshot.id}`}>
+                    PDF
+                  </a>
+                  <a className="font-medium text-[var(--brand-600)] hover:underline" href={`/api/dossiers/${dossierId}/export?format=xlsx&snapshot=${snapshot.id}`}>
+                    XLSX
+                  </a>
+                </span>
+                <AttestationLine data={data} />
+                {canEdit && !viewingEarlier && <AttestButton data={data} dossierId={dossierId} onAttested={onAttested} />}
+              </div>
             </>
           ) : (
             <>
@@ -654,6 +670,101 @@ function Passages({ title, citations, tone }: { title: string; citations: Dossie
         ))}
       </ul>
     </div>
+  );
+}
+
+function AttestationLine({ data }: { data: DossierFindingsDto }) {
+  const attestation = data.attestations[0];
+  if (!attestation) return null;
+  return (
+    <span className="flex items-center gap-1" data-testid="attestation-line" title={attestation.statement}>
+      <BadgeCheck className={cn("size-3.5", data.attestationCurrent === false ? "text-amber-600" : "text-green-700")} aria-hidden />
+      Attested as reviewed by {attestation.signerName}, {formatDate(attestation.signedAt)}
+      {data.attestationCurrent === false && <span className="text-amber-700"> · reviews changed since</span>}
+    </span>
+  );
+}
+
+function AttestButton({ data, dossierId, onAttested }: { data: DossierFindingsDto; dossierId: string; onAttested: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState("");
+  const [saving, setSaving] = useState(false);
+  const snapshot = data.snapshot!;
+  const counts = { total: data.findings.length, open: 0, confirmed: 0, rejected: 0, accepted_risk: 0 };
+  for (const finding of data.findings) counts[finding.state] += 1;
+  const again = data.attestations.length > 0;
+  if (again && data.attestationCurrent) return null;
+  async function attest() {
+    setSaving(true);
+    try {
+      const response = await fetch(`/api/dossiers/${dossierId}/snapshots/${snapshot.id}/attest`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password }),
+      });
+      const body = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) throw new Error(body.error ?? "Could not attest the snapshot");
+      toast.success(`${snapshotName(snapshot)} attested as reviewed`);
+      setOpen(false);
+      setPassword("");
+      onAttested();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not attest the snapshot");
+    } finally {
+      setSaving(false);
+    }
+  }
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-1 font-medium text-[var(--brand-600)] hover:underline" data-testid="attest-open">
+        <BadgeCheck className="size-3.5" aria-hidden />
+        {again ? "Attest again" : "Attest as reviewed"}
+      </button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (password) void attest();
+            }}
+          >
+            <DialogHeader>
+              <DialogTitle>Attest {snapshotName(snapshot)} as reviewed</DialogTitle>
+              <DialogDescription>
+                Your name, the time and what you attest are recorded in the audit trail, with a hash of the snapshot&apos;s files
+                and every finding&apos;s review. Changing a review later shows the attestation as out of date.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="my-4 space-y-3 text-sm">
+              <p className="rounded-md bg-[var(--muted)] p-3" data-testid="attest-statement">
+                I reviewed {snapshotName(snapshot)} ({snapshot.fileCount} files): {counts.total} findings, {counts.confirmed} confirmed,{" "}
+                {counts.rejected} rejected with a reason, {counts.accepted_risk} with the risk accepted
+                {counts.open > 0 ? `, ${counts.open} not yet reviewed.` : ". Every finding has a decision."}
+              </p>
+              {counts.open > 0 && (
+                <p className="flex items-start gap-1.5 text-amber-800">
+                  <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                  {counts.open} finding{counts.open === 1 ? " has" : "s have"} no decision yet. The attestation says so.
+                </p>
+              )}
+              <div className="space-y-1.5">
+                <Label htmlFor="attest-password">Your password</Label>
+                <Input id="attest-password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={!password || saving} data-testid="attest-submit">
+                {saving && <Loader2 className="size-4 animate-spin" aria-hidden />}
+                Attest
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 

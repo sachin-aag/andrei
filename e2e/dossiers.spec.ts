@@ -3,6 +3,7 @@ import path from "node:path";
 import PizZip from "pizzip";
 import { expect, test, type Page } from "@playwright/test";
 import { loginAsEngineer } from "./helpers/auth";
+import { E2E_SIGNING_PASSWORD } from "./helpers/signing";
 import { expandPrimaryNav, primaryNav } from "./helpers/workspace";
 
 /**
@@ -496,6 +497,45 @@ test.describe("dossiers", () => {
     await expect(page.getByTestId("diff-new")).toContainText("100 IFU/mL");
     await expect(page.getByTestId("diff-new")).toContainText("ND-LB-201 rev D");
     await expect(page.getByTestId("diff-counts").locator('[data-count="Reopened"]')).toContainText("0");
+
+    // P8: readiness on the overview, reports, attestation, audit trail.
+    await dossierTab(page, "Overview").click();
+    const readiness = page.getByTestId("dossier-readiness");
+    await expect(readiness).toContainText("Annex II 2");
+    await expect(readiness).toContainText("Information supplied by the manufacturer");
+    await expect(page.getByTestId("dossier-attestation-status")).toContainText("Not attested yet");
+    for (const [format, type] of [["pdf", "application/pdf"], ["xlsx", "spreadsheetml"]] as const) {
+      const response = await page.request.get(`/api/dossiers/${dossierId}/export?format=${format}`);
+      expect(response.ok(), format).toBeTruthy();
+      expect(response.headers()["content-type"]).toContain(type);
+      expect((await response.body()).byteLength).toBeGreaterThan(2_000);
+    }
+
+    await dossierTab(page, "Findings").click();
+    await page.getByTestId("attest-open").click();
+    await expect(page.getByTestId("attest-statement")).toContainText("not yet reviewed");
+    await page.getByLabel("Your password").fill("wrong-password");
+    await page.getByTestId("attest-submit").click();
+    await expect(page.getByText("Incorrect password").or(page.getByText("cannot sign"))).toBeVisible();
+    await page.getByLabel("Your password").fill(E2E_SIGNING_PASSWORD);
+    await page.getByTestId("attest-submit").click();
+    await expect(page.getByTestId("attestation-line")).toContainText("Attested as reviewed by");
+    // A review after signing makes the attestation out of date.
+    await page.getByTestId("finding-card").first().getByRole("button", { name: "Confirm" }).click();
+    await expect(page.getByTestId("attestation-line")).toContainText("reviews changed since");
+    await expect(page.getByTestId("attest-open")).toHaveText(/Attest again/);
+
+    const audit = await page.request.get(`/api/dossiers/${dossierId}/audit`);
+    const csv = await audit.text();
+    for (const action of ["dossier_snapshot_frozen", "dossier_snapshot_attested", "dossier_report_exported", "dossier_finding_reviewed"]) {
+      expect(csv, action).toContain(action);
+    }
+
+    // Matrix: requirements against documents, gaps first.
+    await dossierTab(page, "Matrix").click();
+    const matrix = page.getByTestId("dossier-matrix");
+    await expect(matrix.locator('[data-cell="finding"]').first()).toBeVisible();
+    await expect(matrix.locator("thead")).toContainText("ND-LB-201");
   });
 
   test("keeps dossier holder reports out of the reports list", async ({ page }) => {

@@ -45,7 +45,7 @@ async function findingsOf(snapshotId: string): Promise<DiffFinding[]> {
   return rows;
 }
 
-async function versionsOf(versionIds: string[]): Promise<DiffVersion[]> {
+export async function snapshotVersions(versionIds: string[]): Promise<DiffVersion[]> {
   if (versionIds.length === 0) return [];
   // Snapshots keep their versions even after a file is deleted from the working dossier.
   const [rows, slots] = await Promise.all([
@@ -72,7 +72,7 @@ async function versionsOf(versionIds: string[]): Promise<DiffVersion[]> {
 }
 
 async function sideOf(snapshot: DossierSnapshotRow): Promise<DiffSide> {
-  const [findings, versions] = await Promise.all([findingsOf(snapshot.id), versionsOf(snapshot.versionIds)]);
+  const [findings, versions] = await Promise.all([findingsOf(snapshot.id), snapshotVersions(snapshot.versionIds)]);
   return { findings, versions, scope: parseStoredScope(snapshot.scope) };
 }
 
