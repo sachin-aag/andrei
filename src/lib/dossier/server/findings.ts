@@ -14,6 +14,7 @@ import type {
 } from "@/lib/dossier/dto";
 import { loadDossierQueue } from "@/lib/dossier/server/queue";
 import { failAbandonedSnapshots } from "@/lib/dossier/server/snapshot";
+import { findingChanges } from "@/lib/dossier/server/snapshot-diff";
 
 const SEVERITY_ORDER = { high: 0, medium: 1, low: 2 } as const;
 
@@ -52,9 +53,12 @@ export async function loadDossierFindings(dossier: DossierRow, snapshotId?: stri
     (snapshotId && snapshots.find((s) => s.id === snapshotId)) ||
     snapshots.find((s) => s.status === "complete") ||
     null;
-  const rows = selected
-    ? await db.select().from(dossierFindings).where(eq(dossierFindings.snapshotId, selected.id))
-    : [];
+  const [rows, changes] = selected
+    ? await Promise.all([
+        db.select().from(dossierFindings).where(eq(dossierFindings.snapshotId, selected.id)),
+        findingChanges(dossier.id, selected),
+      ])
+    : [[], new Map<string, "new" | "reopened" | "still_open">()];
   const findings: DossierFindingDto[] = rows
     .map((row) => ({
       id: row.id,
@@ -79,6 +83,7 @@ export async function loadDossierFindings(dossier: DossierRow, snapshotId?: stri
       reviewerName: row.reviewerName,
       reviewNote: row.reviewNote,
       reviewedAt: row.reviewedAt?.toISOString() ?? null,
+      change: changes.get(row.fingerprint) ?? null,
     }))
     .sort(
       (a, b) =>

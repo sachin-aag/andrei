@@ -447,6 +447,57 @@ test.describe("dossiers", () => {
     await expect(page.getByTestId("snapshot-earlier")).toHaveCount(0);
   });
 
+  test("re-upload: v2 attaches as new revisions; S2 verifies closures, keeps open issues, flags new ones", async ({ page }) => {
+    test.setTimeout(240_000);
+    dossierId = await createDossierViaUi(page, uniqueDossierName("Re-upload"));
+    await saveScopeViaApi(page, dossierId, "C");
+    await dossierTab(page, "Documents").click();
+    await page.getByTestId("dossier-file-input").setInputFiles({
+      name: "v1.zip",
+      mimeType: "application/zip",
+      buffer: buildMockDossierZip({ versions: ["v1"], extras: false }),
+    });
+    await expect(page.getByTestId("dossier-register")).toContainText("ND-LB-201", { timeout: 90_000 });
+    const s1 = await page.request.post(`/api/dossiers/${dossierId}/snapshots`, { data: { label: "Before fixes" }, timeout: 120_000 });
+    expect(s1.ok(), await s1.text()).toBeTruthy();
+
+    await dossierTab(page, "Snapshots").click();
+    await expect(page.getByText("One snapshot so far")).toBeVisible();
+
+    // The four revised files go into the same dossier, later.
+    await dossierTab(page, "Documents").click();
+    await page.getByTestId("dossier-file-input").setInputFiles({
+      name: "v2.zip",
+      mimeType: "application/zip",
+      buffer: buildMockDossierZip({ versions: ["v2"], extras: false }),
+    });
+    await expect(page.getByTestId("dossier-register")).toContainText("ND-LB-201", { timeout: 90_000 });
+    await expect(page.getByTestId("dossier-file-counts")).toContainText("17 read", { timeout: 90_000 });
+
+    await dossierTab(page, "Findings").click();
+    await page.getByTestId("run-checks").click();
+    await expect(page.getByTestId("snapshot-name")).toHaveText("S2", { timeout: 120_000 });
+    await expect(page.getByTestId("finding-change").filter({ hasText: "New" }).first()).toBeVisible();
+    await page.getByTestId("snapshot-compare").click();
+
+    const diff = page.getByTestId("snapshot-diff");
+    await expect(diff).toBeVisible();
+    // They are new revisions of the same documents, not new documents.
+    const documents = page.getByTestId("diff-documents");
+    await expect(documents).toContainText("ND-LB-201");
+    await expect(documents).toContainText("rev C → rev E");
+    await expect(documents).not.toContainText("added");
+    // The IFU no longer claims rectal swabs: verified, closed by the IFU revision.
+    const verified = page.getByTestId("diff-verified");
+    await expect(verified.locator("li").filter({ hasText: "rectal swabs" })).toContainText("Closed by ND-LB-201");
+    // Still open: the DoC trade name. New: the IFU's CT LoD of 100 IFU/mL (R-01) and the GSPR citing IFU rev D.
+    await page.getByTestId("diff-still-open").locator("summary").click();
+    await expect(page.getByTestId("diff-still-open")).toContainText("C-03");
+    await expect(page.getByTestId("diff-new")).toContainText("100 IFU/mL");
+    await expect(page.getByTestId("diff-new")).toContainText("ND-LB-201 rev D");
+    await expect(page.getByTestId("diff-counts").locator('[data-count="Reopened"]')).toContainText("0");
+  });
+
   test("keeps dossier holder reports out of the reports list", async ({ page }) => {
     dossierId = await createDossierViaUi(page, uniqueDossierName("Holder check"));
     const response = await page.request.get("/api/reports");

@@ -282,6 +282,15 @@ function SnapshotBanner({
                     </SelectContent>
                   </Select>
                 )}
+                {complete.length > 1 && (
+                  <Link
+                    href={`${dossierHref(dossierId, "snapshots")}?to=${snapshot.id}`}
+                    className="text-xs font-medium text-[var(--brand-600)] hover:underline"
+                    data-testid="snapshot-compare"
+                  >
+                    Compare with the previous snapshot
+                  </Link>
+                )}
               </div>
               <p className="mt-1 text-sm text-[var(--muted-foreground)]">
                 Frozen {formatDate(snapshot.createdAt)}
@@ -500,6 +509,18 @@ function FindingCard({
             {finding.needsExpert && (
               <span className="inline-flex items-center gap-1 rounded-full bg-violet-600/10 px-2 py-0.5 font-medium text-violet-800">
                 Needs expert review
+              </span>
+            )}
+            {(finding.change === "new" || finding.change === "reopened") && (
+              <span
+                className={cn(
+                  "rounded-full px-2 py-0.5 font-medium",
+                  finding.change === "reopened" ? "bg-red-600/10 text-red-700" : "bg-[var(--brand-600)]/10 text-[var(--brand-700)]"
+                )}
+                data-testid="finding-change"
+                title={finding.change === "reopened" ? "Verified in an earlier snapshot and raised again" : "Not raised in the previous snapshot"}
+              >
+                {finding.change === "reopened" ? "Reopened" : "New"}
               </span>
             )}
           </div>

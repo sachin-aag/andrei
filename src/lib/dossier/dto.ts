@@ -21,6 +21,7 @@ export const DOSSIER_TABS = [
   { key: "documents", label: "Documents", href: "/documents" },
   { key: "queue", label: "Confirmation queue", href: "/queue" },
   { key: "findings", label: "Findings", href: "/findings" },
+  { key: "snapshots", label: "Snapshots", href: "/snapshots" },
 ] as const;
 
 export type DossierTabKey = (typeof DOSSIER_TABS)[number]["key"];
@@ -153,6 +154,8 @@ export type DossierFindingDto = {
   reviewerName: string | null;
   reviewNote: string | null;
   reviewedAt: string | null;
+  /** Against the snapshot before: raised for the first time, came back after being verified, or carried over. Null on the first snapshot. */
+  change: "new" | "reopened" | "still_open" | null;
 };
 
 export type DossierSnapshotDto = {
