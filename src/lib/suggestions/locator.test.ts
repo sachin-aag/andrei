@@ -833,6 +833,54 @@ describe("locator — split edits", () => {
       text: "",
     });
   });
+
+  it("keeps the body insert when a citation-only second cannot locate", () => {
+    const field = {
+      type: "doc" as const,
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            {
+              type: "text",
+              text: "A TRA was performed in accordance with ISO 10993-17 [1].",
+            },
+          ],
+        },
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "Citations:" }],
+        },
+        {
+          type: "orderedList",
+          content: [
+            {
+              type: "listItem",
+              content: [
+                {
+                  type: "paragraph",
+                  content: [{ type: "text", text: "1. [TMA-06.xlsx, p. 1]" }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const edit: SuggestionEdit = {
+      anchorText: "A TRA was performed in accordance with ISO 10993-17 [1].",
+      deleteText: "",
+      insertText: " The assessment addresses the cohort of concern [1].",
+      second: {
+        anchorText: "this citation anchor is not in the document",
+        deleteText: "",
+        insertText: "Citations:\n1. [TMA-10.pdf, p. 1]",
+      },
+    };
+    const result = applyEditToRichDoc(field, edit, ATTRS);
+    expect(isApplyableStatus(result.status)).toBe(true);
+    expect(flattenForAnchor(result.doc).text).toContain("cohort of concern");
+  });
 });
 
 describe("commitSuggestionMarksById", () => {

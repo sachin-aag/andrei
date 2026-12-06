@@ -23,6 +23,7 @@ import { effectivePlainTextContentPath } from "@/lib/suggestions/resolve-suggest
 import { applyDrawingOperationToDoc } from "@/lib/drawings/apply-drawing";
 import { applyTableOperationForPersist } from "@/lib/suggestions/table-operation";
 import { resolveSuggestionMerge } from "@/lib/suggestions/resolve-merge";
+import { mergedFieldDiffersFromCurrent } from "@/lib/suggestions/three-way-merge";
 import { narrativeHasSuggestionMarks } from "@/lib/suggestions/apply-narrative-suggestion";
 
 export type SuggestionLocateStatus =
@@ -120,18 +121,19 @@ export function frozenPayloadStillPending(
   const insert = collapseWhitespace(
     normalizeSuggestionInsertText(edit.insertText ?? "")
   );
+  const primary = { ...edit, second: undefined };
   if (isRichTargetField(section, path)) {
     const doc = getRichFieldValue(record, path);
-    if (!isApplyableStatus(probeRichEdit(doc, edit))) return false;
     const live = collapseWhitespace(flattenForAnchor(doc).text);
     if (insert.length > 0 && live.includes(insert)) return false;
-    return true;
+    if (isApplyableStatus(probeRichEdit(doc, edit))) return true;
+    return Boolean(edit.second && isApplyableStatus(probeRichEdit(doc, primary)));
   }
   const plain = getPlainTextFieldValue(record, path);
-  if (!isApplyableStatus(probePlainEdit(plain, edit))) return false;
   const live = collapseWhitespace(plain);
   if (insert.length > 0 && live.includes(insert)) return false;
-  return true;
+  if (isApplyableStatus(probePlainEdit(plain, edit))) return true;
+  return Boolean(edit.second && isApplyableStatus(probePlainEdit(plain, primary)));
 }
 
 /** Check whether an open AI suggestion still applies to the current section content. */
@@ -164,6 +166,16 @@ export function validateSuggestionLocate(
   });
   if (resolved.merge) {
     if (resolved.merge.status === "noop") {
+      if (mergedFieldDiffersFromCurrent(resolved.current, resolved.merge.merged)) {
+        return {
+          locateStatus: "locatable",
+          documentChanged: false,
+          canApply: true,
+          canPreview: true,
+          mergeStatus: "clean",
+          wholeField: resolved.wholeField,
+        };
+      }
       if (
         !frozenPayloadStillPending(
           comment,

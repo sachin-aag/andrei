@@ -864,6 +864,16 @@ function applySingleEditToPlainText(
   return { status: "located", text: next };
 }
 
+function isCitationOnlyPart(edit: SuggestionEdit): boolean {
+  const insert = normalizeSuggestionInsertText(edit.insertText ?? "");
+  return (
+    isCitationAppendInsert(insert) &&
+    !(edit.deleteText ?? "").trim() &&
+    !edit.insertImage &&
+    !edit.removeImage
+  );
+}
+
 export function applyEditToPlainText(
   text: string,
   edit: SuggestionEdit
@@ -878,15 +888,23 @@ export function applyEditToPlainText(
     };
   }
   let current = text;
-  let lastStatus: LocateStatus = "empty_edit";
+  let lastApplyable: { status: LocateStatus; text: string } | null = null;
   for (const part of parts) {
     const result = applySingleEditToPlainText(current, part);
-    if (!isApplyableStatus(result.status)) return result;
+    if (!isApplyableStatus(result.status)) {
+      if (lastApplyable && isCitationOnlyPart(part)) {
+        return {
+          status: lastApplyable.status,
+          text: normalizeTrailingCitationBlockInText(lastApplyable.text),
+        };
+      }
+      return result;
+    }
     current = result.text;
-    lastStatus = result.status;
+    lastApplyable = result;
   }
   return {
-    status: lastStatus,
+    status: lastApplyable?.status ?? "empty_edit",
     text: normalizeTrailingCitationBlockInText(current),
   };
 }
@@ -1518,14 +1536,17 @@ export function applyEditToRichDoc(
     return applySingleEditToRichDoc(doc, parts[0]!, attrs);
   }
   let current = doc;
-  let lastStatus: LocateStatus = "empty_edit";
+  let lastApplyable: { status: LocateStatus; doc: JSONContent } | null = null;
   for (const part of parts) {
     const result = applySingleEditToRichDoc(current, part, attrs);
-    if (!isApplyableStatus(result.status)) return result;
+    if (!isApplyableStatus(result.status)) {
+      if (lastApplyable && isCitationOnlyPart(part)) return lastApplyable;
+      return result;
+    }
     current = result.doc;
-    lastStatus = result.status;
+    lastApplyable = result;
   }
-  return { status: lastStatus, doc: current };
+  return lastApplyable ?? { status: "empty_edit", doc };
 }
 
 function probeSingleRichEdit(

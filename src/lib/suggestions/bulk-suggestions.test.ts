@@ -268,6 +268,160 @@ describe("acceptAllSuggestions", () => {
     expect(landed).toContain("during CIP");
   });
 
+  it("lands an insert-only leftover whose citation second cannot locate", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true, json: async () => ({}) }) as Response)
+    );
+
+    const para = (text: string) => ({
+      type: "paragraph",
+      content: [{ type: "text", text }],
+    });
+    const tra =
+      "A TRA was performed in accordance with ISO 10993-17 [1].";
+    const base = {
+      type: "doc",
+      content: [
+        para(tra),
+        para("Citations:"),
+        {
+          type: "orderedList",
+          content: [
+            {
+              type: "listItem",
+              content: [para("1. [TMA-06.xlsx, p. 1]")],
+            },
+          ],
+        },
+      ],
+    };
+    const intent = {
+      type: "doc",
+      content: [
+        para(`${tra} The assessment addresses the cohort of concern [1].`),
+        para("Citations:"),
+        {
+          type: "orderedList",
+          content: [
+            {
+              type: "listItem",
+              content: [para("1. [TMA-06.xlsx, p. 1]")],
+            },
+            {
+              type: "listItem",
+              content: [para("2. [TMA-10.pdf, p. 1]")],
+            },
+          ],
+        },
+      ],
+    };
+    const leftover = comment(
+      "tox-1",
+      "The assessment addresses the cohort of concern [1].",
+      tra
+    );
+    leftover.content = JSON.stringify({
+      deleteText: "",
+      insertText: "The assessment addresses the cohort of concern [1].",
+      reasoning: "cohort",
+      second: {
+        anchorText: "this citation anchor is not in the document",
+        deleteText: "",
+        insertText: "Citations:\n1. [TMA-10.pdf, p. 1]",
+      },
+      suggestionBase: base,
+      suggestionIntent: intent,
+    });
+
+    const result = await acceptAllSuggestions({
+      reportId: "report-1",
+      section: "define",
+      comments: [leftover],
+      sectionContent: { narrative: structuredClone(base) },
+    });
+
+    expect(result.appliedIds).toEqual(["tox-1"]);
+    expect(result.skippedIds).toEqual([]);
+    expect(JSON.stringify(result.nextSection)).toContain("cohort of concern");
+  });
+
+  it("lands an insert-only leftover after a same-field heading insert in the same batch", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true, json: async () => ({}) }) as Response)
+    );
+
+    const para = (text: string) => ({
+      type: "paragraph",
+      content: [{ type: "text", text }],
+    });
+    const positioned =
+      "Once positioned across the target vascular site, the catheter connects to an infusion pump.";
+    const base = { type: "doc", content: [para(positioned)] };
+    const leftover = comment(
+      "s1",
+      "The device is sterilized via <Sterilization method> for single use only.",
+      positioned
+    );
+    leftover.content = JSON.stringify({
+      deleteText: "",
+      insertText:
+        "The device is sterilized via <Sterilization method> for single use only.",
+      reasoning: "placeholder",
+      suggestionBase: base,
+      suggestionIntent: {
+        type: "doc",
+        content: [
+          para(
+            `${positioned} The device is sterilized via <Sterilization method> for single use only.`
+          ),
+        ],
+      },
+    });
+    leftover.createdAt = "2026-01-01T00:00:00.000Z";
+    const heading = comment(
+      "h1",
+      "### 2.4 Sterilization\nThe device is sterilized via ethylene oxide (EtO) for single use only.",
+      positioned
+    );
+    heading.content = JSON.stringify({
+      deleteText: "",
+      insertText:
+        "### 2.4 Sterilization\nThe device is sterilized via ethylene oxide (EtO) for single use only.",
+      reasoning: "heading",
+      suggestionBase: base,
+      suggestionIntent: {
+        type: "doc",
+        content: [
+          para(positioned),
+          {
+            type: "heading",
+            attrs: { level: 3 },
+            content: [{ type: "text", text: "2.4 Sterilization" }],
+          },
+          para(
+            "The device is sterilized via ethylene oxide (EtO) for single use only."
+          ),
+        ],
+      },
+    });
+    heading.createdAt = "2026-01-01T00:15:00.000Z";
+
+    const result = await acceptAllSuggestions({
+      reportId: "report-1",
+      section: "define",
+      comments: [leftover, heading],
+      sectionContent: { narrative: structuredClone(base) },
+    });
+
+    expect(result.appliedIds).toEqual(expect.arrayContaining(["s1", "h1"]));
+    expect(result.skippedIds).toEqual([]);
+    const landed = JSON.stringify(result.nextSection);
+    expect(landed).toContain("ethylene oxide");
+    expect(landed).toContain("Sterilization method");
+  });
+
   it("resolves a conflicted merge leftover so Apply all cannot loop", async () => {
     const urls: string[] = [];
     vi.stubGlobal(

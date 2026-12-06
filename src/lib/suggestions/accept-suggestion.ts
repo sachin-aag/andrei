@@ -61,6 +61,7 @@ import {
   resolveSuggestionMerge,
   writeMergedField,
 } from "@/lib/suggestions/resolve-merge";
+import { mergedFieldDiffersFromCurrent } from "@/lib/suggestions/three-way-merge";
 import { findOpenBlockPair } from "@/lib/suggestions/same-turn-block-pair";
 import { fetchWithKeepaliveIfSmall } from "@/lib/suggestions/keepalive-fetch";
 import {
@@ -186,7 +187,10 @@ export function applySuggestionToContent(
     fieldContentPath,
   });
   if (resolved.merge) {
-    if (resolved.merge.status === "noop") {
+    const writeMerged =
+      resolved.merge.status !== "noop" ||
+      mergedFieldDiffersFromCurrent(resolved.current, resolved.merge.merged);
+    if (!writeMerged) {
       if (
         !frozenPayloadStillPending(
           comment,

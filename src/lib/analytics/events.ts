@@ -10,6 +10,7 @@ export type AnalyticsEvent =
   | "ai_evaluation_run"
   | "ai_suggestion_generated"
   | "ai_suggestion_accepted"
+  | "ai_suggestion_skipped"
   | "ai_suggestion_dismissed"
   | "comment_created"
   | "comment_resolved"
