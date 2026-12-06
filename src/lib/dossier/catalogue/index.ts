@@ -9,22 +9,57 @@ import type {
   CatalogueRow,
 } from "@/lib/dossier/catalogue/catalogue-types";
 import type { ApplicabilityScope } from "@/lib/dossier/catalogue/scope-flags";
+import { FRAMEWORKS, type Framework } from "@/lib/dossier/frameworks";
 
 const CATALOGUE = catalogueJson as CatalogueFile;
 
 /** Stamped on every snapshot; bump by re-importing the sheet in a PR. */
 export const CATALOGUE_VERSION = CATALOGUE.version;
 
-export type MappedCatalogueRow = CatalogueRow & { slots: string[] };
+export type MappedCatalogueRow = CatalogueRow & { slots: string[]; framework: Framework };
 
 export const IVDR_CATALOGUE: readonly MappedCatalogueRow[] = CATALOGUE.rows.map(
-  (row) => ({ ...row, slots: slotsForCatalogueText(row.expectedDocument) })
+  (row) => ({ ...row, slots: slotsForCatalogueText(row.expectedDocument), framework: "ivdr" as const })
 );
 
-const ROW_BY_ID = new Map(IVDR_CATALOGUE.map((row) => [row.id, row]));
+type FrameworkCatalogue = { version: string; status: string; rows: readonly MappedCatalogueRow[] };
 
-export function getCatalogueRow(id: string): MappedCatalogueRow | undefined {
-  return ROW_BY_ID.get(id);
+/** One requirement catalogue per framework (plan 2). Rows never join across frameworks by section number. */
+const CATALOGUES: Partial<Record<Framework, FrameworkCatalogue>> = {
+  ivdr: { version: CATALOGUE.version, status: CATALOGUE.status, rows: IVDR_CATALOGUE },
+};
+
+const ROWS_BY_FRAMEWORK = new Map(
+  Object.entries(CATALOGUES).map(([framework, catalogue]) => [framework as Framework, new Map(catalogue!.rows.map((row) => [row.id, row]))])
+);
+
+/**
+ * Requirement references as findings store them: "G-20.4.1(c)" (IVDR, as
+ * before plan 2) or "<framework>:<id>" ("us:809.10(b)(5)").
+ */
+export function parseCatalogueRef(ref: string): { framework: Framework; id: string } {
+  const match = /^([a-z]+):(.+)$/.exec(ref.trim());
+  if (match && (FRAMEWORKS as readonly string[]).includes(match[1]!)) return { framework: match[1] as Framework, id: match[2]! };
+  return { framework: "ivdr", id: ref.trim() };
+}
+
+export function formatCatalogueRef(framework: Framework, id: string): string {
+  return framework === "ivdr" ? id : `${framework}:${id}`;
+}
+
+export function catalogueFor(framework: Framework): FrameworkCatalogue | undefined {
+  return CATALOGUES[framework];
+}
+
+/** Catalogue versions for the frameworks a snapshot was checked against. */
+export function catalogueVersionFor(frameworks: readonly Framework[]): string {
+  const versions = frameworks.map((f) => CATALOGUES[f]?.version).filter((v): v is string => Boolean(v));
+  return versions.length ? versions.join(" + ") : CATALOGUE_VERSION;
+}
+
+export function getCatalogueRow(ref: string): MappedCatalogueRow | undefined {
+  const { framework, id } = parseCatalogueRef(ref);
+  return ROWS_BY_FRAMEWORK.get(framework)?.get(id);
 }
 
 /**
@@ -35,21 +70,25 @@ export function getCatalogueRow(id: string): MappedCatalogueRow | undefined {
  * "G-20.2" that has only child rows) its first child.
  */
 export function resolveCatalogueRef(ref: string): MappedCatalogueRow | undefined {
-  const written = ref.trim().split(/[\s,]/)[0] ?? "";
+  const parsed = parseCatalogueRef(ref);
+  const rows = ROWS_BY_FRAMEWORK.get(parsed.framework);
+  if (!rows) return undefined;
+  const written = parsed.id.split(/[\s,]/)[0] ?? "";
   let id = written;
   while (id) {
-    const row = ROW_BY_ID.get(id);
+    const row = rows.get(id);
     if (row) return row;
     const parent = id.replace(/(\([^()]*\)|-[a-z]+)$/i, "");
     if (parent === id) break;
     id = parent;
   }
   if (!written) return undefined;
-  return IVDR_CATALOGUE.find((row) => row.id.startsWith(`${written}(`));
+  return [...rows.values()].find((row) => row.id.startsWith(`${written}(`));
 }
 
-export function catalogueRowsForSlot(slotKey: string): MappedCatalogueRow[] {
-  return IVDR_CATALOGUE.filter((row) => row.slots.includes(slotKey));
+/** Rows that expect a document in this slot, in every framework given (IVDR by default). */
+export function catalogueRowsForSlot(slotKey: string, frameworks: readonly Framework[] = ["ivdr"]): MappedCatalogueRow[] {
+  return frameworks.flatMap((f) => CATALOGUES[f]?.rows.filter((row) => row.slots.includes(slotKey)) ?? []);
 }
 
 export type ApplicableCatalogueRow = MappedCatalogueRow & {
@@ -57,14 +96,17 @@ export type ApplicableCatalogueRow = MappedCatalogueRow & {
   applicabilityResult: RowApplicabilityResult;
 };
 
-/** Every row with its applicability for this scope (inapplicable rows included). */
+/** Every row of the scope's frameworks with its applicability (inapplicable rows included). */
 export function catalogueWithApplicability(
-  scope: ApplicabilityScope
+  scope: ApplicabilityScope,
+  frameworks: readonly Framework[] = ["ivdr"]
 ): ApplicableCatalogueRow[] {
-  return IVDR_CATALOGUE.map((row) => ({
-    ...row,
-    applicabilityResult: evaluateRowApplicability(row.applicability, scope),
-  }));
+  return frameworks.flatMap((f) =>
+    (CATALOGUES[f]?.rows ?? []).map((row) => ({
+      ...row,
+      applicabilityResult: evaluateRowApplicability(row.applicability, scope),
+    }))
+  );
 }
 
 export const CATALOGUE_CLASS_APPLICABILITY = CATALOGUE.classApplicability;

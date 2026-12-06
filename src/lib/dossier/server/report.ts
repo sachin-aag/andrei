@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { dossierDocumentVersions, type DossierRow } from "@/db/schema";
+import { activeFrameworks } from "@/lib/dossier/frameworks";
 import { applicabilityScopeOf, parseStoredScope, type DossierScope } from "@/lib/dossier/scope";
 import type {
   DossierAttestationDto,
@@ -131,11 +132,13 @@ export async function loadDossierMatrix(dossier: DossierRow, snapshotId?: string
     .filter((v) => v.slots.length > 0)
     .sort((a, b) => (a.docNumber ?? a.filename).localeCompare(b.docNumber ?? b.filename, undefined, { numeric: true }))
     .map((v) => ({ key: v.versionId, docNumber: v.docNumber, title: v.title, slots: v.slots }));
-  const scope = applicabilityScopeOf(parseStoredScope(snapshot.scope));
+  const storedScope = parseStoredScope(snapshot.scope);
+  const scope = applicabilityScopeOf(storedScope);
   return {
     snapshot,
     matrix: buildMatrix(
       scope,
+      activeFrameworks(storedScope),
       documents,
       findingsView.findings.map((f) => ({
         id: f.id,
@@ -144,7 +147,7 @@ export async function loadDossierMatrix(dossier: DossierRow, snapshotId?: string
         severity: f.severity,
         state: f.state,
         docNumbers: f.docNumbers,
-        catalogueRefs: f.catalogueRefs.map((r) => r.id),
+        catalogueRefs: f.catalogueRefs.map((r) => r.ref),
       }))
     ),
   };

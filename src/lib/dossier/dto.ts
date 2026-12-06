@@ -1,3 +1,4 @@
+import { FRAMEWORK_LABEL, type Framework } from "@/lib/dossier/frameworks";
 import type { DocumentChange } from "@/lib/dossier/snapshot-diff";
 import type { DossierPermission } from "@/lib/dossier/access";
 import type { DossierFileDisplayState } from "@/lib/dossier/file-status";
@@ -140,6 +141,17 @@ export type DossierCitationDto = {
 
 export type DossierFindingState = "open" | "confirmed" | "rejected" | "accepted_risk";
 
+/** A requirement a finding rests on, in one framework's catalogue. `ref` is the stored form ("G-20.2(a)", "us:809.10(b)"). */
+export type DossierRequirementRefDto = { ref: string; id: string; framework: Framework; requirement: string; sourceRef: string; link: string };
+
+/** "T-1.1(a), G-20.2(a)" for an IVDR-only list; "IVDR: T-1.1(a) · FDA: 809.10(b)" once several frameworks appear. */
+export function formatRequirementRefs(refs: readonly Pick<DossierRequirementRefDto, "id" | "framework">[]): string {
+  const groups = new Map<Framework, string[]>();
+  for (const r of refs) groups.set(r.framework, [...(groups.get(r.framework) ?? []), r.id]);
+  if (groups.size <= 1 && (groups.has("ivdr") || groups.size === 0)) return refs.map((r) => r.id).join(", ");
+  return [...groups.entries()].map(([framework, ids]) => `${FRAMEWORK_LABEL[framework]}: ${ids.join(", ")}`).join(" · ");
+}
+
 /** The bucket a finding falls into (engine `FindingKind`), as the reviewer sees it. */
 export const FINDING_KIND_LABEL: Record<string, { label: string; hint: string }> = {
   inconsistent: { label: "Inconsistency", hint: "Documents, or a document and the scope, disagree on a value." },
@@ -168,7 +180,7 @@ export type DossierFindingDto = {
   referenceValue: string | null;
   citations: DossierCitationDto[];
   docNumbers: string[];
-  catalogueRefs: { id: string; requirement: string; sourceRef: string; link: string }[];
+  catalogueRefs: DossierRequirementRefDto[];
   state: DossierFindingState;
   reviewerName: string | null;
   reviewNote: string | null;

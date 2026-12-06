@@ -1,5 +1,5 @@
 import ExcelJS from "exceljs";
-import { findingKindLabel, snapshotName } from "@/lib/dossier/dto";
+import { findingKindLabel, formatRequirementRefs, snapshotName } from "@/lib/dossier/dto";
 import type { DossierReportData } from "@/lib/dossier/server/report";
 import { reportFileStem, REPORT_DISCLAIMER, SEVERITY_LABEL, STATE_LABEL, scopeRows } from "@/lib/dossier/export/shared";
 
@@ -103,7 +103,7 @@ export async function buildDossierXlsx(report: DossierReportData): Promise<{ buf
       reference: safe(f.referenceValue),
       deviation: safe(f.citations.filter((c) => c.role === "deviation").map(quote).join("\n")),
       comparison: safe(f.citations.filter((c) => c.role !== "deviation").map(quote).join("\n")),
-      refs: f.catalogueRefs.map((r) => r.id).join(", "),
+      refs: formatRequirementRefs(f.catalogueRefs),
       method: f.method === "llm" ? "AI-assisted" : "Rule",
       change: f.change ? { new: "New", reopened: "Reopened", still_open: "Still open" }[f.change] : "",
       state: STATE_LABEL[f.state],

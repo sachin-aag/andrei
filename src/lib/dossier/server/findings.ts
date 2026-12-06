@@ -4,7 +4,7 @@ import { db } from "@/db";
 import { dossierFindings, dossierSnapshots, dossierStagedFixes, workspaceUsers, type DossierRow, type DossierSnapshotRow } from "@/db/schema";
 import { auditActorFromUser, recordAuditEvent } from "@/lib/audit";
 import type { WorkspaceUser } from "@/lib/auth/workspace-user";
-import { getCatalogueRow } from "@/lib/dossier/catalogue";
+import { getCatalogueRow, parseCatalogueRef } from "@/lib/dossier/catalogue";
 import { DOSSIER_CHECKS, getCheck } from "@/lib/dossier/catalogue/checks";
 import type {
   DossierCheckSummaryDto,
@@ -112,11 +112,10 @@ export async function loadDossierFindings(dossier: DossierRow, snapshotId?: stri
       referenceValue: row.referenceValue,
       citations: row.citations,
       docNumbers: row.docNumbers,
-      catalogueRefs: row.catalogueRefs.flatMap((id) => {
-        const catalogueRow = getCatalogueRow(id);
-        return catalogueRow
-          ? [{ id, requirement: catalogueRow.requirement, sourceRef: catalogueRow.sourceRef, link: catalogueRow.link }]
-          : [{ id, requirement: "", sourceRef: "", link: "" }];
+      catalogueRefs: row.catalogueRefs.map((ref) => {
+        const { framework, id } = parseCatalogueRef(ref);
+        const catalogueRow = getCatalogueRow(ref);
+        return { ref, id, framework, requirement: catalogueRow?.requirement ?? "", sourceRef: catalogueRow?.sourceRef ?? "", link: catalogueRow?.link ?? "" };
       }),
       state: row.state,
       reviewerName: row.reviewerName,

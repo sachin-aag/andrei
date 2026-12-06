@@ -10,7 +10,8 @@ import {
 } from "@/db/schema";
 import { auditActorFromUser, recordAuditEvent } from "@/lib/audit";
 import type { WorkspaceUser } from "@/lib/auth/workspace-user";
-import { CATALOGUE_VERSION } from "@/lib/dossier/catalogue";
+import { catalogueVersionFor } from "@/lib/dossier/catalogue";
+import { activeFrameworks } from "@/lib/dossier/frameworks";
 import { parseIndexRegister } from "@/lib/dossier/classify/index-register";
 import { buildCheckContext } from "@/lib/dossier/engine/context";
 import { findingDocNumbers, findingFingerprint } from "@/lib/dossier/engine/fingerprint";
@@ -97,7 +98,7 @@ export async function freezeSnapshot(input: {
       label: input.label.trim(),
       scope,
       ruleSetVersion: DOSSIER_RULESET_VERSION,
-      catalogueVersion: CATALOGUE_VERSION,
+      catalogueVersion: catalogueVersionFor(activeFrameworks(scope)),
       promptVersions: DOSSIER_PROMPT_VERSIONS,
       modelId: llm?.modelId ?? null,
       createdBy: user.id,
@@ -159,7 +160,7 @@ export async function freezeSnapshot(input: {
       entityId: dossier.id,
       summary: `Snapshot S${snapshot!.seq}${snapshot!.label ? ` "${snapshot!.label}"` : ""}: ${rows.length} findings on ${versionIds.length} files`,
       newValue: { snapshotId: snapshot!.id, seq: snapshot!.seq, findings: rows.length, runs: engine.runs },
-      metadata: { ruleSetVersion: DOSSIER_RULESET_VERSION, catalogueVersion: CATALOGUE_VERSION, modelId: llm?.modelId ?? null },
+      metadata: { ruleSetVersion: DOSSIER_RULESET_VERSION, catalogueVersion: snapshot!.catalogueVersion, modelId: llm?.modelId ?? null },
     });
     return { ok: true, snapshotId: snapshot!.id, findings: rows.length };
   } catch (error) {

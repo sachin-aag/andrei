@@ -32,6 +32,7 @@ import {
   snapshotName,
 } from "@/lib/dossier/dto";
 import { describeDocumentChange } from "@/lib/dossier/snapshot-diff";
+import { FRAMEWORK_LABEL } from "@/lib/dossier/frameworks";
 
 const SEVERITY: Record<DossierFindingDto["severity"], { label: string; chip: string; dot: string }> = {
   high: { label: "High", chip: "bg-red-600/10 text-red-700", dot: "bg-[var(--destructive)]" },
@@ -738,15 +739,21 @@ function FindingCard({
         {finding.catalogueRefs.length > 0 && (
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted-foreground)]">
             <span>Requirement</span>
-            {finding.catalogueRefs.map((ref) => (
+            {finding.catalogueRefs.map((ref, index) => (
               <a
-                key={ref.id}
+                key={ref.ref}
                 href={ref.link || undefined}
                 target="_blank"
                 rel="noreferrer"
                 title={ref.requirement ? `${ref.sourceRef}: ${ref.requirement}` : ref.id}
                 className="inline-flex items-center gap-0.5 font-medium text-[var(--brand-600)] hover:underline"
               >
+                {(index === 0 || finding.catalogueRefs[index - 1]!.framework !== ref.framework) &&
+                  finding.catalogueRefs.some((r) => r.framework !== "ivdr") && (
+                    <span className="mr-0.5 rounded bg-[var(--muted)] px-1 text-[10px] font-semibold text-[var(--muted-foreground)]" data-testid="requirement-framework">
+                      {FRAMEWORK_LABEL[ref.framework]}
+                    </span>
+                  )}
                 {ref.id}
                 {ref.link && <ExternalLink className="size-3" aria-hidden />}
               </a>

@@ -1,5 +1,5 @@
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
-import { findingKindLabel, snapshotName } from "@/lib/dossier/dto";
+import { findingKindLabel, formatRequirementRefs, snapshotName } from "@/lib/dossier/dto";
 import type { DossierReportData } from "@/lib/dossier/server/report";
 import { reportFileStem, REPORT_DISCLAIMER, SEVERITY_LABEL, STATE_LABEL, scopeRows } from "@/lib/dossier/export/shared";
 
@@ -218,7 +218,7 @@ export async function buildDossierPdf(report: DossierReportData): Promise<{ buff
       w.text(where, { size: 8, color: MUTED, indent: 10, gap: 0 });
       w.text(`"${c.excerpt ? c.quote.split("\n").join(" · ") : c.quote}"`, { size: 8.5, indent: 10, gap: 2 });
     }
-    if (f.catalogueRefs.length) w.text(`Requirements: ${f.catalogueRefs.map((r) => r.id).join(", ")}`, { size: 8, color: MUTED, gap: 1 });
+    if (f.catalogueRefs.length) w.text(`Requirements: ${formatRequirementRefs(f.catalogueRefs)}`, { size: 8, color: MUTED, gap: 1 });
     if (f.state !== "open") w.text(`Review: ${[f.reviewerName, f.reviewNote].filter(Boolean).join(": ")}`, { size: 8, color: MUTED, gap: 1 });
     w.y -= 6;
   }

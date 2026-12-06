@@ -96,3 +96,20 @@ describe("check registry", () => {
     expect(DOSSIER_CHECKS.filter((c) => c.needsExpert).map((c) => c.id)).toEqual(["C-08", "C-09"]);
   });
 });
+
+describe("requirement refs across frameworks", () => {
+  it("reads bare refs as IVDR and prefixed refs as their framework", async () => {
+    const { parseCatalogueRef, formatCatalogueRef } = await import("@/lib/dossier/catalogue");
+    expect(parseCatalogueRef("G-20.2(a)")).toEqual({ framework: "ivdr", id: "G-20.2(a)" });
+    expect(parseCatalogueRef("us:809.10(b)(5)")).toEqual({ framework: "us", id: "809.10(b)(5)" });
+    expect(parseCatalogueRef("xx:1")).toEqual({ framework: "ivdr", id: "xx:1" });
+    expect(formatCatalogueRef("ivdr", "G-20.2(a)")).toBe("G-20.2(a)");
+    expect(formatCatalogueRef("us", "809.10(b)")).toBe("us:809.10(b)");
+  });
+
+  it("formats an IVDR-only list as before and groups once several frameworks appear", async () => {
+    const { formatRequirementRefs } = await import("@/lib/dossier/dto");
+    expect(formatRequirementRefs([{ id: "T-1.1(a)", framework: "ivdr" }, { id: "G-20.2(a)", framework: "ivdr" }])).toBe("T-1.1(a), G-20.2(a)");
+    expect(formatRequirementRefs([{ id: "T-1.1(a)", framework: "ivdr" }, { id: "809.10(b)", framework: "us" }])).toBe("IVDR: T-1.1(a) · FDA: 809.10(b)");
+  });
+});

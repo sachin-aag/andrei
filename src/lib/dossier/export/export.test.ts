@@ -18,7 +18,7 @@ const finding = (over: Partial<DossierFindingDto>): DossierFindingDto => ({
   id: "f1", subjectKey: "CT", checkId: "C-11", checkLabel: "Analytical performance", severity: "high", kind: "inconsistent", method: "llm", needsExpert: false,
   title: "ND-SSP-801 states CT LoD 5 IFU/mL; ND-AP-611 reports 10 IFU/mL", message: "Store at −25 °C → 2–8 °C, ≥ 95 %, 10 µL ✓ Σ", referenceValue: "10 IFU/mL",
   citations: [{ versionId: "v1", docNumber: "ND-SSP-801", filename: "ssp.docx", section: "5.2 Analytical performance", quote: "LoD CT\n5 IFU/mL", role: "deviation" }],
-  docNumbers: ["ND-SSP-801"], catalogueRefs: [{ id: "PE-1.2.3", requirement: "", sourceRef: "", link: "" }], state: "open", reviewerName: null, reviewNote: null, reviewedAt: null, change: "new", fixVersionIds: [], resolution: null,
+  docNumbers: ["ND-SSP-801"], catalogueRefs: [{ ref: "PE-1.2.3", id: "PE-1.2.3", framework: "ivdr", requirement: "", sourceRef: "", link: "" }], state: "open", reviewerName: null, reviewNote: null, reviewedAt: null, change: "new", fixVersionIds: [], resolution: null,
   ...over,
 });
 
@@ -76,6 +76,7 @@ describe("readiness and matrix", () => {
   it("places evidence by slot and findings by requirement and document", () => {
     const matrix = buildMatrix(
       applicabilityScopeOf(MOCK_DOSSIER_SCOPE),
+      ["ivdr"],
       [
         { key: "ifu", docNumber: "ND-LB-201", title: "IFU", slots: ["ifu"] },
         { key: "ssp", docNumber: "ND-SSP-801", title: "SSP", slots: ["ssp"] },
