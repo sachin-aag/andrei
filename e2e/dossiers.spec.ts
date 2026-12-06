@@ -7,6 +7,7 @@ import { E2E_SIGNING_PASSWORD } from "./helpers/signing";
 import { expandPrimaryNav, primaryNav } from "./helpers/workspace";
 import { TOY_DOSSIER_SPEC } from "@/lib/dossier/__fixtures__/toy-dossier/spec";
 import { US_MOCK_SPEC } from "@/lib/dossier/__fixtures__/mock-us/spec";
+import { MDR_MOCK_SPEC } from "@/lib/dossier/__fixtures__/mock-mdr/spec";
 import { renderMockDocx, type MockSpec } from "@/lib/dossier/eval/mock-spec";
 
 /**
@@ -190,13 +191,13 @@ test.describe("dossiers", () => {
     const slots = page.getByTestId("dossier-applicable-slots");
     const form = page.getByTestId("dossier-scope-form");
 
-    await page.getByRole("radio", { name: "C" }).click();
+    await page.getByRole("radio", { name: "C", exact: true }).click();
     await expect(slots.locator('[data-slot="ssp"]')).toBeVisible();
     await expect(slots.locator('[data-slot="pms_report_psur"]')).toContainText("PSUR");
-    await page.getByRole("radio", { name: "B" }).click();
+    await page.getByRole("radio", { name: "B", exact: true }).click();
     await expect(slots.locator('[data-slot="ssp"]')).toHaveCount(0);
     await expect(slots.locator('[data-slot="pms_report_psur"]')).toContainText("PMS report");
-    await page.getByRole("radio", { name: "C" }).click();
+    await page.getByRole("radio", { name: "C", exact: true }).click();
 
     // Confirming with required fields empty is refused and names them.
     const confirm = page.getByRole("button", { name: "Confirm scope" });
@@ -497,6 +498,42 @@ test.describe("dossiers", () => {
     await filter.getByRole("button", { name: "EU", exact: true }).click();
     await expect(usOnly).toHaveCount(0);
     await expect(euOnly).toHaveCount(1);
+  });
+
+  test("scope form: device type switches the classes and the slots to MDR", async ({ page }) => {
+    dossierId = await createDossierViaUi(page, uniqueDossierName("MDR scope"));
+    await dossierTab(page, "Scope").click();
+    const slots = page.getByTestId("dossier-applicable-slots");
+    const classes = page.getByRole("radiogroup", { name: "Class" });
+    await expect(classes.getByRole("radio", { name: "C", exact: true })).toBeVisible();
+    await page.getByTestId("dossier-scope-product").getByRole("radio", { name: "Medical device (MDR)" }).click();
+    await expect(classes.getByRole("radio", { name: "IIb", exact: true })).toBeVisible();
+    await expect(classes.getByRole("radio", { name: "C", exact: true })).toHaveCount(0);
+    await classes.getByRole("radio", { name: "III", exact: true }).click();
+    await expect(slots.locator('[data-slot="sscp"]')).toBeVisible();
+    await expect(slots.locator('[data-slot="cer"]')).toBeVisible();
+    await expect(slots.locator('[data-slot="ssp"]')).toHaveCount(0);
+    await expect(slots.locator('[data-slot="per"]')).toHaveCount(0);
+    // The choice persists.
+    await expect(page.getByTestId("dossier-scope-save-status")).toContainText("Draft saved", { timeout: 15_000 });
+    await page.reload();
+    await expect(page.getByTestId("dossier-scope-product").getByRole("radio", { name: "Medical device (MDR)" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  test("MDR mock: MDR checks find the planted issues and cite the MDR", async ({ page }) => {
+    test.setTimeout(180_000);
+    dossierId = await freezeSpecDossier(page, MDR_MOCK_SPEC, uniqueDossierName("MDR"));
+    const cards = page.getByTestId("finding-card");
+    const sterile = cards.filter({ hasText: "ND-MD-202 gives the sterilisation method as ethylene oxide" });
+    await expect(sterile).toHaveCount(1);
+    await expect(sterile.getByTestId("requirement-framework").first()).toHaveText("MDR");
+    await expect(sterile.getByRole("link", { name: /23\.2\(l\)/ }).first()).toHaveAttribute("href", /eur-lex/);
+    await expect(cards.filter({ hasText: "The CER does not cover VF-1410" })).toHaveCount(1);
+    await expect(cards.filter({ hasText: "tantalum is a body-contacting material" })).toHaveCount(1);
+    await expect(cards.filter({ hasText: "manufacturer website" })).toHaveCount(1);
+    // IVD-only checks are not part of an MDR dossier.
+    await expect(page.getByText("Intended purpose elements agree")).toHaveCount(0);
+    await expect(page.getByTestId("requirement-framework").filter({ hasText: "IVDR" })).toHaveCount(0);
   });
 
   test("checks: freeze a snapshot, read cited findings, review them; decisions carry to the next snapshot", async ({ page }) => {
