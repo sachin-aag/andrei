@@ -1,6 +1,6 @@
 "use client";
 
-import { cloneElement, isValidElement, useCallback, useId, useMemo, useRef, useState } from "react";
+import { cloneElement, isValidElement, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Check, CheckCircle2, Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
@@ -126,6 +126,13 @@ export function DossierScopeForm({
   const disabled = !canEdit;
   const savedClass = useRef(initialScope.deviceClass);
 
+  // The newest edits, for the confirm handler: an edit typed while the confirm
+  // request is in flight is not part of what was confirmed.
+  const latestScope = useRef(initialScope);
+  useLayoutEffect(() => {
+    latestScope.current = scope;
+  }, [scope]);
+
   function update<K extends keyof DossierScope>(key: K, value: DossierScope[K]) {
     setScope((current) => ({ ...current, [key]: value }));
     // Any edit unconfirms (the server clears it on the next save too).
@@ -144,6 +151,8 @@ export function DossierScopeForm({
       });
       const data = (await response.json().catch(() => ({}))) as { error?: string; confirmedAt?: string | null };
       if (!response.ok) throw new Error(data.error ?? "Could not save the scope");
+      // The badge follows the server: a draft that matches the confirmed scope keeps it, a change clears it.
+      if (JSON.stringify(value) === JSON.stringify(latestScope.current)) setConfirmedAt(data.confirmedAt ?? null);
       // The header's class badge is server-rendered.
       if (value.deviceClass !== savedClass.current) {
         savedClass.current = value.deviceClass;
@@ -203,6 +212,12 @@ export function DossierScopeForm({
       if (!response.ok) throw new Error(data.error ?? "Could not confirm the scope");
       autosave.markPersisted(scope);
       savedClass.current = scope.deviceClass;
+      if (JSON.stringify(latestScope.current) !== JSON.stringify(scope)) {
+        // Edited while confirming: the edit saves as a draft next and clears the confirmation.
+        setConfirmedAt(null);
+        toast.message("Scope confirmed, but you changed it since. Confirm again after your edit.");
+        return;
+      }
       setConfirmedAt(data.confirmedAt ?? null);
       toast.success("Scope confirmed");
       // Navigate first, then refresh so the shared layout header (class badge) re-renders.

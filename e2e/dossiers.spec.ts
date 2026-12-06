@@ -192,6 +192,18 @@ test.describe("dossiers", () => {
     await expect(page.getByTestId("dossier-name").locator("..")).toContainText("Class C");
     await dossierTab(page, "Scope").click();
     await expect(page.getByTestId("dossier-scope-status")).toContainText("Confirmed");
+
+    // An edit typed while the confirm is in flight is not confirmed: the badge must agree with the server.
+    await form.getByLabel("Notified body name").fill("TÜV");
+    await confirm.click();
+    await form.getByLabel("Notified body name").pressSequentially(" SÜD");
+    await expect(page.getByTestId("dossier-scope-status")).toContainText("Not confirmed");
+    await expect(async () => {
+      const body = (await (await page.request.get(`/api/dossiers/${dossierId}/scope`)).json()) as { scope: { nbName: string } };
+      expect(body.scope.nbName).toContain("SÜD");
+    }).toPass({ timeout: 15_000 });
+    await page.reload();
+    await expect(page.getByTestId("dossier-scope-status")).toContainText("Not confirmed", { timeout: 30_000 });
   });
 
   test("scope drafts autosave, including when the user leaves right after typing", async ({ page }) => {

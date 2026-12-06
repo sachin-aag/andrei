@@ -548,7 +548,7 @@ CP3 and CP4 were combined into one checkpoint at the user's request.
 
 - v1 → v1+v2 diff: all 19 closures verified, open issues still open, R-01 and the GSPR C-14 new, nothing reopened (`snapshot-diff.test.ts`).
 - Patch scripts: every recorded draft (MD-011, SSP CT LoD, label storage, DoC trade name) applies with no skipped edit; untouched paragraphs are byte-identical (`docx-patch.test.ts`, `patch-verify.test.ts`).
-- MD-011 fix → re-read IFU → checks: verified, nothing new, no rule finding changed. **Known weakness:** re-reading the changed IFU re-runs the model's whole-document performance extraction, and the recorded run dropped the IFU's NG clinical specificity claim (C-12) although §12.3 was not edited. Extraction per section (not per document) would contain this; not built.
+- MD-011 fix → re-read IFU → checks: verified, nothing new, no rule finding changed. **Known weakness:** re-reading the changed IFU re-runs the model's whole-document performance extraction, and the result for sections that were not edited can change between runs. The recorded run dropped the IFU's NG clinical specificity claim (C-12, 99.9% vs ND-PE-602's 99.8%), so it showed as "verified"; the CP3+CP4 QA run on the preview read it from the patched IFU but had missed it in the earlier snapshot, so it showed as "new". Either way it is the same planted v1 issue, not something the fix caused. Extraction per section (not per document), cached by section text, would contain this; not built.
 
 ### CP3 — Close the loop, share the report (P7–P8)
 

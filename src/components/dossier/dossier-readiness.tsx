@@ -24,7 +24,7 @@ export function DossierReadiness({ report, attestationCurrent }: { report: Dossi
         <div>
           <h2 className="text-base font-semibold">Notified body readiness</h2>
           <p className="mt-0.5 text-sm text-[var(--muted-foreground)]">
-            From {snapshotName(snapshot)} ({snapshot.fileCount} files). Per area of the technical documentation, no single
+            From {snapshotName(snapshot)} ({snapshot.fileCount} readable files). Per area of the technical documentation, no single
             score.
           </p>
           <p className="mt-1 flex items-center gap-1.5 text-xs" data-testid="dossier-attestation-status">

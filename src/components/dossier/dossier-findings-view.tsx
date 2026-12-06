@@ -299,7 +299,7 @@ function SnapshotBanner({
               </div>
               <p className="mt-1 text-sm text-[var(--muted-foreground)]">
                 Frozen {formatDate(snapshot.createdAt)}
-                {snapshot.createdByName ? ` by ${snapshot.createdByName}` : ""} on {snapshot.fileCount} files. New uploads
+                {snapshot.createdByName ? ` by ${snapshot.createdByName}` : ""} on {snapshot.fileCount} readable files. New uploads
                 change the working dossier, never this snapshot.
               </p>
               <p className="mt-1 text-xs text-[var(--muted-foreground)]" data-testid="snapshot-versions">
@@ -399,8 +399,8 @@ function SnapshotBanner({
       )}
       {running && (
         <p className="mt-3 text-xs text-[var(--muted-foreground)]">
-          Reading every current document and comparing them. A first run on a full dossier takes a few minutes; later
-          runs reuse what was already read.
+          Reading every current document and comparing them. A full dossier usually takes under a minute; later runs
+          reuse what was already read.
         </p>
       )}
     </section>
