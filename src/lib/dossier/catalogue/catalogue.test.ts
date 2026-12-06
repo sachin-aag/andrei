@@ -113,3 +113,44 @@ describe("requirement refs across frameworks", () => {
     expect(formatRequirementRefs([{ id: "T-1.1(a)", framework: "ivdr" }, { id: "809.10(b)", framework: "us" }])).toBe("IVDR: T-1.1(a) · FDA: 809.10(b)");
   });
 });
+
+describe("US catalogue v1 and the IVDR → US crosswalk", () => {
+  it("gives every row a source, link, applicability and known slots, with unique ids", async () => {
+    const { catalogueFor } = await import("@/lib/dossier/catalogue");
+    const { isSlotKey } = await import("@/lib/dossier/catalogue/slots");
+    const us = catalogueFor("us")!;
+    expect(us.status).toContain("draft");
+    expect(new Set(us.rows.map((r) => r.id)).size).toBe(us.rows.length);
+    for (const row of us.rows) {
+      expect(row.sourceRef, row.id).not.toBe("");
+      expect(row.link, row.id).toMatch(/^https:\/\//);
+      expect(row.applicability, row.id).not.toBe("");
+      expect(row.slots.length, row.id).toBeGreaterThan(0);
+      for (const slot of row.slots) expect(isSlotKey(slot), `${row.id} → ${slot}`).toBe(true);
+    }
+  });
+
+  it("maps only onto rows that exist, from IVDR rows that exist", async () => {
+    const { getCatalogueRow } = await import("@/lib/dossier/catalogue");
+    const { CROSSWALK } = await import("@/lib/dossier/catalogue/crosswalk");
+    for (const [ivdr, targets] of Object.entries(CROSSWALK.us!)) {
+      expect(getCatalogueRow(ivdr), ivdr).toBeDefined();
+      for (const target of targets) expect(getCatalogueRow(`us:${target}`), `${ivdr} → ${target}`).toBeDefined();
+    }
+  });
+
+  it("covers every IVDR ref a shared check cites on the IVD mock", async () => {
+    const { crosswalkCoverage } = await import("../../../../scripts/dossier/crosswalk-coverage");
+    expect(crosswalkCoverage().us!.unmapped).toEqual([]);
+  });
+
+  it("applies 510(k) rows by pathway and Rx / OTC rows by use", async () => {
+    const { evaluateRowApplicability } = await import("@/lib/dossier/catalogue/applicability");
+    const base = { deviceClass: null, flags: [], markets: ["us" as const] };
+    expect(evaluateRowApplicability("510(K)", { ...base, usPathway: "510k" }).status).toBe("applies");
+    expect(evaluateRowApplicability("510(K)", { ...base, usPathway: "de_novo" }).status).toBe("not_applicable");
+    expect(evaluateRowApplicability("RX", { ...base, usUseType: "otc" }).status).toBe("not_applicable");
+    expect(evaluateRowApplicability("RX", { ...base, usUseType: "both" }).status).toBe("applies");
+    expect(evaluateRowApplicability("OTC", base).status).toBe("conditional");
+  });
+});

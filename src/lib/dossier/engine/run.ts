@@ -23,7 +23,7 @@ import { checkPlaceholders } from "@/lib/dossier/engine/checks/comp";
 import type { CheckContext, CheckRunResult, FindingDraft, LlmRunner } from "@/lib/dossier/engine/types";
 import { parseCatalogueRef } from "@/lib/dossier/catalogue";
 import { getCheck } from "@/lib/dossier/catalogue/checks";
-import { crosswalkRefs } from "@/lib/dossier/catalogue/crosswalk";
+import { crosswalkHasRows, crosswalkRefs } from "@/lib/dossier/catalogue/crosswalk";
 import { activeFrameworks, FRAMEWORK_LABEL, FRAMEWORK_MARKET, type Framework } from "@/lib/dossier/frameworks";
 
 /**
@@ -120,11 +120,23 @@ function trackedLlm(base: LlmRunner): { llm: LlmRunner; failure(): string | null
  * against are dropped.
  */
 export function inFrameworks(finding: FindingDraft, checkFrameworks: readonly Framework[], active: readonly Framework[]): FindingDraft {
-  const applies = checkFrameworks.filter((f) => active.includes(f));
+  const ivdrRefs = finding.catalogueRefs.filter((ref) => parseCatalogueRef(ref).framework === "ivdr");
+  const mappedInto = (f: Framework): string[] => (f === "ivdr" ? [] : crosswalkRefs(ivdrRefs, f));
+  /**
+   * A framework applies when one of its requirements backs the finding: an
+   * own ref, or a crosswalk ref. A finding with no refs applies to every
+   * framework of its check; so does one whose IVDR refs the crosswalk has
+   * not reviewed yet (no row is not a "no equivalent").
+   */
+  const backedBy = (f: Framework) =>
+    finding.catalogueRefs.length === 0 ||
+    finding.catalogueRefs.some((ref) => parseCatalogueRef(ref).framework === f) ||
+    (f !== "ivdr" && (mappedInto(f).length > 0 || (ivdrRefs.length > 0 && !crosswalkHasRows(ivdrRefs, f))));
+  const applies = checkFrameworks.filter((f) => active.includes(f) && backedBy(f));
   const markets = finding.markets ?? [...new Set(applies.map((f) => FRAMEWORK_MARKET[f]))];
   const inMarket = (f: Framework) => active.includes(f) && markets.includes(FRAMEWORK_MARKET[f]);
   const own = finding.catalogueRefs.filter((ref) => inMarket(parseCatalogueRef(ref).framework));
-  const mapped = active.filter((f): f is Exclude<Framework, "ivdr"> => f !== "ivdr" && inMarket(f)).flatMap((f) => crosswalkRefs(finding.catalogueRefs, f));
+  const mapped = active.filter((f) => f !== "ivdr" && inMarket(f)).flatMap(mappedInto);
   return { ...finding, markets, catalogueRefs: [...new Set([...own, ...mapped])] };
 }
 
@@ -142,7 +154,8 @@ export async function runDossierChecks(ctx: CheckContext, runners: CheckRunner[]
     const tracked = ctx.llm ? trackedLlm(ctx.llm) : null;
     try {
       const result = await runner.run(tracked ? { ...ctx, llm: tracked.llm } : ctx);
-      findings.push(...result.findings.map((f) => inFrameworks(f, checkFrameworks, active)));
+      // A finding no active framework backs (an EU-only artefact in a US-only dossier) is not reported.
+      findings.push(...result.findings.map((f) => inFrameworks(f, checkFrameworks, active)).filter((f) => f.markets!.length > 0));
       runs.push({
         checkId: runner.checkId,
         findings: result.findings.length,

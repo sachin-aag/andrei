@@ -78,4 +78,6 @@ export type ApplicabilityScope = {
   markets?: readonly Market[];
   /** FDA pathway, when the US market is on (decides 510(k)-only slots and rows). */
   usPathway?: "510k" | "de_novo" | "pma" | "exempt" | null;
+  /** Prescription / OTC use, when the US market is on. */
+  usUseType?: "rx" | "otc" | "both" | null;
 };

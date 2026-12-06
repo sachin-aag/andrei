@@ -202,12 +202,12 @@ export function parseStoredScope(raw: unknown): DossierScope {
   return parsed.success ? parsed.data : EMPTY_DOSSIER_SCOPE;
 }
 
-export function applicabilityScopeOf(scope: Pick<DossierScope, "product" | "deviceClass" | "flags" | "marketsEu" | "marketsUs"> & { us?: Pick<UsScope, "pathway"> }): ApplicabilityScope {
+export function applicabilityScopeOf(scope: Pick<DossierScope, "product" | "deviceClass" | "flags" | "marketsEu" | "marketsUs"> & { us?: Pick<UsScope, "pathway" | "useType"> }): ApplicabilityScope {
   return {
     deviceClass: scope.deviceClass as IvdrClass | null,
     flags: scope.flags as DeviceFlag[],
     markets: activeMarkets(scope),
-    ...(scope.marketsUs ? { usPathway: scope.us?.pathway ?? null } : {}),
+    ...(scope.marketsUs ? { usPathway: scope.us?.pathway ?? null, usUseType: scope.us?.useType ?? null } : {}),
   };
 }
 

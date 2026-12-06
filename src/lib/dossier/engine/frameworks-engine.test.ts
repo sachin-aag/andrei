@@ -31,8 +31,25 @@ describe("findings in the dossier's frameworks", () => {
     expect(inFrameworks(draft({ checkId: "C-01" }), ["ivdr"], ["ivdr", "us"]).markets).toEqual(["eu"]);
   });
 
-  it("drops IVDR refs when the dossier is not on the EU market", () => {
-    expect(inFrameworks(draft(), ["ivdr", "us"], ["us"])).toMatchObject({ markets: ["us"], catalogueRefs: [] });
+  it("swaps IVDR refs for their US equivalents when the dossier is not on the EU market", () => {
+    expect(inFrameworks(draft(), ["ivdr", "us"], ["us"])).toMatchObject({ markets: ["us"], catalogueRefs: ["us:809.10(a)(4)"] });
+  });
+
+  it("cites both catalogues when both markets are on", () => {
+    expect(inFrameworks(draft({ catalogueRefs: ["G-20.2(k)", "G-20.4.1(k)"] }), ["ivdr", "us"], ["ivdr", "us"])).toMatchObject({
+      markets: ["eu", "us"],
+      catalogueRefs: ["G-20.2(k)", "G-20.4.1(k)", "us:809.10(a)(5)", "us:809.10(b)(5)(iv)"],
+    });
+  });
+
+  it("keeps a shared-check finding that rests only on EU artefacts in the EU, and drops it from a US-only dossier", () => {
+    const docOnly = draft({ checkId: "C-03", catalogueRefs: ["LA-DoC"] });
+    expect(inFrameworks(docOnly, ["ivdr", "us"], ["ivdr", "us"])).toMatchObject({ markets: ["eu"], catalogueRefs: ["LA-DoC"] });
+    expect(inFrameworks(docOnly, ["ivdr", "us"], ["us"]).markets).toEqual([]);
+  });
+
+  it("treats an IVDR ref the crosswalk has not reviewed as applying to both", () => {
+    expect(inFrameworks(draft({ catalogueRefs: ["G-17.1"] }), ["ivdr", "us"], ["ivdr", "us"]).markets).toEqual(["eu", "us"]);
   });
 
   it("keeps a market the check set itself", () => {

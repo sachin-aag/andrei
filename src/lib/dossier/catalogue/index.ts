@@ -9,6 +9,7 @@ import type {
   CatalogueRow,
 } from "@/lib/dossier/catalogue/catalogue-types";
 import type { ApplicabilityScope } from "@/lib/dossier/catalogue/scope-flags";
+import { US_CATALOGUE_ROWS, US_CATALOGUE_STATUS, US_CATALOGUE_VERSION } from "@/lib/dossier/catalogue/us-catalogue-v1";
 import { FRAMEWORKS, type Framework } from "@/lib/dossier/frameworks";
 
 const CATALOGUE = catalogueJson as CatalogueFile;
@@ -27,6 +28,11 @@ type FrameworkCatalogue = { version: string; status: string; rows: readonly Mapp
 /** One requirement catalogue per framework (plan 2). Rows never join across frameworks by section number. */
 const CATALOGUES: Partial<Record<Framework, FrameworkCatalogue>> = {
   ivdr: { version: CATALOGUE.version, status: CATALOGUE.status, rows: IVDR_CATALOGUE },
+  us: {
+    version: US_CATALOGUE_VERSION,
+    status: US_CATALOGUE_STATUS,
+    rows: US_CATALOGUE_ROWS.map((row) => ({ ...row, framework: "us" as const })),
+  },
 };
 
 const ROWS_BY_FRAMEWORK = new Map(
