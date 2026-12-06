@@ -17,8 +17,8 @@ export type DossierSummaryDto = {
 
 export const DOSSIER_TABS = [
   { key: "overview", label: "Overview", href: "" },
-  { key: "scope", label: "Scope", href: "/scope" },
   { key: "documents", label: "Documents", href: "/documents" },
+  { key: "scope", label: "Scope", href: "/scope" },
   { key: "queue", label: "Confirmation queue", href: "/queue" },
   { key: "findings", label: "Findings", href: "/findings" },
   { key: "matrix", label: "Matrix", href: "/matrix" },
