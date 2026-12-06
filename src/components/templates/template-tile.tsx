@@ -25,12 +25,14 @@ import {
   Layers,
   LayoutDashboard,
   ListChecks,
+  Microscope,
   MonitorCheck,
   Package,
   RefreshCcw,
   Shield,
   ShieldAlert,
   Stethoscope,
+  Table2,
   Wrench,
 } from "lucide-react";
 import { TemplateReadyBadge } from "@/components/templates/ready-badge";
@@ -82,6 +84,16 @@ const TEMPLATE_ICONS: Record<string, React.ElementType> = {
   "process-test-method-transfer": Layers,
   "part-bom-migration": Package,
   "complaint-capa-migration": AlertOctagon,
+  "total-material-assessment": Microscope,
+  "biological-evaluation-plan": ClipboardCheck,
+  "chemical-characterization-report": FlaskConical,
+  "toxicological-risk-assessment": AlertTriangle,
+  "extractables-leachables-protocol": FileCog,
+  "material-equivalence-justification": ArrowRightLeft,
+  "restricted-substance-pfas-screen": ShieldAlert,
+  "biological-testing-summary": FileCheck2,
+  "biocompatibility-change-impact": GitPullRequest,
+  "material-composition-declaration": Table2,
   "blank-document": FileText,
 };
 

@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { Combine, Factory, Package, PenTool, ShieldCheck } from "lucide-react";
+import {
+  Combine,
+  Factory,
+  Microscope,
+  Package,
+  PenTool,
+  ShieldCheck,
+} from "lucide-react";
 import { CreateReportDialog } from "@/components/dashboard/create-report-button";
 import { TemplateTile } from "@/components/templates/template-tile";
 import { Button } from "@/components/ui/button";
@@ -19,6 +26,7 @@ const SECTION_ICONS = {
   operations: Factory,
   quality: ShieldCheck,
   ma_integration: Combine,
+  biocompatibility: Microscope,
 } as const;
 
 export function TemplateGallery({

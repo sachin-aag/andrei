@@ -51,6 +51,9 @@ test.describe("create report", () => {
       page.getByRole("heading", { name: /^M&A Integration$/i })
     ).toBeVisible();
     await expect(
+      page.getByRole("heading", { name: /^Biocompatibility$/i })
+    ).toBeVisible();
+    await expect(
       page.getByRole("button", { name: /^Supplier Control Procedure$/i })
     ).toBeVisible();
     await expect(
@@ -64,6 +67,12 @@ test.describe("create report", () => {
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: /^Complaint & CAPA Migration$/i })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /^Total Material Assessment$/i })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /^Material Composition Declaration$/i })
     ).toBeVisible();
   });
 
