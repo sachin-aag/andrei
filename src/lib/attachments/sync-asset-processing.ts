@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   attachmentAssets,
@@ -27,8 +27,11 @@ export async function syncAssetProcessing(
   assetId: string,
   patch: ProcessingPatch
 ): Promise<void> {
+  // Report uploads join the vault once indexed; dossier files never do.
   const next =
-    patch.processingStatus === "ready" ? { ...patch, listedInLibrary: true } : patch;
+    patch.processingStatus === "ready"
+      ? { ...patch, listedInLibrary: sql<boolean>`${sql.identifier("dossier_id")} is null` }
+      : patch;
   await db
     .update(attachmentAssets)
     .set(next)

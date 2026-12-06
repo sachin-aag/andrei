@@ -151,7 +151,11 @@ describe("AppShell primary navigation", () => {
         <div>main</div>
       </AppShell>
     );
-    expect(primaryNavHrefs()).toEqual(["/", "/templates", "/vault", "/insights"]);
+    expect(primaryNavHrefs()).toEqual(["/", "/dossiers", "/templates", "/vault", "/insights"]);
+    expect(screen.getByRole("link", { name: "Dossiers" })).toHaveAttribute(
+      "data-walkthrough",
+      "nav-dossiers"
+    );
     expect(
       screen.getByRole("link", { name: "Templates" })
     ).toHaveAttribute("data-walkthrough", "nav-templates");
@@ -195,6 +199,7 @@ describe("AppShell primary navigation", () => {
     );
     expect(primaryNavHrefs()).toEqual([
       "/admin/reports",
+      "/dossiers",
       "/vault",
       "/admin/users",
       "/admin/limits",

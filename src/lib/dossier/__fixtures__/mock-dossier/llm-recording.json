@@ -1,0 +1,2002 @@
+{
+ "model": "gemini-3.7-flash",
+ "entries": {
+  "042970a13d682f6f0e0553cb8c2c5517d64588cd2186951a17a0f5e443ce68cb": {
+   "contradicted": false,
+   "docNumber": null,
+   "quote": null,
+   "explanation": null
+  },
+  "0511cfe48d5c1da1b4218e11b43a3d8951c9c7e4c884085b6ddeda9b1684c3d6": {
+   "claims": [
+    {
+     "characteristic": "limit_of_detection",
+     "target": "CT",
+     "level": null,
+     "value": "10",
+     "unit": "IFU/mL",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "Limit of detection – CT\n10 IFU/mL"
+    },
+    {
+     "characteristic": "limit_of_detection",
+     "target": "NG",
+     "level": null,
+     "value": "5",
+     "unit": "CFU/µL",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "Limit of detection – NG\n5 CFU/µL"
+    },
+    {
+     "characteristic": "inclusivity",
+     "target": "CT",
+     "level": null,
+     "value": "15",
+     "unit": null,
+     "numerator": null,
+     "denominator": null,
+     "count": 15,
+     "quote": "15 CT serovars and 12 NG strains"
+    },
+    {
+     "characteristic": "inclusivity",
+     "target": "NG",
+     "level": null,
+     "value": "12",
+     "unit": null,
+     "numerator": null,
+     "denominator": null,
+     "count": 12,
+     "quote": "15 CT serovars and 12 NG strains"
+    },
+    {
+     "characteristic": "cross_reactivity",
+     "target": null,
+     "level": null,
+     "value": "52",
+     "unit": null,
+     "numerator": null,
+     "denominator": null,
+     "count": 52,
+     "quote": "No cross-reactivity with 52 organisms tested"
+    },
+    {
+     "characteristic": "precision",
+     "target": "CT",
+     "level": "3× LoD",
+     "value": "100",
+     "unit": "%",
+     "numerator": 120,
+     "denominator": 120,
+     "count": null,
+     "quote": "Precision at 3× LoD – CT\n100% (120/120)"
+    },
+    {
+     "characteristic": "precision",
+     "target": "NG",
+     "level": "3× LoD",
+     "value": "100",
+     "unit": "%",
+     "numerator": 120,
+     "denominator": 120,
+     "count": null,
+     "quote": "Precision at 3× LoD – NG\n100% (120/120)"
+    },
+    {
+     "characteristic": "clinical_sensitivity",
+     "target": "CT",
+     "level": null,
+     "value": "97.2",
+     "unit": "%",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "97.2% (94.3–98.6)"
+    },
+    {
+     "characteristic": "clinical_specificity",
+     "target": "CT",
+     "level": null,
+     "value": "99.6",
+     "unit": "%",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "99.6% (99.1–99.9)"
+    },
+    {
+     "characteristic": "clinical_sensitivity",
+     "target": "NG",
+     "level": null,
+     "value": "96.5",
+     "unit": "%",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "96.5% (92.6–98.4)"
+    },
+    {
+     "characteristic": "clinical_specificity",
+     "target": "NG",
+     "level": null,
+     "value": "99.9",
+     "unit": "%",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "99.9% (99.4–100.0)"
+    }
+   ],
+   "interference": [
+    {
+     "substance": "whole blood (5%)",
+     "result": "no_interference",
+     "quote": "No interference was observed with whole blood (5%), mucin, leukocytes, seminal fluid, vaginal lubricants and spermicides, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "mucin",
+     "result": "no_interference",
+     "quote": "No interference was observed with whole blood (5%), mucin, leukocytes, seminal fluid, vaginal lubricants and spermicides, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "leukocytes",
+     "result": "no_interference",
+     "quote": "No interference was observed with whole blood (5%), mucin, leukocytes, seminal fluid, vaginal lubricants and spermicides, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "seminal fluid",
+     "result": "no_interference",
+     "quote": "No interference was observed with whole blood (5%), mucin, leukocytes, seminal fluid, vaginal lubricants and spermicides, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "vaginal lubricants and spermicides",
+     "result": "no_interference",
+     "quote": "No interference was observed with whole blood (5%), mucin, leukocytes, seminal fluid, vaginal lubricants and spermicides, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "clotrimazole",
+     "result": "no_interference",
+     "quote": "No interference was observed with whole blood (5%), mucin, leukocytes, seminal fluid, vaginal lubricants and spermicides, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "metronidazole",
+     "result": "no_interference",
+     "quote": "No interference was observed with whole blood (5%), mucin, leukocytes, seminal fluid, vaginal lubricants and spermicides, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "urine pH 4–9",
+     "result": "no_interference",
+     "quote": "No interference was observed with whole blood (5%), mucin, leukocytes, seminal fluid, vaginal lubricants and spermicides, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "bilirubin",
+     "result": "no_interference",
+     "quote": "No interference was observed with whole blood (5%), mucin, leukocytes, seminal fluid, vaginal lubricants and spermicides, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "albumin",
+     "result": "no_interference",
+     "quote": "No interference was observed with whole blood (5%), mucin, leukocytes, seminal fluid, vaginal lubricants and spermicides, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "glucose",
+     "result": "no_interference",
+     "quote": "No interference was observed with whole blood (5%), mucin, leukocytes, seminal fluid, vaginal lubricants and spermicides, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    }
+   ]
+  },
+  "0ac3d3cc4e53edae9500073fec9339b8ae3788ef669007dd66c3f5374a43f0b4": {
+   "statements": [
+    {
+     "specimen": "first_void_urine",
+     "collection": "unspecified",
+     "role": "claimed_use",
+     "detail": null,
+     "quote": "The test is a qualitative real-time PCR test for the detection of C. trachomatis and N. gonorrhoeae DNA in first-void urine, self-collected vaginal swabs and endocervical swabs."
+    },
+    {
+     "specimen": "vaginal_swab",
+     "collection": "self",
+     "role": "claimed_use",
+     "detail": null,
+     "quote": "The test is a qualitative real-time PCR test for the detection of C. trachomatis and N. gonorrhoeae DNA in first-void urine, self-collected vaginal swabs and endocervical swabs."
+    },
+    {
+     "specimen": "endocervical_swab",
+     "collection": "unspecified",
+     "role": "claimed_use",
+     "detail": null,
+     "quote": "The test is a qualitative real-time PCR test for the detection of C. trachomatis and N. gonorrhoeae DNA in first-void urine, self-collected vaginal swabs and endocervical swabs."
+    },
+    {
+     "specimen": "rectal_swab",
+     "collection": "unspecified",
+     "role": "not_validated",
+     "detail": null,
+     "quote": "Not validated for rectal, pharyngeal or ocular specimens."
+    },
+    {
+     "specimen": "pharyngeal_swab",
+     "collection": "unspecified",
+     "role": "not_validated",
+     "detail": null,
+     "quote": "Not validated for rectal, pharyngeal or ocular specimens."
+    },
+    {
+     "specimen": "ocular_swab",
+     "collection": "unspecified",
+     "role": "not_validated",
+     "detail": null,
+     "quote": "Not validated for rectal, pharyngeal or ocular specimens."
+    }
+   ]
+  },
+  "0c6ad4b4cad96d374316dfa0b2828b6b1f34ccbaa5ad1972b127871c869f68f3": {
+   "status": "present",
+   "quote": "Handle all specimens and the positive control as potentially infectious. The positive control contains heat-inactivated organisms."
+  },
+  "0cc57cd07c88db2857360f3ad0a2b760807b8be125f2a82bcf9a9049378ee44c": {
+   "statements": [
+    {
+     "specimen": "first_void_urine",
+     "collection": "unspecified",
+     "role": "claimed_use",
+     "detail": null,
+     "quote": "The NeckarAmp CT/NG Real-Time PCR Kit is a qualitative, semi-automated real-time polymerase chain reaction (PCR) test for the detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG) in first-void urine (male and female), clinician-collected vaginal swabs and endocervical swabs collected in NeckarSwab transport medium (fictional)."
+    },
+    {
+     "specimen": "vaginal_swab",
+     "collection": "clinician",
+     "role": "claimed_use",
+     "detail": null,
+     "quote": "The NeckarAmp CT/NG Real-Time PCR Kit is a qualitative, semi-automated real-time polymerase chain reaction (PCR) test for the detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG) in first-void urine (male and female), clinician-collected vaginal swabs and endocervical swabs collected in NeckarSwab transport medium (fictional)."
+    },
+    {
+     "specimen": "endocervical_swab",
+     "collection": "unspecified",
+     "role": "claimed_use",
+     "detail": null,
+     "quote": "The NeckarAmp CT/NG Real-Time PCR Kit is a qualitative, semi-automated real-time polymerase chain reaction (PCR) test for the detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG) in first-void urine (male and female), clinician-collected vaginal swabs and endocervical swabs collected in NeckarSwab transport medium (fictional)."
+    },
+    {
+     "specimen": "first_void_urine",
+     "collection": "unspecified",
+     "role": "storage_claim",
+     "detail": "7 days at 2–8 °C; 24 h at 15–30 °C",
+     "quote": "7 days at 2–8 °C; 24 h at 15–30 °C"
+    },
+    {
+     "specimen": "vaginal_swab",
+     "collection": "clinician",
+     "role": "storage_claim",
+     "detail": "14 days at 2–8 °C",
+     "quote": "14 days at 2–8 °C"
+    },
+    {
+     "specimen": "endocervical_swab",
+     "collection": "unspecified",
+     "role": "storage_claim",
+     "detail": "14 days at 2–8 °C",
+     "quote": "14 days at 2–8 °C"
+    },
+    {
+     "specimen": "rectal_swab",
+     "collection": "unspecified",
+     "role": "not_validated",
+     "detail": null,
+     "quote": "Not validated for rectal, pharyngeal or ocular specimens."
+    },
+    {
+     "specimen": "pharyngeal_swab",
+     "collection": "unspecified",
+     "role": "not_validated",
+     "detail": null,
+     "quote": "Not validated for rectal, pharyngeal or ocular specimens."
+    },
+    {
+     "specimen": "ocular_swab",
+     "collection": "unspecified",
+     "role": "not_validated",
+     "detail": null,
+     "quote": "Not validated for rectal, pharyngeal or ocular specimens."
+    },
+    {
+     "specimen": "vaginal_swab",
+     "collection": "unspecified",
+     "role": "analytical_evidence",
+     "detail": null,
+     "quote": "Nonoxynol-9 (spermicide) at 1% w/v caused false-negative NG results in vaginal swabs (see Section 8)."
+    },
+    {
+     "specimen": "first_void_urine",
+     "collection": "unspecified",
+     "role": "clinical_evidence",
+     "detail": null,
+     "quote": "Study CPS-01, 1,392 individuals aged 16 years and older, first-void urine, clinician-collected vaginal and endocervical swabs."
+    },
+    {
+     "specimen": "vaginal_swab",
+     "collection": "clinician",
+     "role": "clinical_evidence",
+     "detail": null,
+     "quote": "Study CPS-01, 1,392 individuals aged 16 years and older, first-void urine, clinician-collected vaginal and endocervical swabs."
+    },
+    {
+     "specimen": "endocervical_swab",
+     "collection": "unspecified",
+     "role": "clinical_evidence",
+     "detail": null,
+     "quote": "Study CPS-01, 1,392 individuals aged 16 years and older, first-void urine, clinician-collected vaginal and endocervical swabs."
+    }
+   ]
+  },
+  "1d7ebda4dbd0da08cb0dfe062f1563f4da3e857a9061019ba5adc91578c6b9e7": {
+   "hasIntendedPurpose": true,
+   "statementQuote": "The test is a qualitative real-time PCR test for the detection of C. trachomatis and N. gonorrhoeae DNA in first-void urine, self-collected vaginal swabs and endocervical swabs.",
+   "detectionQuote": "detection of C. trachomatis and N. gonorrhoeae DNA",
+   "differentiates": false,
+   "functions": [
+    "aid_in_diagnosis"
+   ],
+   "functionQuote": "aid in the diagnosis",
+   "minimumAge": 18,
+   "populationTerm": "adults",
+   "populationQuote": "symptomatic and asymptomatic adults (18 years and older)"
+  },
+  "1fdcc3b4c970544d79c79c0eb748f5e7127c16b0d4bfd8019cf84c155aa21535": {
+   "hasIntendedPurpose": true,
+   "statementQuote": "The NeckarAmp CT/NG Real-Time PCR Kit is a qualitative, semi-automated real-time polymerase chain reaction (PCR) test for the detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG) in first-void urine (male and female), clinician-collected vaginal swabs and endocervical swabs collected in NeckarSwab transport medium (fictional).",
+   "detectionQuote": "detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG)",
+   "differentiates": true,
+   "functions": [
+    "aid_in_diagnosis"
+   ],
+   "functionQuote": "intended as an aid in the diagnosis",
+   "minimumAge": 14,
+   "populationTerm": "individuals",
+   "populationQuote": "symptomatic and asymptomatic individuals aged 14 years and older"
+  },
+  "2296bf716830134d3e00200566f4d52b6ba6db7f59a12cdfa2e9962e44271265": {
+   "claims": [
+    {
+     "characteristic": "limit_of_detection",
+     "target": "CT",
+     "level": "FVU",
+     "value": "10.0",
+     "unit": "IFU/mL",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "CT (serovar D)\t10.0 IFU/mL\t8.1–12.6 IFU/mL"
+    },
+    {
+     "characteristic": "limit_of_detection",
+     "target": "NG",
+     "level": "FVU",
+     "value": "5.0",
+     "unit": "CFU/mL",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "NG (ATCC-like strain NG-REF-1)\t5.0 CFU/mL\t4.0–6.4 CFU/mL"
+    },
+    {
+     "characteristic": "cross_reactivity",
+     "target": null,
+     "level": null,
+     "value": "48",
+     "unit": null,
+     "numerator": null,
+     "denominator": null,
+     "count": 48,
+     "quote": "A panel of 48 organisms (bacteria, viruses, fungi, protozoa) including N. meningitidis, N. lactamica, N. cinerea, N. sicca, Trichomonas vaginalis, Candida albicans, Mycoplasma genitalium and HSV-2 was tested at ≥ 10^6 units/mL. No cross-reactivity was observed."
+    },
+    {
+     "characteristic": "inclusivity",
+     "target": "CT",
+     "level": "3× LoD",
+     "value": "100",
+     "unit": "%",
+     "numerator": null,
+     "denominator": null,
+     "count": 15,
+     "quote": "15 CT serovars (A–K, L1–L3, incl. Swedish variant nvCT) and 12 NG strains detected at 3× LoD (100%)."
+    },
+    {
+     "characteristic": "inclusivity",
+     "target": "NG",
+     "level": "3× LoD",
+     "value": "100",
+     "unit": "%",
+     "numerator": null,
+     "denominator": null,
+     "count": 12,
+     "quote": "15 CT serovars (A–K, L1–L3, incl. Swedish variant nvCT) and 12 NG strains detected at 3× LoD (100%)."
+    },
+    {
+     "characteristic": "precision",
+     "target": "CT",
+     "level": "negative",
+     "value": "100",
+     "unit": "%",
+     "numerator": 120,
+     "denominator": 120,
+     "count": null,
+     "quote": "Negative\t120/120 (100%)\t120/120 (100%)"
+    },
+    {
+     "characteristic": "precision",
+     "target": "NG",
+     "level": "negative",
+     "value": "100",
+     "unit": "%",
+     "numerator": 120,
+     "denominator": 120,
+     "count": null,
+     "quote": "Negative\t120/120 (100%)\t120/120 (100%)"
+    },
+    {
+     "characteristic": "precision",
+     "target": "CT",
+     "level": "3× LoD",
+     "value": "99.2",
+     "unit": "%",
+     "numerator": 119,
+     "denominator": 120,
+     "count": null,
+     "quote": "Low positive (3× LoD)\t119/120 (99.2%)\t120/120 (100%)"
+    },
+    {
+     "characteristic": "precision",
+     "target": "NG",
+     "level": "3× LoD",
+     "value": "100",
+     "unit": "%",
+     "numerator": 120,
+     "denominator": 120,
+     "count": null,
+     "quote": "Low positive (3× LoD)\t119/120 (99.2%)\t120/120 (100%)"
+    },
+    {
+     "characteristic": "precision",
+     "target": "CT",
+     "level": "10× LoD",
+     "value": "100",
+     "unit": "%",
+     "numerator": 120,
+     "denominator": 120,
+     "count": null,
+     "quote": "Moderate positive (10× LoD)\t120/120 (100%)\t120/120 (100%)"
+    },
+    {
+     "characteristic": "precision",
+     "target": "NG",
+     "level": "10× LoD",
+     "value": "100",
+     "unit": "%",
+     "numerator": 120,
+     "denominator": 120,
+     "count": null,
+     "quote": "Moderate positive (10× LoD)\t120/120 (100%)\t120/120 (100%)"
+    }
+   ],
+   "interference": [
+    {
+     "substance": "Whole blood",
+     "result": "no_interference",
+     "quote": "Whole blood\t5% v/v\tNo interference"
+    },
+    {
+     "substance": "Mucin",
+     "result": "no_interference",
+     "quote": "Mucin\t0.8% w/v\tNo interference"
+    },
+    {
+     "substance": "Leukocytes",
+     "result": "no_interference",
+     "quote": "Leukocytes\t10^6 cells/mL\tNo interference"
+    },
+    {
+     "substance": "Seminal fluid",
+     "result": "no_interference",
+     "quote": "Seminal fluid\t5% v/v\tNo interference"
+    },
+    {
+     "substance": "Vaginal lubricant (non-spermicidal)",
+     "result": "no_interference",
+     "quote": "Vaginal lubricant (non-spermicidal)\t5% w/v\tNo interference"
+    },
+    {
+     "substance": "Clotrimazole cream",
+     "result": "no_interference",
+     "quote": "Clotrimazole cream\t5% w/v\tNo interference"
+    },
+    {
+     "substance": "Metronidazole gel",
+     "result": "no_interference",
+     "quote": "Metronidazole gel\t5% w/v\tNo interference"
+    },
+    {
+     "substance": "Nonoxynol-9 (spermicide)",
+     "result": "interference",
+     "quote": "Nonoxynol-9 (spermicide)\t1% w/v\tInterference: NG false negative in 2/3 replicates at 3× LoD in vaginal swab matrix; CT unaffected"
+    },
+    {
+     "substance": "Urine pH",
+     "result": "no_interference",
+     "quote": "Urine pH\t4.0 and 9.0\tNo interference"
+    },
+    {
+     "substance": "Bilirubin",
+     "result": "no_interference",
+     "quote": "Bilirubin / albumin / glucose\thigh levels\tNo interference"
+    },
+    {
+     "substance": "albumin",
+     "result": "no_interference",
+     "quote": "Bilirubin / albumin / glucose\thigh levels\tNo interference"
+    },
+    {
+     "substance": "glucose",
+     "result": "no_interference",
+     "quote": "Bilirubin / albumin / glucose\thigh levels\tNo interference"
+    }
+   ]
+  },
+  "26b9347230bea341933b2dbd89de8ec86690815edd0409b6e44e2f0bb7864e4f": {
+   "statements": [
+    {
+     "specimen": "vaginal_swab",
+     "collection": "unspecified",
+     "role": "analytical_evidence",
+     "detail": "spermicide (nonoxynol-9 ≥ 1% w/v) interference",
+     "quote": "False-negative NG result in vaginal swabs contaminated with spermicide (nonoxynol-9 ≥ 1% w/v)"
+    },
+    {
+     "specimen": "rectal_swab",
+     "collection": "unspecified",
+     "role": "not_validated",
+     "detail": null,
+     "quote": "False negative in non-validated specimen types (rectal, pharyngeal)"
+    },
+    {
+     "specimen": "pharyngeal_swab",
+     "collection": "unspecified",
+     "role": "not_validated",
+     "detail": null,
+     "quote": "False negative in non-validated specimen types (rectal, pharyngeal)"
+    }
+   ]
+  },
+  "2ec2cba5e852d444f55a6b952481df2e044d8baddf079d4d71e2e38f9473660d": {
+   "claims": [
+    {
+     "characteristic": "limit_of_detection",
+     "target": "CT",
+     "level": null,
+     "value": "5",
+     "unit": "IFU/mL",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "LoD CT\n5 IFU/mL"
+    },
+    {
+     "characteristic": "limit_of_detection",
+     "target": "NG",
+     "level": null,
+     "value": "5",
+     "unit": "CFU/mL",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "LoD NG\n5 CFU/mL"
+    },
+    {
+     "characteristic": "cross_reactivity",
+     "target": null,
+     "level": null,
+     "value": null,
+     "unit": null,
+     "numerator": null,
+     "denominator": null,
+     "count": 48,
+     "quote": "Cross-reactivity\nNone (48 organisms)"
+    },
+    {
+     "characteristic": "precision",
+     "target": "CT",
+     "level": "3× LoD",
+     "value": "99.2",
+     "unit": "%",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "Precision (3× LoD)\nCT 99.2%; NG 100%"
+    },
+    {
+     "characteristic": "precision",
+     "target": "NG",
+     "level": "3× LoD",
+     "value": "100",
+     "unit": "%",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "Precision (3× LoD)\nCT 99.2%; NG 100%"
+    },
+    {
+     "characteristic": "clinical_sensitivity",
+     "target": "CT",
+     "level": null,
+     "value": "97.2",
+     "unit": "%",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "CT\n97.2% (94.3–98.6)\n99.6% (99.1–99.9)"
+    },
+    {
+     "characteristic": "clinical_specificity",
+     "target": "CT",
+     "level": null,
+     "value": "99.6",
+     "unit": "%",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "CT\n97.2% (94.3–98.6)\n99.6% (99.1–99.9)"
+    },
+    {
+     "characteristic": "clinical_sensitivity",
+     "target": "NG",
+     "level": null,
+     "value": "96.5",
+     "unit": "%",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "NG\n96.5% (92.6–98.4)\n99.8% (99.4–100.0)"
+    },
+    {
+     "characteristic": "clinical_specificity",
+     "target": "NG",
+     "level": null,
+     "value": "99.8",
+     "unit": "%",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "NG\n96.5% (92.6–98.4)\n99.8% (99.4–100.0)"
+    }
+   ],
+   "interference": [
+    {
+     "substance": "spermicide (nonoxynol-9)",
+     "result": "interference",
+     "quote": "False-negative NG results may occur in vaginal swabs contaminated with spermicide (nonoxynol-9)."
+    }
+   ]
+  },
+  "34fd406356db2918480f278271ca3a50c764e645c260e35480515f98589f2ff4": {
+   "contradicted": false,
+   "docNumber": null,
+   "quote": null,
+   "explanation": null
+  },
+  "3503c8bd54e7f1ab99706a72b75ac4f713503ae1e514a081a95e2be0394f7889": {
+   "elements": [
+    {
+     "id": "5.2(a)",
+     "present": true,
+     "quote": "User feedback survey of customer laboratories (annual)."
+    },
+    {
+     "id": "5.2(b)",
+     "present": true,
+     "quote": "Participation in 2 EQA schemes per year."
+    },
+    {
+     "id": "5.2(c)",
+     "present": false,
+     "quote": null
+    },
+    {
+     "id": "5.2(d)",
+     "present": true,
+     "quote": "Gaps from ND-PE-602 §6 and residual risks RC-02 and RC-04 of ND-RM-501."
+    },
+    {
+     "id": "5.2(e)",
+     "present": true,
+     "quote": "Confirm diagnostic sensitivity and specificity in routine use, including individuals aged 16–17."
+    },
+    {
+     "id": "5.2(f)",
+     "present": true,
+     "quote": "Performance of similar CE-marked CT/NG NAATs will be tracked through literature."
+    },
+    {
+     "id": "5.2(g)",
+     "present": true,
+     "quote": "No CS apply. ISO 20916:2019 is applied to any PMPF performance study."
+    },
+    {
+     "id": "5.2(h)",
+     "present": true,
+     "quote": "PMPF evaluation report annually (first: Q4 2027); results feed the PER and PSUR."
+    }
+   ]
+  },
+  "35958b4d4f18838dbf957875dd750cd2545c8b43e75ee9be92f6d0763da15f1d": {
+   "addsClaim": false,
+   "note": "Updated outer carton label storage temperature specifications from 2 °C – 8 °C to −25 °C to −15 °C to align with the IFU (ND-LB-201) and technical documentation (ND-TD-101).",
+   "edits": [
+    {
+     "paragraph": 35,
+     "action": "replace",
+     "find": "2 °C – 8 °C",
+     "replace": "−25 °C to −15 °C",
+     "reason": "Correct the storage temperature limit to match the IFU and technical documentation."
+    },
+    {
+     "paragraph": 65,
+     "action": "replace",
+     "find": "2 °C – 8 °C",
+     "replace": "−25 °C to −15 °C",
+     "reason": "Correct the storage temperature limit to match the IFU and technical documentation."
+    }
+   ]
+  },
+  "40fa9e7c14e54192dae0de35f7e2ce1af480e8269738ff53c8a4aa7fd32731cf": {
+   "addsClaim": false,
+   "note": "Updated the LoD CT value in ND-SSP-801 to match the reference value in the analytical performance report ND-AP-611.",
+   "edits": [
+    {
+     "paragraph": 49,
+     "action": "replace",
+     "find": "5 IFU/mL",
+     "replace": "10.0 IFU/mL",
+     "reason": "Aligns the CT LoD with the analytical performance report ND-AP-611."
+    }
+   ]
+  },
+  "458c842f095c63c654ec55c32025a4651313aa7cf4d54ae208647c3e9cb7f076": {
+   "claims": [
+    {
+     "characteristic": "limit_of_detection",
+     "target": "CT",
+     "level": "FVU",
+     "value": "10",
+     "unit": "IFU/mL",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "10 IFU/mL (95% CI 8.1–12.6 IFU/mL)"
+    },
+    {
+     "characteristic": "limit_of_detection",
+     "target": "NG",
+     "level": "FVU",
+     "value": "5",
+     "unit": "CFU/mL",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "5 CFU/mL (95% CI 4.0–6.4 CFU/mL)"
+    },
+    {
+     "characteristic": "inclusivity",
+     "target": "CT",
+     "level": null,
+     "value": null,
+     "unit": null,
+     "numerator": null,
+     "denominator": null,
+     "count": 15,
+     "quote": "15 CT serovars and 12 NG strains detected"
+    },
+    {
+     "characteristic": "inclusivity",
+     "target": "NG",
+     "level": null,
+     "value": null,
+     "unit": null,
+     "numerator": null,
+     "denominator": null,
+     "count": 12,
+     "quote": "15 CT serovars and 12 NG strains detected"
+    },
+    {
+     "characteristic": "cross_reactivity",
+     "target": null,
+     "level": null,
+     "value": null,
+     "unit": null,
+     "numerator": null,
+     "denominator": null,
+     "count": 48,
+     "quote": "None in panel of 48 organisms"
+    },
+    {
+     "characteristic": "precision",
+     "target": "CT",
+     "level": "3× LoD",
+     "value": "99.2",
+     "unit": "%",
+     "numerator": 119,
+     "denominator": 120,
+     "count": null,
+     "quote": "CT 119/120 (99.2%); NG 120/120 (100%) at 3× LoD"
+    },
+    {
+     "characteristic": "precision",
+     "target": "NG",
+     "level": "3× LoD",
+     "value": "100",
+     "unit": "%",
+     "numerator": 120,
+     "denominator": 120,
+     "count": null,
+     "quote": "CT 119/120 (99.2%); NG 120/120 (100%) at 3× LoD"
+    },
+    {
+     "characteristic": "clinical_sensitivity",
+     "target": "CT",
+     "level": null,
+     "value": "97.2",
+     "unit": "%",
+     "numerator": 243,
+     "denominator": 250,
+     "count": null,
+     "quote": "97.2% (243/250; 94.3–98.6)"
+    },
+    {
+     "characteristic": "clinical_specificity",
+     "target": "CT",
+     "level": null,
+     "value": "99.6",
+     "unit": "%",
+     "numerator": 1138,
+     "denominator": 1142,
+     "count": null,
+     "quote": "99.6% (1,138/1,142; 99.1–99.9)"
+    },
+    {
+     "characteristic": "clinical_sensitivity",
+     "target": "NG",
+     "level": null,
+     "value": "96.5",
+     "unit": "%",
+     "numerator": 165,
+     "denominator": 171,
+     "count": null,
+     "quote": "96.5% (165/171; 92.6–98.4)"
+    },
+    {
+     "characteristic": "clinical_specificity",
+     "target": "NG",
+     "level": null,
+     "value": "99.8",
+     "unit": "%",
+     "numerator": 1219,
+     "denominator": 1221,
+     "count": null,
+     "quote": "99.8% (1,219/1,221; 99.4–100.0)"
+    }
+   ],
+   "interference": [
+    {
+     "substance": "Nonoxynol-9",
+     "result": "interference",
+     "quote": "Nonoxynol-9 ≥ 1% w/v inhibits NG detection in vaginal swabs; no other interference"
+    }
+   ]
+  },
+  "4c7f345dc0e3cba6372bae92ed6187c4faa62178694d980ea4303f58bbd6bb50": {
+   "claims": [
+    {
+     "characteristic": "limit_of_detection",
+     "target": "CT",
+     "level": null,
+     "value": "100",
+     "unit": "IFU/mL",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "Limit of detection – CT\n100 IFU/mL"
+    },
+    {
+     "characteristic": "limit_of_detection",
+     "target": "NG",
+     "level": null,
+     "value": "5",
+     "unit": "CFU/mL",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "Limit of detection – NG\n5 CFU/mL"
+    },
+    {
+     "characteristic": "inclusivity",
+     "target": "CT",
+     "level": null,
+     "value": "15",
+     "unit": null,
+     "numerator": null,
+     "denominator": null,
+     "count": 15,
+     "quote": "15 CT serovars and 12 NG strains"
+    },
+    {
+     "characteristic": "inclusivity",
+     "target": "NG",
+     "level": null,
+     "value": "12",
+     "unit": null,
+     "numerator": null,
+     "denominator": null,
+     "count": 12,
+     "quote": "15 CT serovars and 12 NG strains"
+    },
+    {
+     "characteristic": "cross_reactivity",
+     "target": null,
+     "level": null,
+     "value": "52",
+     "unit": null,
+     "numerator": null,
+     "denominator": null,
+     "count": 52,
+     "quote": "No cross-reactivity with 52 organisms tested"
+    },
+    {
+     "characteristic": "precision",
+     "target": "CT",
+     "level": "3× LoD",
+     "value": "99.2",
+     "unit": "%",
+     "numerator": 119,
+     "denominator": 120,
+     "count": null,
+     "quote": "Precision at 3× LoD – CT\n99.2% (119/120)"
+    },
+    {
+     "characteristic": "precision",
+     "target": "NG",
+     "level": "3× LoD",
+     "value": "100",
+     "unit": "%",
+     "numerator": 120,
+     "denominator": 120,
+     "count": null,
+     "quote": "Precision at 3× LoD – NG\n100% (120/120)"
+    },
+    {
+     "characteristic": "clinical_sensitivity",
+     "target": "CT",
+     "level": null,
+     "value": "97.2",
+     "unit": "%",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "CT\n97.2% (94.3–98.6)\n99.6% (99.1–99.9)"
+    },
+    {
+     "characteristic": "clinical_specificity",
+     "target": "CT",
+     "level": null,
+     "value": "99.6",
+     "unit": "%",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "CT\n97.2% (94.3–98.6)\n99.6% (99.1–99.9)"
+    },
+    {
+     "characteristic": "clinical_sensitivity",
+     "target": "NG",
+     "level": null,
+     "value": "96.5",
+     "unit": "%",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "NG\n96.5% (92.6–98.4)\n99.8% (99.4–100.0)"
+    },
+    {
+     "characteristic": "clinical_specificity",
+     "target": "NG",
+     "level": null,
+     "value": "99.8",
+     "unit": "%",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "NG\n96.5% (92.6–98.4)\n99.8% (99.4–100.0)"
+    }
+   ],
+   "interference": [
+    {
+     "substance": "whole blood",
+     "result": "no_interference",
+     "quote": "No interference from whole blood (5%), mucin, leukocytes, seminal fluid, non-spermicidal lubricant, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "mucin",
+     "result": "no_interference",
+     "quote": "No interference from whole blood (5%), mucin, leukocytes, seminal fluid, non-spermicidal lubricant, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "leukocytes",
+     "result": "no_interference",
+     "quote": "No interference from whole blood (5%), mucin, leukocytes, seminal fluid, non-spermicidal lubricant, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "seminal fluid",
+     "result": "no_interference",
+     "quote": "No interference from whole blood (5%), mucin, leukocytes, seminal fluid, non-spermicidal lubricant, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "non-spermicidal lubricant",
+     "result": "no_interference",
+     "quote": "No interference from whole blood (5%), mucin, leukocytes, seminal fluid, non-spermicidal lubricant, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "clotrimazole",
+     "result": "no_interference",
+     "quote": "No interference from whole blood (5%), mucin, leukocytes, seminal fluid, non-spermicidal lubricant, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "metronidazole",
+     "result": "no_interference",
+     "quote": "No interference from whole blood (5%), mucin, leukocytes, seminal fluid, non-spermicidal lubricant, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "urine pH 4–9",
+     "result": "no_interference",
+     "quote": "No interference from whole blood (5%), mucin, leukocytes, seminal fluid, non-spermicidal lubricant, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "bilirubin",
+     "result": "no_interference",
+     "quote": "No interference from whole blood (5%), mucin, leukocytes, seminal fluid, non-spermicidal lubricant, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "albumin",
+     "result": "no_interference",
+     "quote": "No interference from whole blood (5%), mucin, leukocytes, seminal fluid, non-spermicidal lubricant, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "glucose",
+     "result": "no_interference",
+     "quote": "No interference from whole blood (5%), mucin, leukocytes, seminal fluid, non-spermicidal lubricant, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "Nonoxynol-9",
+     "result": "interference",
+     "quote": "Nonoxynol-9 (spermicide) at 1% w/v caused false-negative NG results in vaginal swabs (see Section 8)."
+    }
+   ]
+  },
+  "52b87ef52710f76bf312deda021f5ed77034b595539bc5fbf7d83942fbc05585": {
+   "status": "present",
+   "quote": "Use separate areas for reagent preparation, specimen handling and amplification; move in one direction only to avoid amplicon contamination."
+  },
+  "544878f52dc16a67ae9d7a977838c186453eb548a7c1b88a9bf67290f4826fc7": {
+   "status": "absent",
+   "quote": null
+  },
+  "59ed1077ff8bce7ff2792784647d23dac7c96798797c66e8a07f1fc770d26d1f": {
+   "statements": [
+    {
+     "specimen": "first_void_urine",
+     "collection": "unspecified",
+     "role": "stability_evidence",
+     "detail": "Up to 7 days at 2–8 °C; 24 h at 15–30 °C",
+     "quote": "Up to 7 days at 2–8 °C; 24 h at 15–30 °C"
+    },
+    {
+     "specimen": "endocervical_swab",
+     "collection": "unspecified",
+     "role": "stability_evidence",
+     "detail": "Up to 14 days at 2–8 °C; 3 freeze-thaw cycles",
+     "quote": "Up to 14 days at 2–8 °C; 3 freeze-thaw cycles"
+    },
+    {
+     "specimen": "first_void_urine",
+     "collection": "unspecified",
+     "role": "analytical_evidence",
+     "detail": null,
+     "quote": "Probit analysis, 3 lots, 24 replicates per level, 6 levels, in pooled negative FVU (CLSI EP17-A2)."
+    },
+    {
+     "specimen": "vaginal_swab",
+     "collection": "clinician",
+     "role": "analytical_evidence",
+     "detail": null,
+     "quote": "LoD was confirmed in clinician-collected vaginal swab and endocervical swab matrices (≥ 95% detection at the FVU LoD)."
+    },
+    {
+     "specimen": "endocervical_swab",
+     "collection": "unspecified",
+     "role": "analytical_evidence",
+     "detail": null,
+     "quote": "LoD was confirmed in clinician-collected vaginal swab and endocervical swab matrices (≥ 95% detection at the FVU LoD)."
+    }
+   ]
+  },
+  "5a3c6484f2fe3a6e2cacfe6deebf7ac448e08a97679b0aebff473822855fa423": {
+   "status": "partial",
+   "quote": "A panel of 48 organisms (bacteria, viruses, fungi, protozoa) including N. meningitidis, N. lactamica, N. cinerea, N. sicca, Trichomonas vaginalis, Candida albicans, Mycoplasma genitalium and HSV-2 was tested at ≥ 10^6 units/mL."
+  },
+  "5a6a41ba84c41e03afe5467f2e34728e60bfc802186b37de0be50372384980ee": {
+   "status": "present",
+   "quote": "Not for test-of-cure: residual DNA may give positive results; do not test within 21 days after completing therapy."
+  },
+  "5eaed595db5e6b172d9c3f5ba726cf1a70c6c133beb7aa8fb26fa6c2265bf564": {
+   "hasIntendedPurpose": true,
+   "statementQuote": "Qualitative real-time PCR for the detection and differentiation of C. trachomatis and N. gonorrhoeae DNA as an aid in diagnosis (see IFU ND-LB-201).",
+   "detectionQuote": "detection and differentiation of C. trachomatis and N. gonorrhoeae DNA",
+   "differentiates": true,
+   "functions": [
+    "aid_in_diagnosis"
+   ],
+   "functionQuote": "as an aid in diagnosis",
+   "minimumAge": null,
+   "populationTerm": null,
+   "populationQuote": null
+  },
+  "63539f45fecc41db3f2455c7604d6fff8bb8106f25afc6c0a3545d5bea867170": {
+   "status": "present",
+   "quote": "Handle all specimens and the positive control as potentially infectious. The positive control contains heat-inactivated organisms."
+  },
+  "67e56c3a97bb73375340993d0928d09fd3557c1a0eeb6c21c851f0258a966f02": {
+   "status": "present",
+   "quote": "It is not intended for self-testing or near-patient testing, for test-of-cure, or for specimens from other anatomical sites."
+  },
+  "6d52f334fb2d19137193fee677097a027164a4660b9bca7b11e154a8e66ab577": {
+   "status": "present",
+   "quote": "−\n−\nCt > 35 or absent\nInvalid – repeat from extraction"
+  },
+  "7877d54b50cc019dc732d630820e58e280b277f5bc93a6b0ee5818a60987b385": {
+   "status": "absent",
+   "quote": null
+  },
+  "798b12ac874490c47f22f7ca9a0376e33c6fc7ac1c00f6a2d5917243c966b838": {
+   "contradicted": false,
+   "docNumber": null,
+   "quote": null,
+   "explanation": null
+  },
+  "79bd5d45b0f68d4f9fd7185ca14c6fd00177920b75df27a0c7bd4f25ebe06345": {
+   "contradicted": false,
+   "docNumber": null,
+   "quote": null,
+   "explanation": null
+  },
+  "7a714a2188fb2b098549b51dc1ac817ff7ed4d6c75676f7fdd302cd4caeda83f": {
+   "statements": [
+    {
+     "specimen": "first_void_urine",
+     "collection": "unspecified",
+     "role": "claimed_use",
+     "detail": null,
+     "quote": "The NeckarAmp CT/NG Real-Time PCR Kit is a qualitative, semi-automated real-time polymerase chain reaction (PCR) test for the detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG) in first-void urine (male and female), clinician-collected vaginal swabs, and endocervical swabs collected in NeckarSwab transport medium (fictional)."
+    },
+    {
+     "specimen": "vaginal_swab",
+     "collection": "clinician",
+     "role": "claimed_use",
+     "detail": null,
+     "quote": "The NeckarAmp CT/NG Real-Time PCR Kit is a qualitative, semi-automated real-time polymerase chain reaction (PCR) test for the detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG) in first-void urine (male and female), clinician-collected vaginal swabs, and endocervical swabs collected in NeckarSwab transport medium (fictional)."
+    },
+    {
+     "specimen": "endocervical_swab",
+     "collection": "unspecified",
+     "role": "claimed_use",
+     "detail": null,
+     "quote": "The NeckarAmp CT/NG Real-Time PCR Kit is a qualitative, semi-automated real-time polymerase chain reaction (PCR) test for the detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG) in first-void urine (male and female), clinician-collected vaginal swabs, and endocervical swabs collected in NeckarSwab transport medium (fictional)."
+    },
+    {
+     "specimen": "first_void_urine",
+     "collection": "unspecified",
+     "role": "storage_claim",
+     "detail": "7 days at 2–8 °C; 24 h at 15–30 °C",
+     "quote": "7 days at 2–8 °C; 24 h at 15–30 °C"
+    },
+    {
+     "specimen": "vaginal_swab",
+     "collection": "clinician",
+     "role": "storage_claim",
+     "detail": "14 days at 2–8 °C",
+     "quote": "Vaginal swab (collected by a healthcare professional)"
+    },
+    {
+     "specimen": "endocervical_swab",
+     "collection": "unspecified",
+     "role": "storage_claim",
+     "detail": "14 days at 2–8 °C",
+     "quote": "14 days at 2–8 °C"
+    },
+    {
+     "specimen": "rectal_swab",
+     "collection": "unspecified",
+     "role": "not_validated",
+     "detail": null,
+     "quote": "Not validated for rectal, pharyngeal or ocular specimens."
+    },
+    {
+     "specimen": "pharyngeal_swab",
+     "collection": "unspecified",
+     "role": "not_validated",
+     "detail": null,
+     "quote": "Not validated for rectal, pharyngeal or ocular specimens."
+    },
+    {
+     "specimen": "ocular_swab",
+     "collection": "unspecified",
+     "role": "not_validated",
+     "detail": null,
+     "quote": "Not validated for rectal, pharyngeal or ocular specimens."
+    },
+    {
+     "specimen": "first_void_urine",
+     "collection": "unspecified",
+     "role": "clinical_evidence",
+     "detail": null,
+     "quote": "Study CPS-01, 1,392 individuals aged 16 years and older, first-void urine, clinician-collected vaginal and endocervical swabs."
+    },
+    {
+     "specimen": "vaginal_swab",
+     "collection": "clinician",
+     "role": "clinical_evidence",
+     "detail": null,
+     "quote": "Study CPS-01, 1,392 individuals aged 16 years and older, first-void urine, clinician-collected vaginal and endocervical swabs."
+    },
+    {
+     "specimen": "endocervical_swab",
+     "collection": "unspecified",
+     "role": "clinical_evidence",
+     "detail": null,
+     "quote": "Study CPS-01, 1,392 individuals aged 16 years and older, first-void urine, clinician-collected vaginal and endocervical swabs."
+    }
+   ]
+  },
+  "7f63bfa3683b3708ef5ded6c8b6b7a468da7557ead364baf6c6521a48b873f58": {
+   "statements": [
+    {
+     "specimen": "first_void_urine",
+     "collection": "unspecified",
+     "role": "claimed_use",
+     "detail": null,
+     "quote": "The test is a qualitative real-time PCR test for the detection of C. trachomatis and N. gonorrhoeae DNA in first-void urine, clinician-collected vaginal swabs and endocervical swabs."
+    },
+    {
+     "specimen": "vaginal_swab",
+     "collection": "clinician",
+     "role": "claimed_use",
+     "detail": null,
+     "quote": "The test is a qualitative real-time PCR test for the detection of C. trachomatis and N. gonorrhoeae DNA in first-void urine, clinician-collected vaginal swabs and endocervical swabs."
+    },
+    {
+     "specimen": "endocervical_swab",
+     "collection": "unspecified",
+     "role": "claimed_use",
+     "detail": null,
+     "quote": "The test is a qualitative real-time PCR test for the detection of C. trachomatis and N. gonorrhoeae DNA in first-void urine, clinician-collected vaginal swabs and endocervical swabs."
+    },
+    {
+     "specimen": "rectal_swab",
+     "collection": "unspecified",
+     "role": "not_validated",
+     "detail": null,
+     "quote": "Not validated for rectal, pharyngeal or ocular specimens."
+    },
+    {
+     "specimen": "pharyngeal_swab",
+     "collection": "unspecified",
+     "role": "not_validated",
+     "detail": null,
+     "quote": "Not validated for rectal, pharyngeal or ocular specimens."
+    },
+    {
+     "specimen": "ocular_swab",
+     "collection": "unspecified",
+     "role": "not_validated",
+     "detail": null,
+     "quote": "Not validated for rectal, pharyngeal or ocular specimens."
+    }
+   ]
+  },
+  "7fb79f2e2e37b160ad9052fba0315b9d7c66faccb617dbca6b4b44a9d6cede50": {
+   "claims": [
+    {
+     "characteristic": "limit_of_detection",
+     "target": "CT",
+     "level": null,
+     "value": "10",
+     "unit": "IFU/mL",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "LoD CT\n10 IFU/mL"
+    },
+    {
+     "characteristic": "limit_of_detection",
+     "target": "NG",
+     "level": null,
+     "value": "5",
+     "unit": "CFU/mL",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "LoD NG\n5 CFU/mL"
+    },
+    {
+     "characteristic": "cross_reactivity",
+     "target": null,
+     "level": null,
+     "value": null,
+     "unit": null,
+     "numerator": null,
+     "denominator": null,
+     "count": 48,
+     "quote": "Cross-reactivity\nNone (48 organisms)"
+    },
+    {
+     "characteristic": "precision",
+     "target": "CT",
+     "level": "3× LoD",
+     "value": "99.2",
+     "unit": "%",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "Precision (3× LoD)\nCT 99.2%; NG 100%"
+    },
+    {
+     "characteristic": "precision",
+     "target": "NG",
+     "level": "3× LoD",
+     "value": "100",
+     "unit": "%",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "Precision (3× LoD)\nCT 99.2%; NG 100%"
+    },
+    {
+     "characteristic": "clinical_sensitivity",
+     "target": "CT",
+     "level": null,
+     "value": "97.2",
+     "unit": "%",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "CT\n97.2% (94.3–98.6)"
+    },
+    {
+     "characteristic": "clinical_specificity",
+     "target": "CT",
+     "level": null,
+     "value": "99.6",
+     "unit": "%",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "CT\n97.2% (94.3–98.6)\n99.6% (99.1–99.9)"
+    },
+    {
+     "characteristic": "clinical_sensitivity",
+     "target": "NG",
+     "level": null,
+     "value": "96.5",
+     "unit": "%",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "NG\n96.5% (92.6–98.4)"
+    },
+    {
+     "characteristic": "clinical_specificity",
+     "target": "NG",
+     "level": null,
+     "value": "99.8",
+     "unit": "%",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "NG\n96.5% (92.6–98.4)\n99.8% (99.4–100.0)"
+    }
+   ],
+   "interference": [
+    {
+     "substance": "spermicide (nonoxynol-9)",
+     "result": "interference",
+     "quote": "False-negative NG results may occur in vaginal swabs contaminated with spermicide (nonoxynol-9)."
+    }
+   ]
+  },
+  "7fdcc7bc9f75084e128a0add7d23954f0468f80949eb3eedda23f38924147624": {
+   "status": "partial",
+   "quote": "False-negative NG results may occur in vaginal swabs contaminated with spermicide (nonoxynol-9)."
+  },
+  "90c58bd71a8c67868fd4725c91cada1da4271b15039430443910ec30b03ee3f3": {
+   "status": "present",
+   "quote": "Not for test-of-cure; residual DNA may be detected. Do not test within 21 days after completing therapy."
+  },
+  "93b55885a9dc9e5bb207ba2c51017876e206775af8125c907c6c906f68b91623": {
+   "addsClaim": false,
+   "note": "Removed rectal swabs from the intended purpose and specimen storage table, and added rectal specimens to the limitations section to align with ND-PE-602, ND-RM-501, and ND-SSP-801.",
+   "edits": [
+    {
+     "paragraph": 4,
+     "action": "replace",
+     "find": "endocervical swabs and rectal swabs collected in NeckarSwab transport medium (fictional)",
+     "replace": "and endocervical swabs collected in NeckarSwab transport medium (fictional)",
+     "reason": "Remove unsupported rectal swab claim from the intended purpose."
+    },
+    {
+     "paragraph": 40,
+     "action": "delete_row",
+     "find": "Rectal swab",
+     "replace": "",
+     "reason": "Remove rectal swab row from specimen collection, transport and storage table."
+    },
+    {
+     "paragraph": 82,
+     "action": "replace",
+     "find": "Not validated for pharyngeal or ocular specimens.",
+     "replace": "Not validated for rectal, pharyngeal or ocular specimens.",
+     "reason": "Align limitations with ND-SSP-801 stating rectal specimens are not validated."
+    }
+   ]
+  },
+  "9704c2d15b1f25fdae6bd8ae1aefd88700c4185ef4146f1bc0a1a39ee5e3de66": {
+   "hasIntendedPurpose": true,
+   "statementQuote": "The NeckarAmp CT/NG Real-Time PCR Kit is a qualitative, semi-automated real-time polymerase chain reaction (PCR) test for the detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG) in first-void urine (male and female), clinician-collected vaginal swabs and endocervical swabs collected in NeckarSwab transport medium (fictional).",
+   "detectionQuote": "detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG)",
+   "differentiates": true,
+   "functions": [
+    "aid_in_diagnosis"
+   ],
+   "functionQuote": "as an aid in the diagnosis",
+   "minimumAge": 16,
+   "populationTerm": "individuals",
+   "populationQuote": "symptomatic and asymptomatic individuals aged 16 years and older"
+  },
+  "9a3e817051a31c53013ca65d2bcb9438ac40c0a077f8af6356f278decf7051c5": {
+   "claims": [
+    {
+     "characteristic": "limit_of_detection",
+     "target": "CT",
+     "level": null,
+     "value": "10",
+     "unit": "IFU/mL",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "Limit of detection – CT\n10 IFU/mL"
+    },
+    {
+     "characteristic": "limit_of_detection",
+     "target": "NG",
+     "level": null,
+     "value": "5",
+     "unit": "CFU/µL",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "Limit of detection – NG\n5 CFU/µL"
+    },
+    {
+     "characteristic": "inclusivity",
+     "target": null,
+     "level": null,
+     "value": null,
+     "unit": null,
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "15 CT serovars and 12 NG strains"
+    },
+    {
+     "characteristic": "cross_reactivity",
+     "target": null,
+     "level": null,
+     "value": null,
+     "unit": null,
+     "numerator": null,
+     "denominator": null,
+     "count": 52,
+     "quote": "No cross-reactivity with 52 organisms tested"
+    },
+    {
+     "characteristic": "precision",
+     "target": "CT",
+     "level": "3× LoD",
+     "value": "100",
+     "unit": "%",
+     "numerator": 120,
+     "denominator": 120,
+     "count": null,
+     "quote": "Precision at 3× LoD – CT\n100% (120/120)"
+    },
+    {
+     "characteristic": "precision",
+     "target": "NG",
+     "level": "3× LoD",
+     "value": "100",
+     "unit": "%",
+     "numerator": 120,
+     "denominator": 120,
+     "count": null,
+     "quote": "Precision at 3× LoD – NG\n100% (120/120)"
+    },
+    {
+     "characteristic": "clinical_sensitivity",
+     "target": "CT",
+     "level": null,
+     "value": "97.2",
+     "unit": "%",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "CT\n97.2% (94.3–98.6)"
+    },
+    {
+     "characteristic": "clinical_specificity",
+     "target": "CT",
+     "level": null,
+     "value": "99.6",
+     "unit": "%",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "CT\n99.6% (99.1–99.9)"
+    },
+    {
+     "characteristic": "clinical_sensitivity",
+     "target": "NG",
+     "level": null,
+     "value": "96.5",
+     "unit": "%",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "NG\n96.5% (92.6–98.4)"
+    },
+    {
+     "characteristic": "clinical_specificity",
+     "target": "NG",
+     "level": null,
+     "value": "99.9",
+     "unit": "%",
+     "numerator": null,
+     "denominator": null,
+     "count": null,
+     "quote": "NG\n99.9% (99.4–100.0)"
+    }
+   ],
+   "interference": [
+    {
+     "substance": "whole blood (5%)",
+     "result": "no_interference",
+     "quote": "No interference was observed with whole blood (5%), mucin, leukocytes, seminal fluid, vaginal lubricants and spermicides, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "mucin",
+     "result": "no_interference",
+     "quote": "No interference was observed with whole blood (5%), mucin, leukocytes, seminal fluid, vaginal lubricants and spermicides, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "leukocytes",
+     "result": "no_interference",
+     "quote": "No interference was observed with whole blood (5%), mucin, leukocytes, seminal fluid, vaginal lubricants and spermicides, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "seminal fluid",
+     "result": "no_interference",
+     "quote": "No interference was observed with whole blood (5%), mucin, leukocytes, seminal fluid, vaginal lubricants and spermicides, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "vaginal lubricants and spermicides",
+     "result": "no_interference",
+     "quote": "No interference was observed with whole blood (5%), mucin, leukocytes, seminal fluid, vaginal lubricants and spermicides, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "clotrimazole",
+     "result": "no_interference",
+     "quote": "No interference was observed with whole blood (5%), mucin, leukocytes, seminal fluid, vaginal lubricants and spermicides, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "metronidazole",
+     "result": "no_interference",
+     "quote": "No interference was observed with whole blood (5%), mucin, leukocytes, seminal fluid, vaginal lubricants and spermicides, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "urine pH 4–9",
+     "result": "no_interference",
+     "quote": "No interference was observed with whole blood (5%), mucin, leukocytes, seminal fluid, vaginal lubricants and spermicides, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "bilirubin",
+     "result": "no_interference",
+     "quote": "No interference was observed with whole blood (5%), mucin, leukocytes, seminal fluid, vaginal lubricants and spermicides, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "albumin",
+     "result": "no_interference",
+     "quote": "No interference was observed with whole blood (5%), mucin, leukocytes, seminal fluid, vaginal lubricants and spermicides, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    },
+    {
+     "substance": "glucose",
+     "result": "no_interference",
+     "quote": "No interference was observed with whole blood (5%), mucin, leukocytes, seminal fluid, vaginal lubricants and spermicides, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+    }
+   ]
+  },
+  "a68524e236212a0dd274a22be1d3e95b72083e47ef7a64657718f91867eb3372": {
+   "contradicted": false,
+   "docNumber": null,
+   "quote": null,
+   "explanation": null
+  },
+  "af15c9b61407c6d8b25b24d5248ff3ba21d834a45f5b4bc279bfd6426c2f3503": {
+   "contradicted": false,
+   "docNumber": null,
+   "quote": null,
+   "explanation": null
+  },
+  "af3e3a2b43ba6589c6edce2ba6390971b376754069ec6c30e4365a6bddd82242": {
+   "status": "present",
+   "quote": "Do not use vaginal swabs collected after use of spermicide-containing products (nonoxynol-9): NG may not be detected (false negative)."
+  },
+  "b6a485f7b6a1ef1258203c02fcca4ec20d6884a8a9d715e673164dbaa9153496": {
+   "status": "present",
+   "quote": "Not for test-of-cure; residual DNA may be detected. Do not test within 21 days after completing therapy."
+  },
+  "b84aa272aed4082b36f50c24bba9d176e32cf0717becced4db4c4be3ce963232": {
+   "contradicted": true,
+   "docNumber": "ND-TD-101",
+   "quote": "Heat-inactivated cultured C. trachomatis (serovar D) and N. gonorrhoeae in buffer",
+   "explanation": "The justification claims the device contains no material of biological origin, but the kit components include heat-inactivated cultured bacteria and human genomic DNA."
+  },
+  "bb587e7f582782141ca3cf6f59657612c9c99c3ae5787dcdd634fc045d483dd7": {
+   "contradicted": false,
+   "docNumber": null,
+   "quote": null,
+   "explanation": null
+  },
+  "bd9b5ae5773bc0f23023d064b4b14cbe2d0605a1de2834cad0f77d0f43fcfa4d": {
+   "contradicted": false,
+   "docNumber": null,
+   "quote": null,
+   "explanation": null
+  },
+  "bfee36fbcb008dfce0b5a2b34f4752053892fca0239a3ae3b2b790447a95ec9b": {
+   "status": "present",
+   "quote": "Store at −25 °C to −15 °C."
+  },
+  "c422b3feb3405bc8ffaa117bcdccd870629738e6caaed876139d32d97a97aec2": {
+   "hasIntendedPurpose": true,
+   "statementQuote": "Qualitative real-time PCR for the detection and differentiation of C. trachomatis and N. gonorrhoeae DNA as an aid in diagnosis (see IFU ND-LB-201).",
+   "detectionQuote": "detection and differentiation of C. trachomatis and N. gonorrhoeae DNA",
+   "differentiates": true,
+   "functions": [
+    "aid_in_diagnosis"
+   ],
+   "functionQuote": "as an aid in diagnosis",
+   "minimumAge": null,
+   "populationTerm": null,
+   "populationQuote": null
+  },
+  "c85e893cabdc3433f14e73798982f20e6068e6a574935edc079c02689af7bceb": {
+   "hasIntendedPurpose": true,
+   "statementQuote": "The NeckarAmp CT/NG Real-Time PCR Kit is a qualitative, semi-automated real-time polymerase chain reaction (PCR) test for the detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG) in first-void urine (male and female), clinician-collected vaginal swabs and endocervical swabs collected in NeckarSwab transport medium (fictional).",
+   "detectionQuote": "detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG)",
+   "differentiates": true,
+   "functions": [
+    "screening",
+    "aid_in_diagnosis"
+   ],
+   "functionQuote": "intended for screening and as an aid in the diagnosis",
+   "minimumAge": 16,
+   "populationTerm": "individuals",
+   "populationQuote": "symptomatic and asymptomatic individuals aged 16 years and older"
+  },
+  "c9c546494a73f343b437de7b32650c01d0985b1fcae56774921d1e007e093704": {
+   "hasIntendedPurpose": true,
+   "statementQuote": "The NeckarAmp CT/NG Real-Time PCR Kit is a qualitative, semi-automated real-time polymerase chain reaction (PCR) test for the detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG) in first-void urine (male and female), clinician-collected vaginal swabs, and endocervical swabs collected in NeckarSwab transport medium (fictional).",
+   "detectionQuote": "detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG)",
+   "differentiates": true,
+   "functions": [
+    "aid_in_diagnosis"
+   ],
+   "functionQuote": "an aid in the diagnosis",
+   "minimumAge": 16,
+   "populationTerm": "individuals",
+   "populationQuote": "symptomatic and asymptomatic individuals aged 16 years and older"
+  },
+  "ccd5fd6246392231b846f60929a0c69d253353c0a3ffee8455c4db024016d08e": {
+   "statements": [
+    {
+     "specimen": "first_void_urine",
+     "collection": "unspecified",
+     "role": "claimed_use",
+     "detail": null,
+     "quote": "The NeckarAmp CT/NG Real-Time PCR Kit is a qualitative, semi-automated real-time polymerase chain reaction (PCR) test for the detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG) in first-void urine (male and female), clinician-collected vaginal swabs and endocervical swabs collected in NeckarSwab transport medium (fictional)."
+    },
+    {
+     "specimen": "vaginal_swab",
+     "collection": "clinician",
+     "role": "claimed_use",
+     "detail": null,
+     "quote": "The NeckarAmp CT/NG Real-Time PCR Kit is a qualitative, semi-automated real-time polymerase chain reaction (PCR) test for the detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG) in first-void urine (male and female), clinician-collected vaginal swabs and endocervical swabs collected in NeckarSwab transport medium (fictional)."
+    },
+    {
+     "specimen": "endocervical_swab",
+     "collection": "unspecified",
+     "role": "claimed_use",
+     "detail": null,
+     "quote": "The NeckarAmp CT/NG Real-Time PCR Kit is a qualitative, semi-automated real-time polymerase chain reaction (PCR) test for the detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG) in first-void urine (male and female), clinician-collected vaginal swabs and endocervical swabs collected in NeckarSwab transport medium (fictional)."
+    },
+    {
+     "specimen": "other",
+     "collection": "unspecified",
+     "role": "not_validated",
+     "detail": "specimens from other anatomical sites",
+     "quote": "It is not intended for self-testing or near-patient testing, for test-of-cure, or for specimens from other anatomical sites."
+    },
+    {
+     "specimen": "first_void_urine",
+     "collection": "unspecified",
+     "role": "analytical_evidence",
+     "detail": null,
+     "quote": "LoD CT (FVU)"
+    },
+    {
+     "specimen": "vaginal_swab",
+     "collection": "unspecified",
+     "role": "analytical_evidence",
+     "detail": null,
+     "quote": "Nonoxynol-9 ≥ 1% w/v inhibits NG detection in vaginal swabs; no other interference"
+    },
+    {
+     "specimen": "first_void_urine",
+     "collection": "unspecified",
+     "role": "clinical_evidence",
+     "detail": null,
+     "quote": "Specimens: FVU (first-void urine), clinician-collected vaginal swab, endocervical swab."
+    },
+    {
+     "specimen": "vaginal_swab",
+     "collection": "clinician",
+     "role": "clinical_evidence",
+     "detail": null,
+     "quote": "Specimens: FVU (first-void urine), clinician-collected vaginal swab, endocervical swab."
+    },
+    {
+     "specimen": "endocervical_swab",
+     "collection": "unspecified",
+     "role": "clinical_evidence",
+     "detail": null,
+     "quote": "Specimens: FVU (first-void urine), clinician-collected vaginal swab, endocervical swab."
+    },
+    {
+     "specimen": "rectal_swab",
+     "collection": "unspecified",
+     "role": "not_validated",
+     "detail": null,
+     "quote": "Rectal and pharyngeal specimens were not studied."
+    },
+    {
+     "specimen": "pharyngeal_swab",
+     "collection": "unspecified",
+     "role": "not_validated",
+     "detail": null,
+     "quote": "Rectal and pharyngeal specimens were not studied."
+    }
+   ]
+  },
+  "d0b7d4b3ab3fc16a900deef5798ca9c6124267c331cd7aeaa4101f2d7b5c92fd": {
+   "status": "partial",
+   "quote": "Use separate areas for reagent preparation, specimen handling and amplification; move in one direction only to avoid amplicon contamination."
+  },
+  "d19ca75f7e2967e2eebf5b98c6b985a394fc2bb347baf54f946800dfc976f0d4": {
+   "hasIntendedPurpose": true,
+   "statementQuote": "The test is a qualitative real-time PCR test for the detection of C. trachomatis and N. gonorrhoeae DNA in first-void urine, clinician-collected vaginal swabs and endocervical swabs.",
+   "detectionQuote": "detection of C. trachomatis and N. gonorrhoeae DNA",
+   "differentiates": false,
+   "functions": [
+    "aid_in_diagnosis"
+   ],
+   "functionQuote": "an aid in the diagnosis",
+   "minimumAge": 16,
+   "populationTerm": "individuals",
+   "populationQuote": "symptomatic and asymptomatic individuals aged 16 years and older"
+  },
+  "dcead67113f0c905a50824584a7febb213bccb28e2d97029d534af60124d3763": {
+   "hasIntendedPurpose": true,
+   "statementQuote": "The NeckarAmp CT/NG Real-Time PCR Kit is a qualitative, semi-automated real-time polymerase chain reaction (PCR) test for the detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG) in first-void urine (male and female), clinician-collected vaginal swabs, endocervical swabs and rectal swabs collected in NeckarSwab transport medium (fictional).",
+   "detectionQuote": "detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG)",
+   "differentiates": true,
+   "functions": [
+    "aid_in_diagnosis"
+   ],
+   "functionQuote": "aid in the diagnosis",
+   "minimumAge": 16,
+   "populationTerm": "individuals",
+   "populationQuote": "symptomatic and asymptomatic individuals aged 16 years and older"
+  },
+  "e7bb571a07347c039e953ea47be08909206063e5e73401219da9c2d1c96b9086": {
+   "status": "present",
+   "quote": "[Temperature limit]\n2 °C – 8 °C"
+  },
+  "e86d78fe799ada38992439ed797d25ea14f627686aaf87133b1f5a0aedb8d569": {
+   "statements": [
+    {
+     "specimen": "first_void_urine",
+     "collection": "unspecified",
+     "role": "claimed_use",
+     "detail": null,
+     "quote": "The NeckarAmp CT/NG Real-Time PCR Kit is a qualitative, semi-automated real-time polymerase chain reaction (PCR) test for the detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG) in first-void urine (male and female), clinician-collected vaginal swabs and endocervical swabs collected in NeckarSwab transport medium (fictional)."
+    },
+    {
+     "specimen": "vaginal_swab",
+     "collection": "clinician",
+     "role": "claimed_use",
+     "detail": null,
+     "quote": "The NeckarAmp CT/NG Real-Time PCR Kit is a qualitative, semi-automated real-time polymerase chain reaction (PCR) test for the detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG) in first-void urine (male and female), clinician-collected vaginal swabs and endocervical swabs collected in NeckarSwab transport medium (fictional)."
+    },
+    {
+     "specimen": "endocervical_swab",
+     "collection": "unspecified",
+     "role": "claimed_use",
+     "detail": null,
+     "quote": "The NeckarAmp CT/NG Real-Time PCR Kit is a qualitative, semi-automated real-time polymerase chain reaction (PCR) test for the detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG) in first-void urine (male and female), clinician-collected vaginal swabs and endocervical swabs collected in NeckarSwab transport medium (fictional)."
+    },
+    {
+     "specimen": "other",
+     "collection": "unspecified",
+     "role": "not_validated",
+     "detail": null,
+     "quote": "It is not intended for self-testing or near-patient testing, for test-of-cure, or for specimens from other anatomical sites."
+    }
+   ]
+  },
+  "e8810d60acc42472dc88e9bc097cfc14516802d619cd26ad0c6c39cb87638c51": {
+   "contradicted": false,
+   "docNumber": null,
+   "quote": null,
+   "explanation": null
+  },
+  "e9283fb0fba3be2c575c5a4ad9aa4d95038b19a4031bb775fcbc5dfd4efa313b": {
+   "status": "partial",
+   "quote": "False-negative NG results may occur in vaginal swabs contaminated with spermicide (nonoxynol-9)."
+  },
+  "ee1cdbfa038e645a09ed4f4985abf282251d0462ad7290c6c7c89dcbc602ba29": {
+   "statements": [
+    {
+     "specimen": "first_void_urine",
+     "collection": "unspecified",
+     "role": "claimed_use",
+     "detail": null,
+     "quote": "The NeckarAmp CT/NG Real-Time PCR Kit is a qualitative, semi-automated real-time polymerase chain reaction (PCR) test for the detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG) in first-void urine (male and female), clinician-collected vaginal swabs, endocervical swabs and rectal swabs collected in NeckarSwab transport medium (fictional)."
+    },
+    {
+     "specimen": "vaginal_swab",
+     "collection": "clinician",
+     "role": "claimed_use",
+     "detail": null,
+     "quote": "The NeckarAmp CT/NG Real-Time PCR Kit is a qualitative, semi-automated real-time polymerase chain reaction (PCR) test for the detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG) in first-void urine (male and female), clinician-collected vaginal swabs, endocervical swabs and rectal swabs collected in NeckarSwab transport medium (fictional)."
+    },
+    {
+     "specimen": "endocervical_swab",
+     "collection": "unspecified",
+     "role": "claimed_use",
+     "detail": null,
+     "quote": "The NeckarAmp CT/NG Real-Time PCR Kit is a qualitative, semi-automated real-time polymerase chain reaction (PCR) test for the detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG) in first-void urine (male and female), clinician-collected vaginal swabs, endocervical swabs and rectal swabs collected in NeckarSwab transport medium (fictional)."
+    },
+    {
+     "specimen": "rectal_swab",
+     "collection": "unspecified",
+     "role": "claimed_use",
+     "detail": null,
+     "quote": "The NeckarAmp CT/NG Real-Time PCR Kit is a qualitative, semi-automated real-time polymerase chain reaction (PCR) test for the detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG) in first-void urine (male and female), clinician-collected vaginal swabs, endocervical swabs and rectal swabs collected in NeckarSwab transport medium (fictional)."
+    },
+    {
+     "specimen": "first_void_urine",
+     "collection": "unspecified",
+     "role": "storage_claim",
+     "detail": "7 days at 2–8 °C; 24 h at 15–30 °C",
+     "quote": "7 days at 2–8 °C; 24 h at 15–30 °C"
+    },
+    {
+     "specimen": "vaginal_swab",
+     "collection": "clinician",
+     "role": "storage_claim",
+     "detail": "14 days at 2–8 °C",
+     "quote": "14 days at 2–8 °C"
+    },
+    {
+     "specimen": "endocervical_swab",
+     "collection": "unspecified",
+     "role": "storage_claim",
+     "detail": "14 days at 2–8 °C",
+     "quote": "14 days at 2–8 °C"
+    },
+    {
+     "specimen": "rectal_swab",
+     "collection": "unspecified",
+     "role": "storage_claim",
+     "detail": "14 days at 2–8 °C",
+     "quote": "14 days at 2–8 °C"
+    },
+    {
+     "specimen": "pharyngeal_swab",
+     "collection": "unspecified",
+     "role": "not_validated",
+     "detail": null,
+     "quote": "Not validated for pharyngeal or ocular specimens."
+    },
+    {
+     "specimen": "ocular_swab",
+     "collection": "unspecified",
+     "role": "not_validated",
+     "detail": null,
+     "quote": "Not validated for pharyngeal or ocular specimens."
+    },
+    {
+     "specimen": "first_void_urine",
+     "collection": "unspecified",
+     "role": "clinical_evidence",
+     "detail": null,
+     "quote": "Study CPS-01, 1,392 individuals aged 16 years and older, first-void urine, clinician-collected vaginal and endocervical swabs."
+    },
+    {
+     "specimen": "vaginal_swab",
+     "collection": "clinician",
+     "role": "clinical_evidence",
+     "detail": null,
+     "quote": "Study CPS-01, 1,392 individuals aged 16 years and older, first-void urine, clinician-collected vaginal and endocervical swabs."
+    },
+    {
+     "specimen": "endocervical_swab",
+     "collection": "unspecified",
+     "role": "clinical_evidence",
+     "detail": null,
+     "quote": "Study CPS-01, 1,392 individuals aged 16 years and older, first-void urine, clinician-collected vaginal and endocervical swabs."
+    }
+   ]
+  },
+  "f2ccb58f1b167d11112caafd629d867c8041b3c14a046e21a8d95595965141b8": {
+   "status": "present",
+   "quote": "Not validated for rectal, pharyngeal or ocular specimens."
+  },
+  "f7cd42950df01993f6f8f0171fa10bac755b98c5e0e35b3da201e26ed56aed94": {
+   "status": "present",
+   "quote": "Not validated for rectal, pharyngeal or ocular specimens."
+  },
+  "f80945385e9489de581234abf94ca756d17d4be33691f7e833d8d2bbde1f0220": {
+   "hasIntendedPurpose": true,
+   "statementQuote": "The NeckarAmp CT/NG Real-Time PCR Kit is a qualitative, semi-automated real-time polymerase chain reaction (PCR) test for the detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG) in first-void urine (male and female), clinician-collected vaginal swabs and endocervical swabs collected in NeckarSwab transport medium (fictional).",
+   "detectionQuote": "detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG)",
+   "differentiates": true,
+   "functions": [
+    "aid_in_diagnosis"
+   ],
+   "functionQuote": "aid in the diagnosis",
+   "minimumAge": 16,
+   "populationTerm": "individuals",
+   "populationQuote": "symptomatic and asymptomatic individuals aged 16 years and older"
+  }
+ }
+}

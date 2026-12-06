@@ -1,3 +1,5 @@
+import { MOCK_DOSSIER_DIR } from "@/lib/dossier/eval/mock-dossier";
+import { applyDocxPatch, listDocxParagraphs } from "@/lib/dossier/patch/docx-patch";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -61,5 +63,33 @@ describe("docxBufferToPreviewHtml", () => {
     });
     expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;.docx");
     expect(html).not.toContain("<img src=x onerror=alert(1)>");
+  });
+});
+
+describe("docxBufferToPreviewHtml with tracked changes", () => {
+  const ifu = fs.readFileSync(path.join(MOCK_DOSSIER_DIR, "v1/07_ND-LB-201_Instructions_for_use.docx"));
+  const intended = listDocxParagraphs(ifu).find((p) => p.text.includes("and rectal swabs collected"))!;
+  const rectalRow = listDocxParagraphs(ifu).find((p) => p.text === "Rectal swab")!;
+  const { buffer: patched } = applyDocxPatch(
+    ifu,
+    [
+      { kind: "replace", paragraph: intended.index, find: "vaginal swabs, endocervical swabs and rectal swabs collected", replace: "vaginal swabs and endocervical swabs collected" },
+      { kind: "delete_row", paragraph: rectalRow.index },
+    ],
+    { author: "Andrei (AI-drafted)", date: "2026-12-06T12:00:00Z", comment: "AI-generated text (EU AI Act Art. 50(2))" }
+  );
+
+  it("shows insertions, deletions (including a deleted table row) and the comment", async () => {
+    const html = await docxBufferToPreviewHtml(patched, { trackedChanges: true });
+    expect(html).toMatch(/<del>[^<]*rectal<\/del>/);
+    expect(html).toMatch(/<ins>[^<]*and endocervical<\/ins>/);
+    expect(html).toMatch(/<del>Rectal swab<\/del>/);
+    expect(html).toContain("Art. 50(2)");
+  });
+
+  it("keeps the plain preview unchanged: accepted text, no markup", async () => {
+    const html = await docxBufferToPreviewHtml(patched);
+    expect(html).not.toContain("<del>");
+    expect(html).not.toContain("Art. 50(2)");
   });
 });
