@@ -120,10 +120,10 @@ Verification shorthand used below:
   committed golden file. Any diff fails.
 - **Live:** the scratch server on port 3200 (`andrei_dossier_e2e`, stub LLM),
   driven by Playwright or by hand.
-- **Perf:** snapshot wall time for the IVD mock dossier on port 3200, and LLM
-  calls that miss the recording. The baseline is measured in P5 before anything
-  changes. Fails at > 120 % of baseline time, or at any recording miss on the
-  IVD mock.
+- **Perf:** engine wall time on the IVD mock dossier with the replayed LLM
+  (`scripts/eval/dossier-perf.ts`, median of 7), and LLM calls that miss the
+  recording. The baseline is measured in P5 before anything changes. Fails at
+  > 120 % of baseline time, or at any recording miss on the IVD mock.
 
 ### Track 0: subtract and baseline
 
@@ -152,7 +152,7 @@ Verification shorthand used below:
 - [ ] Result: every later unit proves "IVD behaviour unchanged" by a test, not by inspection
 - [ ] Unit: golden test passes on trunk; deliberately editing one citation fails it
 - [ ] Live: run S1 on port 3200, wall time recorded below
-- [ ] Perf: **baseline:** `____ s` S1, `____ s` S2, recording misses `0`
+- [x] Perf: **baseline (2026-12-06, `pnpm exec tsx scripts/eval/dossier-perf.ts 7`):** engine median 267 ms on v1, 323 ms on v1 → v2, recording misses 0. Bound for later units: 320 ms / 388 ms, 0 misses
 
 ### Track A: frameworks, no behaviour change
 
