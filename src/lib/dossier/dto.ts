@@ -148,7 +148,6 @@ export const FINDING_KIND_LABEL: Record<string, { label: string; hint: string }>
   unsupported_claim: { label: "Unsupported claim", hint: "A claim with no evidence behind it." },
   outdated_reference: { label: "Outdated reference", hint: "A revision that is not the current one." },
   na_without_reason: { label: "N/A without reason", hint: "Marked not applicable with no justification." },
-  format: { label: "Format", hint: "The document does not follow the required format." },
 };
 
 export function findingKindLabel(kind: string): string {

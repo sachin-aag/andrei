@@ -56,8 +56,7 @@ export type FindingKind =
   | "na_without_reason"
   | "unsupported_claim"
   | "incomplete"
-  | "outdated_reference"
-  | "format";
+  | "outdated_reference";
 
 export type FindingDraft = {
   checkId: string;

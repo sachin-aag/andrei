@@ -577,7 +577,7 @@ CP3 and CP4 were combined into one checkpoint at the user's request.
 - **Kind tag.** Each finding card shows its kind next to severity
   (Inconsistency, Missing, Incomplete, Unsupported claim, Outdated reference,
   N/A without reason, Format), with a one-line hint; also in the PDF report and a
-  Kind column in the XLSX. `format` is declared but no check produces it yet.
+  Kind column in the XLSX. (`format` was removed in plan 2: no check produced it.)
 - **The reviewer chooses which side is right** (`patch/choices.ts`). Draft a fix
   became **Choose & fix**; the check's own assumption is preselected.
   - Inconsistency: one option per value, with the documents that say it. Taking
