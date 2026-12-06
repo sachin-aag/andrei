@@ -230,6 +230,49 @@ test.describe("dossiers", () => {
     await expect(page.getByTestId("dossier-scope-status")).toContainText("Not confirmed", { timeout: 30_000 });
   });
 
+  test("scope form: the US market opens the FDA fields; values persist; EU-only sections hide", async ({ page }) => {
+    dossierId = await createDossierViaUi(page, uniqueDossierName("US scope"));
+    await dossierTab(page, "Scope").click();
+    const form = page.getByTestId("dossier-scope-form");
+    await expect(form.getByTestId("dossier-scope-us")).toHaveCount(0);
+
+    await form.getByLabel("US (FDA: 510(k), De Novo, PMA)").check();
+    await form.getByLabel("EU (IVDR)").uncheck();
+    const us = form.getByTestId("dossier-scope-us");
+    await expect(us).toBeVisible();
+    await expect(form.getByText("EU classification (IVDR)")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Confirm scope" }).click();
+    await expect(page.getByTestId("dossier-scope-missing")).toContainText("FDA class, FDA pathway, Product code, Regulation number");
+
+    await form.getByLabel("Manufacturer name").fill("Neckar Diagnostics GmbH");
+    await form.getByLabel("Trade name").fill("NeckarAmp CT/NG Real-Time PCR Kit");
+    await us.getByRole("radio", { name: "II", exact: true }).click();
+    await us.getByLabel("Pathway").click();
+    await page.getByRole("option", { name: "510(k) premarket notification" }).click();
+    await us.getByLabel("Product code").fill("mkz");
+    await expect(us.getByLabel("Product code")).toHaveValue("MKZ");
+    await us.getByLabel("Regulation number").fill("21 CFR 866.3390");
+    await expect(page.getByTestId("dossier-scope-missing")).toContainText("Predicate device");
+    await us.getByLabel("Predicate 510(k) number").fill("k201234");
+    await expect(page.getByTestId("dossier-scope-save-status")).toContainText("Draft saved", { timeout: 15_000 });
+
+    await page.reload();
+    await expect(us.getByLabel("Product code")).toHaveValue("MKZ", { timeout: 30_000 });
+    await expect(us.getByLabel("Regulation number")).toHaveValue("866.3390");
+    await expect(us.getByLabel("Predicate 510(k) number")).toHaveValue("K201234");
+    await page.getByRole("button", { name: "Confirm scope" }).click();
+    await expect(page).toHaveURL(/\/documents$/, { timeout: 30_000 });
+
+    // Unticking the US keeps the typed values for when it is ticked again.
+    await dossierTab(page, "Scope").click();
+    await form.getByLabel("EU (IVDR)").check();
+    await form.getByLabel("US (FDA: 510(k), De Novo, PMA)").uncheck();
+    await expect(us).toHaveCount(0);
+    await form.getByLabel("US (FDA: 510(k), De Novo, PMA)").check();
+    await expect(us.getByLabel("Product code")).toHaveValue("MKZ");
+  });
+
   test("scope drafts autosave, including when the user leaves right after typing", async ({ page }) => {
     dossierId = await createDossierViaUi(page, uniqueDossierName("Autosave"));
     await dossierTab(page, "Scope").click();

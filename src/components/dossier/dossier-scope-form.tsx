@@ -43,6 +43,14 @@ import {
   LEGACY_STATUSES,
   missingRequiredScopeFields,
   samplingCodeHint,
+  DEVICE_TYPE_LABEL,
+  US_CLASSES,
+  US_PATHWAY_LABEL,
+  US_PATHWAYS,
+  US_USE_TYPE_LABEL,
+  US_USE_TYPES,
+  type UsPredicate,
+  type UsScope,
   type DossierScope,
   type DossierVariant,
 } from "@/lib/dossier/scope";
@@ -56,7 +64,7 @@ type Hint = {
 };
 type Hints = Partial<Record<keyof DossierScope, Hint>>;
 
-const SUGGESTION_TARGET: Record<ScopeCandidateField, keyof DossierScope> = {
+const SUGGESTION_TARGET: Partial<Record<ScopeCandidateField, keyof DossierScope>> = {
   manufacturerName: "manufacturerName",
   srn: "srn",
   tradeName: "tradeName",
@@ -68,6 +76,32 @@ const SUGGESTION_TARGET: Record<ScopeCandidateField, keyof DossierScope> = {
   certificateNumber: "certificateNumbers",
   conformityRoute: "conformityRoute",
 };
+
+type UsHintKey = "deviceClass" | "productCode" | "regulationNumber" | "submissionNumber" | "predicate";
+type UsHints = Partial<Record<UsHintKey, Hint>>;
+
+/** US pre-fill candidates → fields of the scope's `us` block. */
+const US_SUGGESTION_TARGET: Partial<Record<ScopeCandidateField, UsHintKey>> = {
+  usClass: "deviceClass",
+  usProductCode: "productCode",
+  usRegulationNumber: "regulationNumber",
+  usSubmissionNumber: "submissionNumber",
+  usPredicate: "predicate",
+};
+
+function usValue(us: UsScope, key: UsHintKey): string {
+  if (key === "predicate") return us.predicates[0]?.submissionNumber ?? "";
+  return us[key] ?? "";
+}
+
+function withUsValue(us: UsScope, key: UsHintKey, value: string): UsScope {
+  if (key === "predicate") {
+    const [first, ...rest] = us.predicates;
+    return { ...us, predicates: [{ ...(first ?? { name: "", manufacturer: "" }), submissionNumber: value }, ...rest] };
+  }
+  if (key === "deviceClass") return { ...us, deviceClass: (US_CLASSES as readonly string[]).includes(value) ? (value as UsScope["deviceClass"]) : us.deviceClass };
+  return { ...us, [key]: value };
+}
 
 const splitList = (value: string) =>
   value
@@ -120,6 +154,7 @@ export function DossierScopeForm({
   const [scope, setScope] = useState(initialScope);
   const [confirmedAt, setConfirmedAt] = useState(initialConfirmedAt);
   const [hints, setHints] = useState<Hints>({});
+  const [usHints, setUsHints] = useState<UsHints>({});
   const [confirming, setConfirming] = useState(false);
   const [showMissing, setShowMissing] = useState(false);
   const [prefilling, setPrefilling] = useState(false);
@@ -252,6 +287,19 @@ export function DossierScopeForm({
     return { ...hint, onUse: canEdit && hint.documentValue ? () => applyDocumentValues([target]) : undefined };
   };
 
+  function applyUsDocumentValue(key: UsHintKey) {
+    const value = usHints[key]?.documentValue;
+    if (!value) return;
+    setScope((current) => ({ ...current, us: withUsValue(current.us, key, value) }));
+    setConfirmedAt(null);
+    setUsHints((current) => ({ ...current, [key]: { ...current[key]!, documentValue: undefined } }));
+  }
+  const usHintFor = (key: UsHintKey): BoundHint | undefined => {
+    const hint = usHints[key];
+    if (!hint) return undefined;
+    return { ...hint, onUse: canEdit && hint.documentValue ? () => applyUsDocumentValue(key) : undefined };
+  };
+
   async function prefill() {
     setPrefilling(true);
     try {
@@ -266,6 +314,20 @@ export function DossierScopeForm({
       const next = { ...scope };
       const nextHints: Hints = {};
       let filled = 0;
+      const nextUsHints: UsHints = {};
+      for (const [field, key] of Object.entries(US_SUGGESTION_TARGET) as [ScopeCandidateField, UsHintKey][]) {
+        const suggestion = suggestions[field];
+        if (!suggestion) continue;
+        nextUsHints[key] = { source: suggestion.source.filename, alternatives: suggestion.alternatives };
+        const current = usValue(next.us, key);
+        if (current) {
+          if (current !== suggestion.value) nextUsHints[key]!.documentValue = suggestion.value;
+          continue;
+        }
+        filled += 1;
+        next.us = withUsValue(next.us, key, suggestion.value);
+      }
+      setUsHints(nextUsHints);
       for (const [field, target] of Object.entries(SUGGESTION_TARGET) as [ScopeCandidateField, keyof DossierScope][]) {
         const suggestion = suggestions[field];
         if (!suggestion) continue;
@@ -366,6 +428,24 @@ export function DossierScopeForm({
           </div>
         )}
 
+        <Section title="Markets">
+          <Field label="Markets" required missing={flag("Market")} help="Each market adds its own checks, slots and requirements. Unticking a market keeps what you typed for it.">
+            <div className="flex gap-4 pt-2 text-sm" data-testid="dossier-scope-markets">
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={scope.marketsEu} disabled={disabled} onChange={(e) => update("marketsEu", e.target.checked)} />
+                EU (IVDR)
+              </label>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={scope.marketsUs} disabled={disabled} onChange={(e) => update("marketsUs", e.target.checked)} />
+                US (FDA: 510(k), De Novo, PMA)
+              </label>
+            </div>
+          </Field>
+          <Field label="Device type">
+            <Input value={DEVICE_TYPE_LABEL[scope.product]} disabled readOnly />
+          </Field>
+        </Section>
+
         <Section title="Manufacturer">
           <Field label="Manufacturer name" required missing={flag("Manufacturer")} hint={hintFor("manufacturerName")}>
             <Input value={scope.manufacturerName} disabled={disabled} onChange={(e) => update("manufacturerName", e.target.value)} />
@@ -376,12 +456,12 @@ export function DossierScopeForm({
         </Section>
 
         <Section title="Device identity">
-          <Field label="Trade name" hint={hintFor("tradeName")}>
+          <Field label="Trade name" required={scope.marketsUs} missing={flag("Trade name")} hint={hintFor("tradeName")}>
             <Input value={scope.tradeName} disabled={disabled} onChange={(e) => update("tradeName", e.target.value)} />
           </Field>
           <Field
             label="Basic UDI-DI(s) in scope"
-            required
+            required={scope.marketsEu}
             missing={flag("Basic UDI-DI")}
             hint={hintFor("basicUdiDis")}
             help="The scope key: the notified body samples one Basic UDI-DI. Separate several with commas."
@@ -402,7 +482,9 @@ export function DossierScopeForm({
           </div>
         </Section>
 
-        <Section title="Classification">
+        {scope.marketsEu && (
+        <>
+        <Section title="EU classification (IVDR)">
           <Field label="Class" required missing={flag("Class")} hint={hintFor("deviceClass")}>
             <div className="flex gap-2" role="radiogroup" aria-label="Class">
               {IVDR_CLASSES.map((value) => (
@@ -474,7 +556,7 @@ export function DossierScopeForm({
           </div>
         </Section>
 
-        <Section title="Notified body and certificate">
+        <Section title="EU notified body and certificate">
           <Field label="Conformity assessment route" hint={hintFor("conformityRoute")}>
             <ScopeSelect
               value={scope.conformityRoute}
@@ -517,8 +599,21 @@ export function DossierScopeForm({
             <Input type="date" value={scope.certificateExpiry} disabled={disabled} onChange={(e) => update("certificateExpiry", e.target.value)} />
           </Field>
         </Section>
+        </>
+        )}
 
-        <Section title="Legacy status, markets and purpose">
+        {scope.marketsUs && (
+          <UsScopeSection
+            us={scope.us}
+            disabled={disabled}
+            flag={flag}
+            hintFor={(key) => usHintFor(key)}
+            onChange={(us) => update("us", us)}
+          />
+        )}
+
+        {scope.marketsEu && (
+        <Section title="EU legacy status">
           <Field label="Legacy status">
             <ScopeSelect
               value={scope.legacyStatus}
@@ -560,18 +655,10 @@ export function DossierScopeForm({
               </p>
             </>
           )}
-          <Field label="Markets">
-            <div className="flex gap-4 pt-2 text-sm">
-              <label className="flex items-center gap-2">
-                <input type="checkbox" checked={scope.marketsEu} disabled={disabled} onChange={(e) => update("marketsEu", e.target.checked)} />
-                EU
-              </label>
-              <label className="flex items-center gap-2">
-                <input type="checkbox" checked={scope.marketsUs} disabled={disabled} onChange={(e) => update("marketsUs", e.target.checked)} />
-                US (510(k), De Novo, PMA)
-              </label>
-            </div>
-          </Field>
+        </Section>
+        )}
+
+        <Section title="Purpose">
           <Field label="Dossier purpose">
             <ScopeSelect
               value={scope.dossierPurpose ?? ""}
@@ -838,5 +925,122 @@ function VariantsTable({
       )}
       {hint && <HintLine hint={hint} />}
     </div>
+  );
+}
+
+function UsScopeSection({
+  us,
+  disabled,
+  flag,
+  hintFor,
+  onChange,
+}: {
+  us: UsScope;
+  disabled: boolean;
+  flag: (name: string) => boolean;
+  hintFor: (key: UsHintKey) => BoundHint | undefined;
+  onChange: (us: UsScope) => void;
+}) {
+  const set = <K extends keyof UsScope>(key: K, value: UsScope[K]) => onChange({ ...us, [key]: value });
+  const predicates = us.predicates.length > 0 ? us.predicates : [{ submissionNumber: "", name: "", manufacturer: "" }];
+  const setPredicate = (index: number, patch: Partial<UsPredicate>) =>
+    set(
+      "predicates",
+      predicates.map((p, i) => (i === index ? { ...p, ...patch } : p)).filter((p, i) => i === 0 || p.submissionNumber || p.name)
+    );
+  return (
+    <fieldset className="rounded-lg border border-[var(--border)] bg-[var(--card)] p-4" data-testid="dossier-scope-us">
+      <legend className="px-1 text-sm font-semibold">United States (FDA)</legend>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field label="FDA class" required missing={flag("FDA class")} hint={hintFor("deviceClass")}>
+          <div className="flex gap-2" role="radiogroup" aria-label="FDA class">
+            {US_CLASSES.map((value) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={us.deviceClass === value}
+                disabled={disabled}
+                onClick={() => set("deviceClass", value)}
+                className={cn(
+                  "h-9 w-12 rounded-md border text-sm font-medium transition-colors",
+                  us.deviceClass === value ? "border-[var(--brand-600)] bg-[var(--brand-600)] text-white" : "border-[var(--border)] hover:bg-[var(--muted)]"
+                )}
+              >
+                {value}
+              </button>
+            ))}
+          </div>
+        </Field>
+        <Field label="Pathway" required missing={flag("FDA pathway")}>
+          <ScopeSelect value={us.pathway ?? ""} disabled={disabled} placeholder="Select a pathway" onChange={(value) => set("pathway", (value || null) as UsScope["pathway"])}>
+            {US_PATHWAYS.map((pathway) => (
+              <SelectItem key={pathway} value={pathway}>
+                {US_PATHWAY_LABEL[pathway]}
+              </SelectItem>
+            ))}
+          </ScopeSelect>
+        </Field>
+        <Field label="Product code" required missing={flag("Product code")} hint={hintFor("productCode")} help="Three letters, from the FDA product classification database.">
+          <Input value={us.productCode} disabled={disabled} maxLength={3} placeholder="MKZ" onChange={(e) => set("productCode", e.target.value.toUpperCase().replace(/[^A-Z]/g, ""))} />
+        </Field>
+        <Field label="Regulation number" required={us.pathway !== "de_novo"} missing={flag("Regulation number")} hint={hintFor("regulationNumber")} help="21 CFR section, e.g. 866.3390.">
+          <Input value={us.regulationNumber} disabled={disabled} placeholder="866.3390" onChange={(e) => set("regulationNumber", e.target.value.replace(/^21\s*CFR\s*/i, "").replace(/[^\d.]/g, ""))} />
+        </Field>
+        <Field label="Use" help="Decides the Rx / OTC labelling statements checked.">
+          <ScopeSelect value={us.useType ?? ""} disabled={disabled} placeholder="Prescription or OTC" onChange={(value) => set("useType", (value || null) as UsScope["useType"])}>
+            {US_USE_TYPES.map((useType) => (
+              <SelectItem key={useType} value={useType}>
+                {US_USE_TYPE_LABEL[useType]}
+              </SelectItem>
+            ))}
+          </ScopeSelect>
+        </Field>
+        <Field label="Submission number" hint={hintFor("submissionNumber")} help="Once FDA assigns it (K, DEN or P number).">
+          <Input value={us.submissionNumber} disabled={disabled} placeholder="K261234" onChange={(e) => set("submissionNumber", e.target.value.toUpperCase().replace(/\s/g, ""))} />
+        </Field>
+        {us.pathway === "510k" && (
+          <div className="space-y-2 sm:col-span-2" data-missing={flag("Predicate device") ? "true" : undefined}>
+            <Label>
+              Predicate device(s)<span className="ml-0.5 text-[var(--destructive)]">*</span>
+            </Label>
+            {predicates.map((predicate, index) => (
+              <div key={index} className="grid grid-cols-1 gap-2 sm:grid-cols-[9rem_1fr_1fr_auto]" data-testid="dossier-scope-predicate">
+                <Input
+                  aria-label="Predicate 510(k) number"
+                  value={predicate.submissionNumber}
+                  disabled={disabled}
+                  placeholder="K201234"
+                  className={cn(flag("Predicate device") && index === 0 && "border-[var(--destructive)]")}
+                  onChange={(e) => setPredicate(index, { submissionNumber: e.target.value.toUpperCase().replace(/\s/g, "") })}
+                />
+                <Input aria-label="Predicate device name" value={predicate.name} disabled={disabled} placeholder="Device name" onChange={(e) => setPredicate(index, { name: e.target.value })} />
+                <Input aria-label="Predicate manufacturer" value={predicate.manufacturer} disabled={disabled} placeholder="Manufacturer" onChange={(e) => setPredicate(index, { manufacturer: e.target.value })} />
+                <Button type="button" variant="ghost" size="icon" aria-label="Remove predicate" disabled={disabled || predicates.length === 1} onClick={() => set("predicates", predicates.filter((_, i) => i !== index))}>
+                  <Trash2 className="size-4" aria-hidden />
+                </Button>
+              </div>
+            ))}
+            {flag("Predicate device") && <p className="text-xs text-[var(--destructive)]">Required to confirm the scope.</p>}
+            {hintFor("predicate") && <HintLine hint={hintFor("predicate")!} />}
+            <Button type="button" variant="outline" size="sm" disabled={disabled || predicates.length >= 10} onClick={() => set("predicates", [...predicates, { submissionNumber: "", name: "", manufacturer: "" }])}>
+              <Plus className="size-4" aria-hidden />
+              Add predicate
+            </Button>
+          </div>
+        )}
+        <div className="sm:col-span-2">
+          <Field label="Indications for use" help="As on Form FDA 3881. The checks compare the 510(k) summary and labelling against it.">
+            <textarea
+              value={us.indicationsForUse}
+              disabled={disabled}
+              rows={4}
+              onChange={(e) => set("indicationsForUse", e.target.value)}
+              className="w-full rounded-md border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-sm"
+            />
+          </Field>
+        </div>
+      </div>
+    </fieldset>
   );
 }
