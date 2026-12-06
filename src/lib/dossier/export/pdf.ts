@@ -174,15 +174,17 @@ export async function buildDossierPdf(report: DossierReportData): Promise<{ buff
   w.heading("Scope");
   w.pairs(scopeRows(report.scope));
 
-  w.heading("Readiness by area");
+  for (const view of report.readinessViews) {
+  w.heading(report.readinessViews.length > 1 ? `Readiness by area: ${view.title}` : "Readiness by area");
   w.text("No single score: per area, the documents present or missing and the findings still open.", { size: 8.5, color: MUTED, gap: 6 });
-  for (const area of report.readiness.filter((a) => a.status !== "empty")) {
+  for (const area of view.areas.filter((a) => a.status !== "empty")) {
     const status = { gaps: "Gaps", to_review: "To review", ready: "No open gaps", empty: "" }[area.status];
     w.text(`${area.ref} · ${area.label}: ${status}`, { bold: true, gap: 0 });
     w.text(
       `${area.slots.present} present, ${area.slots.missing} missing${area.slots.notApplicable ? `, ${area.slots.notApplicable} not applicable` : ""}. Open findings: ${area.open.high} high, ${area.open.medium} medium, ${area.open.low} low.`,
       { indent: 10, color: MUTED, gap: 5 }
     );
+  }
   }
 
   const diff = report.diff.diff;

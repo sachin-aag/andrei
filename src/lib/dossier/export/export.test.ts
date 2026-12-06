@@ -6,7 +6,7 @@ import { buildDossierPdf, pdfSafeText } from "@/lib/dossier/export/pdf";
 import { buildDossierXlsx } from "@/lib/dossier/export/xlsx";
 import { MOCK_DOSSIER_SCOPE } from "@/lib/dossier/eval/mock-dossier";
 import { buildMatrix } from "@/lib/dossier/matrix";
-import { computeReadiness } from "@/lib/dossier/readiness";
+import { computeReadiness, READINESS_SCHEMES, sortGapsFirst } from "@/lib/dossier/readiness";
 import { applicabilityScopeOf } from "@/lib/dossier/scope";
 import type { DossierReportData } from "@/lib/dossier/server/report";
 
@@ -32,6 +32,7 @@ const report = (): DossierReportData => ({
   checks: [],
   slots: [{ key: "ifu", label: "IFU", group: "labelling", impact: 1, applicability: "required", state: "present", reason: null, files: [{ versionId: "v1", filename: "ifu.docx", sectionAnchor: null }] }],
   readiness: computeReadiness([{ key: "ifu", state: "present" }, { key: "pmpf", state: "missing" }], [], new Map()),
+  readinessViews: [{ market: "eu", title: "Notified body readiness", areas: computeReadiness([{ key: "ifu", state: "present" }, { key: "pmpf", state: "missing" }], [], new Map()) }],
   documents: [],
   diff: { snapshots: [], from: null, to: null, diff: null },
   attestations: [{ id: "a", snapshotId: "s2", signerName: "M. Muster", meaning: "reviewed", statement: "I reviewed S2.", contentHash: "abc", findingCounts: {}, signedAt: "2026-12-05T11:00:00.000Z" }],
@@ -49,6 +50,33 @@ describe("gap report exports", () => {
     expect(findings.getRow(2).getCell(8).value).toContain('ND-SSP-801 §5.2 Analytical performance: "LoD CT\n5 IFU/mL"');
     expect(findings.getRow(3).getCell(13).value).toBe("Rejected");
     expect(findings.getRow(2).getCell(3).value).toBe("Inconsistency");
+  });
+
+  it("adds an eSTAR column and the eSTAR readiness view for the US market", async () => {
+    const base = report();
+    const usFinding = { ...base.findings[0]!, checkId: "US-02", markets: ["us" as const], docNumbers: ["ND-US-004"] };
+    const { buffer } = await buildDossierXlsx({
+      ...base,
+      findings: [usFinding],
+      documents: [{ versionId: "v4", docNumber: "ND-US-004", title: "SE comparison", filename: "se.docx", revision: "1", issueDate: null, slots: ["us_se_comparison"], sha256: "x" }] as unknown as typeof base.documents,
+      readinessViews: [
+        ...base.readinessViews,
+        { market: "us", title: "FDA eSTAR readiness", areas: computeReadiness([{ key: "us_se_comparison", state: "present" }], [], new Map(), READINESS_SCHEMES.us) },
+      ],
+    });
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(buffer as unknown as ArrayBuffer);
+    const findings = workbook.getWorksheet("Findings")!;
+    const header = (findings.getRow(1).values as string[]).filter(Boolean);
+    expect(header).toContain("eSTAR section");
+    expect(findings.getRow(2).getCell(header.indexOf("eSTAR section") + 1).value).toBe("Predicates and substantial equivalence");
+    const views = new Set(workbook.getWorksheet("Readiness")!.getColumn(1).values.slice(2));
+    expect(views).toEqual(new Set(["Notified body readiness", "FDA eSTAR readiness"]));
+  });
+
+  it("puts eSTAR sections with gaps first", () => {
+    const areas = sortGapsFirst(computeReadiness([{ key: "labels", state: "missing" }, { key: "us_cover_letter", state: "present" }], [], new Map(), READINESS_SCHEMES.us));
+    expect(areas[0]!.key).toBe("estar_labeling");
   });
 
   it("writes a PDF even when quotes hold characters the standard fonts cannot encode", async () => {

@@ -460,6 +460,13 @@ test.describe("dossiers", () => {
     // IVDR-only checks are not part of a US-only dossier.
     await expect(page.getByText("Basic UDI-DI identical everywhere")).toHaveCount(0);
     await expect(page.getByTestId("finding-market")).toHaveCount(0);
+
+    // Overview: the eSTAR view, sections with gaps first.
+    await dossierTab(page, "Overview").click();
+    const estar = page.getByTestId("readiness-us");
+    await expect(estar).toContainText("Predicates and substantial equivalence");
+    await expect(estar.locator("li").first()).toHaveAttribute("data-status", "gaps");
+    await expect(page.getByTestId("readiness-eu")).toHaveCount(0);
   });
 
   test("EU + US: findings that apply to one market are tagged and can be filtered", async ({ page }) => {
