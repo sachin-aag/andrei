@@ -76,4 +76,6 @@ export type ApplicabilityScope = {
   flags: readonly DeviceFlag[];
   /** Markets the device is placed on; absent means the EU only (fixtures written before plan 2). */
   markets?: readonly Market[];
+  /** FDA pathway, when the US market is on (decides 510(k)-only slots and rows). */
+  usPathway?: "510k" | "de_novo" | "pma" | "exempt" | null;
 };

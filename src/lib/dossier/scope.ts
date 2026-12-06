@@ -202,8 +202,13 @@ export function parseStoredScope(raw: unknown): DossierScope {
   return parsed.success ? parsed.data : EMPTY_DOSSIER_SCOPE;
 }
 
-export function applicabilityScopeOf(scope: Pick<DossierScope, "product" | "deviceClass" | "flags" | "marketsEu" | "marketsUs">): ApplicabilityScope {
-  return { deviceClass: scope.deviceClass as IvdrClass | null, flags: scope.flags as DeviceFlag[], markets: activeMarkets(scope) };
+export function applicabilityScopeOf(scope: Pick<DossierScope, "product" | "deviceClass" | "flags" | "marketsEu" | "marketsUs"> & { us?: Pick<UsScope, "pathway"> }): ApplicabilityScope {
+  return {
+    deviceClass: scope.deviceClass as IvdrClass | null,
+    flags: scope.flags as DeviceFlag[],
+    markets: activeMarkets(scope),
+    ...(scope.marketsUs ? { usPathway: scope.us?.pathway ?? null } : {}),
+  };
 }
 
 /** Fields that must be filled before the scope can be confirmed. */

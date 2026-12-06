@@ -96,6 +96,20 @@ describe("slot rules", () => {
     expect(ifu!.confidence).toBeGreaterThanOrEqual(0.9);
   });
 
+  it("sorts US submission documents by title and filename", () => {
+    const cases: [string, string, string][] = [
+      ["01_Cover_letter.docx", "Cover letter", "us_cover_letter"],
+      ["02_Form_FDA_3881.docx", "Indications for Use (Form FDA 3881)", "us_indications_form"],
+      ["03_510k_Summary.docx", "510(k) Summary", "us_510k_summary"],
+      ["04_SE_comparison.docx", "Substantial equivalence comparison", "us_se_comparison"],
+      ["05_Truthful_and_accurate.docx", "Truthful and accurate statement", "us_truthful_accurate"],
+      ["06_Cybersecurity.docx", "Software documentation and cybersecurity", "us_software_cyber"],
+    ];
+    for (const [filename, title, slot] of cases) {
+      expect(suggestSlots({ ...base, filename, title, docNumber: null })[0], title).toMatchObject({ slot });
+    }
+  });
+
   it("queues a title-only match and drops a filename-only one", () => {
     expect(suggestSlots({ ...base, filename: "scan_0042.pdf", title: "EU declaration of conformity", docNumber: null })[0]!.confidence).toBeLessThan(0.9);
     expect(suggestSlots({ ...base, filename: "IFU_final.pdf", title: null, docNumber: null })).toEqual([]);
@@ -146,6 +160,26 @@ describe("slot rules", () => {
       ],
     });
     expect(shared).toEqual([]);
+  });
+});
+
+describe("slots by market", () => {
+  const ivd = { deviceClass: "C" as const, flags: [] };
+  it("an EU-only dossier has no US slots; a US-only dossier has no EU-only slots", () => {
+    const eu = requiredSlots(ivd).map((s) => s.key);
+    expect(eu.some((key) => key.startsWith("us_"))).toBe(false);
+    expect(eu).toContain("eu_doc");
+    const us = requiredSlots({ ...ivd, markets: ["us"], usPathway: "510k" }).map((s) => s.key);
+    expect(us).toEqual(expect.arrayContaining(["us_indications_form", "us_510k_summary", "us_se_comparison", "ifu", "labels", "risk_management"]));
+    expect(us).not.toContain("eu_doc");
+    expect(us).not.toContain("gspr_checklist");
+    expect(us).not.toContain("us_software_cyber");
+  });
+
+  it("510(k)-only slots drop out for a De Novo; software adds the cybersecurity slot", () => {
+    const deNovo = requiredSlots({ ...ivd, markets: ["us"], usPathway: "de_novo", flags: ["software"] }).map((s) => s.key);
+    expect(deNovo).not.toContain("us_510k_summary");
+    expect(deNovo).toContain("us_software_cyber");
   });
 });
 

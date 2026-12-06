@@ -1,3 +1,4 @@
+import type { Market } from "@/lib/dossier/frameworks";
 import type {
   ApplicabilityScope,
   DeviceFlag,
@@ -20,6 +21,7 @@ export const SLOT_GROUPS = [
   "verification",
   "performance_evaluation",
   "post_market",
+  "us_submission",
   "other",
 ] as const;
 export type SlotGroup = (typeof SLOT_GROUPS)[number];
@@ -34,6 +36,7 @@ export const SLOT_GROUP_LABELS: Record<SlotGroup, string> = {
   verification: "Verification",
   performance_evaluation: "Performance evaluation",
   post_market: "Post-market",
+  us_submission: "US submission",
   other: "Other",
 };
 
@@ -47,6 +50,10 @@ export type SlotApplicability = {
    * findings, FDA letters). Never reported missing.
    */
   onlyWhenPresent?: boolean;
+  /** Markets the slot belongs to; omitted = every market (plan 2). */
+  markets?: readonly Market[];
+  /** FDA pathways the slot applies to (US slots); omitted = every pathway. */
+  usPathways?: readonly NonNullable<ApplicabilityScope["usPathway"]>[];
 };
 
 export type SlotDefinition = {
@@ -83,7 +90,7 @@ export const DOSSIER_SLOTS: readonly SlotDefinition[] = [
     label: "NB application form",
     impact: NORMAL,
     scored: true,
-    applicability: { classes: ["B", "C", "D"] },
+    applicability: { markets: ["eu"], classes: ["B", "C", "D"] },
     keywords: ["application form", "nb application"],
   },
   {
@@ -92,7 +99,7 @@ export const DOSSIER_SLOTS: readonly SlotDefinition[] = [
     label: "NB certificate(s)",
     impact: HIGH,
     scored: true,
-    applicability: { classes: ["B", "C", "D"] },
+    applicability: { markets: ["eu"], classes: ["B", "C", "D"] },
     keywords: ["certificate", "ec certificate", "eu certificate"],
   },
   {
@@ -101,7 +108,7 @@ export const DOSSIER_SLOTS: readonly SlotDefinition[] = [
     label: "NB findings / deficiency list",
     impact: HIGH,
     scored: true,
-    applicability: { onlyWhenPresent: true },
+    applicability: { markets: ["eu"], onlyWhenPresent: true },
     keywords: ["deficiency", "nb findings", "nonconformit", "technical documentation assessment report"],
   },
   {
@@ -110,7 +117,7 @@ export const DOSSIER_SLOTS: readonly SlotDefinition[] = [
     label: "FDA AI request letter / response",
     impact: NORMAL,
     scored: true,
-    applicability: { onlyWhenPresent: true },
+    applicability: { onlyWhenPresent: true, markets: ["us"] },
     keywords: ["additional information", "ai request", "deficiency letter", "ai letter"],
   },
   // Identity (5)
@@ -144,6 +151,7 @@ export const DOSSIER_SLOTS: readonly SlotDefinition[] = [
     label: "Qualification and classification rationale",
     impact: HIGH,
     scored: true,
+    applicability: { markets: ["eu"] },
     keywords: ["classification", "qualification"],
   },
   {
@@ -177,6 +185,7 @@ export const DOSSIER_SLOTS: readonly SlotDefinition[] = [
     label: "EU declaration of conformity",
     impact: CORE,
     scored: true,
+    applicability: { markets: ["eu"] },
     keywords: ["declaration of conformity", "eu doc", "doc_"],
   },
   {
@@ -185,7 +194,7 @@ export const DOSSIER_SLOTS: readonly SlotDefinition[] = [
     label: "SSP",
     impact: HIGH,
     scored: true,
-    applicability: { classes: ["C", "D"] },
+    applicability: { markets: ["eu"], classes: ["C", "D"] },
     keywords: ["summary of safety and performance", "ssp"],
   },
   // Design and manufacturing (2)
@@ -203,6 +212,7 @@ export const DOSSIER_SLOTS: readonly SlotDefinition[] = [
     label: "Manufacturing description and sites",
     impact: NORMAL,
     scored: true,
+    applicability: { markets: ["eu"] },
     keywords: ["manufacturing", "production", "site list", "process validation"],
   },
   // GSPR (1)
@@ -212,6 +222,7 @@ export const DOSSIER_SLOTS: readonly SlotDefinition[] = [
     label: "GSPR checklist",
     impact: CORE,
     scored: true,
+    applicability: { markets: ["eu"] },
     keywords: ["gspr", "general safety and performance", "essential requirements"],
   },
   // Risk (1)
@@ -258,6 +269,7 @@ export const DOSSIER_SLOTS: readonly SlotDefinition[] = [
     label: "Performance evaluation plan (PEP)",
     impact: HIGH,
     scored: true,
+    applicability: { markets: ["eu"] },
     keywords: ["performance evaluation plan", "pep"],
   },
   {
@@ -266,6 +278,7 @@ export const DOSSIER_SLOTS: readonly SlotDefinition[] = [
     label: "Scientific validity report",
     impact: HIGH,
     scored: true,
+    applicability: { markets: ["eu"] },
     keywords: ["scientific validity"],
   },
   {
@@ -282,6 +295,7 @@ export const DOSSIER_SLOTS: readonly SlotDefinition[] = [
     label: "Performance evaluation report (PER)",
     impact: CORE,
     scored: true,
+    applicability: { markets: ["eu"] },
     keywords: ["performance evaluation report", "per"],
   },
   // Post-market (3)
@@ -291,6 +305,7 @@ export const DOSSIER_SLOTS: readonly SlotDefinition[] = [
     label: "PMS plan",
     impact: HIGH,
     scored: true,
+    applicability: { markets: ["eu"] },
     keywords: ["post-market surveillance plan", "pms plan", "post market surveillance plan"],
   },
   {
@@ -299,6 +314,7 @@ export const DOSSIER_SLOTS: readonly SlotDefinition[] = [
     label: "PMPF plan / PMPF evaluation report",
     impact: NORMAL,
     scored: true,
+    applicability: { markets: ["eu"] },
     keywords: ["pmpf", "post-market performance follow-up"],
   },
   {
@@ -307,7 +323,63 @@ export const DOSSIER_SLOTS: readonly SlotDefinition[] = [
     label: "PMS report (A, B) / PSUR (C, D)",
     impact: NORMAL,
     scored: true,
+    applicability: { markets: ["eu"] },
     keywords: ["psur", "periodic safety update", "pms report", "post-market surveillance report"],
+  },
+  // US submission (plan 2, P9): FDA-only parts of a 510(k) / De Novo / PMA
+  {
+    key: "us_cover_letter",
+    group: "us_submission",
+    label: "Cover letter / eSTAR",
+    impact: HIGH,
+    scored: true,
+    applicability: { markets: ["us"] },
+    keywords: ["cover letter", "estar"],
+  },
+  {
+    key: "us_indications_form",
+    group: "us_submission",
+    label: "Indications for use (Form FDA 3881)",
+    impact: CORE,
+    scored: true,
+    applicability: { markets: ["us"] },
+    keywords: ["form 3881", "fda 3881", "indications for use"],
+  },
+  {
+    key: "us_510k_summary",
+    group: "us_submission",
+    label: "510(k) summary or statement",
+    impact: CORE,
+    scored: true,
+    applicability: { markets: ["us"], usPathways: ["510k"] },
+    keywords: ["510(k) summary", "510k summary", "510(k) statement"],
+  },
+  {
+    key: "us_se_comparison",
+    group: "us_submission",
+    label: "Substantial equivalence comparison",
+    impact: CORE,
+    scored: true,
+    applicability: { markets: ["us"], usPathways: ["510k"] },
+    keywords: ["substantial equivalence", "predicate comparison", "se comparison"],
+  },
+  {
+    key: "us_truthful_accurate",
+    group: "us_submission",
+    label: "Truthful and accurate statement",
+    impact: NORMAL,
+    scored: true,
+    applicability: { markets: ["us"], usPathways: ["510k"] },
+    keywords: ["truthful and accurate"],
+  },
+  {
+    key: "us_software_cyber",
+    group: "us_submission",
+    label: "Software documentation and cybersecurity",
+    impact: NORMAL,
+    scored: true,
+    applicability: { markets: ["us"], anyFlag: ["software"] },
+    keywords: ["cybersecurity", "software documentation", "sbom", "level of concern", "documentation level"],
   },
   // Unscored
   {
@@ -361,8 +433,11 @@ export function slotApplicability(
   const rule = slot.applicability;
   if (!slot.scored) return "if_present";
   if (!rule) return "required";
+  const markets = scope.markets ?? ["eu"];
+  if (rule.markets && !rule.markets.some((market) => markets.includes(market))) return "not_applicable";
   if (rule.onlyWhenPresent) return "if_present";
-  if (rule.classes && scope.deviceClass && !rule.classes.includes(scope.deviceClass)) {
+  if (rule.usPathways && scope.usPathway && !rule.usPathways.includes(scope.usPathway)) return "not_applicable";
+  if (rule.classes && markets.includes("eu") && scope.deviceClass && !rule.classes.includes(scope.deviceClass)) {
     return "not_applicable";
   }
   if (rule.anyFlag && !rule.anyFlag.some((flag) => scope.flags.includes(flag))) {

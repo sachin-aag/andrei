@@ -45,6 +45,13 @@ const TITLE_RULES: readonly { slot: string; pattern: RegExp }[] = [
   { slot: "pms_plan", pattern: /\b(post[- ]market surveillance plan|pms plan)\b/i },
   { slot: "pmpf", pattern: /\b(pmpf|post[- ]market performance follow[- ]up)\b/i },
   { slot: "pms_report_psur", pattern: /\b(psur|periodic safety update|post[- ]market surveillance report|pms report)\b/i },
+  // US submission (plan 2, P9)
+  { slot: "us_cover_letter", pattern: /\b(cover letter|estar)\b/i },
+  { slot: "us_indications_form", pattern: /\b(form (fda )?3881|indications for use( statement| form)?)\b/i },
+  { slot: "us_510k_summary", pattern: /\b510\s?\(?k\)? (summary|statement)\b/i },
+  { slot: "us_se_comparison", pattern: /\b(substantial equivalence|predicate (device )?comparison)\b/i },
+  { slot: "us_truthful_accurate", pattern: /\btruthful and accurate\b/i },
+  { slot: "us_software_cyber", pattern: /\b(cybersecurity|software documentation|software bill of materials|sbom)\b/i },
   { slot: "qms_not_td", pattern: /\b(sop|standard operating procedure|quality manual|training record)\b/i },
 ];
 
