@@ -182,6 +182,7 @@ export const DEMO_PACK: CustomerPack = {
     "investigation_report",
     "design_verification",
     "generic_document",
+    "biocompatibility_assessment",
   ],
   hiddenInvestigationSections: [],
   investigationTemplateFile: "investigation-report-template.docx",
@@ -209,6 +210,7 @@ export const QSR_PROMPT_VERSION = "3xper-qsr-f06-v3";
 export const CVP_PROMPT_VERSION = "3xper-cvp-f08-v5";
 export const FIR_PROMPT_VERSION = "mj-fir-sop-017-f01-r01-v1";
 export const AMI_PROMPT_VERSION = "ami-investigation-v1";
+export const BIO_PROMPT_VERSION = "bio-iso10993-2025-v1";
 
 export const CONVERGENT_PACK: CustomerPack = {
   id: "convergent",

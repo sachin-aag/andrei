@@ -160,6 +160,29 @@ const MECHANICAL_DV_FDA: FdaCriterion[] = [
   },
 ];
 
+const BIO_FDA: FdaCriterion[] = [
+  {
+    key: "fda.10993_bep",
+    label: "Biological evaluation plan (ISO 10993-1 / FDA 2023)",
+    description:
+      "Does the biological evaluation plan map patient contact to ISO 10993 endpoints with test, waive, or equivalence rationale aligned to FDA Attachment A?",
+    kind: "llm",
+    targetSection: "bio_bep",
+    contextSections: ["bio_contact", "bio_bep", "bio_equivalence"],
+    dependsOn: ["bio_contact", "bio_equivalence"],
+  },
+  {
+    key: "fda.10993_candidates",
+    label: "Material candidate selection (ISO 10993 / 21 CFR 820)",
+    description:
+      "Does the candidate comparison justify the preferred material or design path using BEP endpoints, chemistry/tox gaps, and lifecycle constraints before design freeze?",
+    kind: "llm",
+    targetSection: "bio_candidates",
+    contextSections: ["bio_bep", "bio_candidates", "bio_conclusions"],
+    dependsOn: ["bio_bep", "bio_conclusions"],
+  },
+];
+
 const QRA_FDA: FdaCriterion[] = [
   {
     key: "fda.q9_risk_process",
@@ -246,6 +269,8 @@ export function fdaCriteriaForDocumentType(
       return MECHANICAL_DV_FDA;
     case "quality_risk_assessment":
       return QRA_FDA;
+    case "biocompatibility_assessment":
+      return BIO_FDA;
     case "equipment_lifecycle_report":
       return ELR_FDA;
     case "qualification_summary_report":

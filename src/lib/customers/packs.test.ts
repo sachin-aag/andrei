@@ -63,6 +63,7 @@ describe("customer packs (demo)", () => {
       "investigation_report",
       "design_verification",
       "generic_document",
+      "biocompatibility_assessment",
     ]);
     expect(isDocumentTypeEnabled("design_verification")).toBe(true);
     expect(isDocumentTypeEnabled("generic_document")).toBe(true);
@@ -79,7 +80,7 @@ describe("customer packs (demo)", () => {
 
   it("describes investigation, design verification, and documents on the demo dashboard", () => {
     expect(engineerReportsSubtitle(listDocumentTypes())).toBe(
-      "Create and manage investigation, design verification and document reports."
+      "Create and manage investigation, design verification, document and biocompatibility assessment reports."
     );
   });
 

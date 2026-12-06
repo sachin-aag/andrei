@@ -193,6 +193,21 @@ export const SECTION_LABELS: Record<string, string> = {
   qra_periodic_review: "Periodic Review",
   qra_post_conclusion: "Summary and Conclusion (After Implementation)",
   qra_revision_history: "Revision History",
+  bio_purpose: "Purpose, Scope, and Document Control",
+  bio_device: "Device Description and Intended Use",
+  bio_contact: "Contact Categorization",
+  bio_materials: "Material and Component Inventory",
+  bio_restricted: "Restricted-Substance Screen",
+  bio_bep: "Biological Evaluation Plan",
+  bio_equivalence: "Existing Data and Equivalence",
+  bio_chemistry: "Chemical Characterization Plan",
+  bio_tox: "Toxicological Risk Assessment",
+  bio_candidates: "Candidate Comparison Matrix",
+  bio_testing: "Biological Testing Summary and Gaps",
+  bio_lifecycle: "Lifecycle Effects",
+  bio_residual_risk: "Residual Risk and Benefit-Risk",
+  bio_conclusions: "Conclusions, Selected Design, Change Triggers",
+  bio_appendices: "Appendices and References",
   vq_cover: "Cover",
   vq_section_a: "A. General Company Information and Quality Management",
   vq_section_b: "B. TSE/BSE Risk Analysis Questionnaire",
@@ -247,6 +262,7 @@ export const SECTION_LABELS: Record<string, string> = {
 export function humanizeSectionKey(section: string): string {
   return section
     .replace(/^qra_/, "")
+    .replace(/^bio_/, "")
     .replace(/^elr_/, "")
     .replace(/^vq_/, "")
     .replace(/^cvp_/, "")
