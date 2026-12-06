@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs";
 import { findingKindLabel, formatRequirementRefs, snapshotName } from "@/lib/dossier/dto";
+import { MARKET_LABEL } from "@/lib/dossier/frameworks";
 import type { DossierReportData } from "@/lib/dossier/server/report";
 import { reportFileStem, REPORT_DISCLAIMER, SEVERITY_LABEL, STATE_LABEL, scopeRows } from "@/lib/dossier/export/shared";
 
@@ -80,6 +81,7 @@ export async function buildDossierXlsx(report: DossierReportData): Promise<{ buf
     { header: "Check", key: "check", width: 9 },
     { header: "Severity", key: "severity", width: 10 },
     { header: "Kind", key: "kind", width: 18 },
+    { header: "Market", key: "market", width: 10 },
     { header: "Finding", key: "title", width: 60 },
     { header: "Detail", key: "message", width: 70 },
     { header: "Reference value", key: "reference", width: 26 },
@@ -98,6 +100,7 @@ export async function buildDossierXlsx(report: DossierReportData): Promise<{ buf
       check: f.checkId,
       severity: SEVERITY_LABEL[f.severity],
       kind: findingKindLabel(f.kind),
+      market: f.markets.map((m) => MARKET_LABEL[m]).join(" + "),
       title: safe(f.title),
       message: safe(f.message),
       reference: safe(f.referenceValue),

@@ -1,3 +1,4 @@
+import type { Market } from "@/lib/dossier/frameworks";
 import type { VersionText } from "@/lib/dossier/docx-text";
 import type { IndexRegisterEntry } from "@/lib/dossier/classify/index-register";
 import type { DossierScope } from "@/lib/dossier/scope";
@@ -75,6 +76,12 @@ export type FindingDraft = {
   citations: Citation[];
   /** Catalogue v1 row IDs the finding rests on. */
   catalogueRefs: string[];
+  /**
+   * Markets the finding applies to. Set by the check when it knows better
+   * than its framework list (an EU-only element of a shared check); the
+   * engine fills it from the check's frameworks otherwise.
+   */
+  markets?: Market[];
 };
 
 export type LlmFamilyRequest = {

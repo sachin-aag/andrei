@@ -1,4 +1,4 @@
-import { FRAMEWORK_LABEL, type Framework } from "@/lib/dossier/frameworks";
+import { FRAMEWORK_LABEL, type Framework, type Market } from "@/lib/dossier/frameworks";
 import type { DocumentChange } from "@/lib/dossier/snapshot-diff";
 import type { DossierPermission } from "@/lib/dossier/access";
 import type { DossierFileDisplayState } from "@/lib/dossier/file-status";
@@ -181,6 +181,8 @@ export type DossierFindingDto = {
   citations: DossierCitationDto[];
   docNumbers: string[];
   catalogueRefs: DossierRequirementRefDto[];
+  /** Markets the finding applies to (findings from before plan 2 read as EU). */
+  markets: Market[];
   state: DossierFindingState;
   reviewerName: string | null;
   reviewNote: string | null;

@@ -21,6 +21,10 @@ import {
 } from "@/lib/dossier/engine/checks/release2";
 import { checkPlaceholders } from "@/lib/dossier/engine/checks/comp";
 import type { CheckContext, CheckRunResult, FindingDraft, LlmRunner } from "@/lib/dossier/engine/types";
+import { parseCatalogueRef } from "@/lib/dossier/catalogue";
+import { getCheck } from "@/lib/dossier/catalogue/checks";
+import { crosswalkRefs } from "@/lib/dossier/catalogue/crosswalk";
+import { activeFrameworks, FRAMEWORK_LABEL, FRAMEWORK_MARKET, type Framework } from "@/lib/dossier/frameworks";
 
 /**
  * Rule-set version stamped on every snapshot. Bump when a check's logic
@@ -109,15 +113,36 @@ function trackedLlm(base: LlmRunner): { llm: LlmRunner; failure(): string | null
   };
 }
 
-/** Runs every check; one failing check never stops the others. */
+/**
+ * The finding as the dossier's frameworks see it: the markets it applies to,
+ * and requirement refs in every active framework (its own, plus crosswalk
+ * refs for a shared check). Refs of a framework the dossier is not checked
+ * against are dropped.
+ */
+export function inFrameworks(finding: FindingDraft, checkFrameworks: readonly Framework[], active: readonly Framework[]): FindingDraft {
+  const applies = checkFrameworks.filter((f) => active.includes(f));
+  const markets = finding.markets ?? [...new Set(applies.map((f) => FRAMEWORK_MARKET[f]))];
+  const inMarket = (f: Framework) => active.includes(f) && markets.includes(FRAMEWORK_MARKET[f]);
+  const own = finding.catalogueRefs.filter((ref) => inMarket(parseCatalogueRef(ref).framework));
+  const mapped = active.filter((f): f is Exclude<Framework, "ivdr"> => f !== "ivdr" && inMarket(f)).flatMap((f) => crosswalkRefs(finding.catalogueRefs, f));
+  return { ...finding, markets, catalogueRefs: [...new Set([...own, ...mapped])] };
+}
+
+/** Runs every check of the scope's frameworks; one failing check never stops the others. */
 export async function runDossierChecks(ctx: CheckContext, runners: CheckRunner[] = CHECK_RUNNERS): Promise<EngineResult> {
   const findings: FindingDraft[] = [];
   const runs: EngineResult["runs"] = [];
+  const active = activeFrameworks(ctx.scope);
   for (const runner of runners) {
+    const checkFrameworks = getCheck(runner.checkId)?.frameworks ?? ["ivdr"];
+    if (!checkFrameworks.some((f) => active.includes(f))) {
+      runs.push({ checkId: runner.checkId, findings: 0, skipped: `Applies to ${checkFrameworks.map((f) => FRAMEWORK_LABEL[f]).join(" / ")} only.`, error: null });
+      continue;
+    }
     const tracked = ctx.llm ? trackedLlm(ctx.llm) : null;
     try {
       const result = await runner.run(tracked ? { ...ctx, llm: tracked.llm } : ctx);
-      findings.push(...result.findings);
+      findings.push(...result.findings.map((f) => inFrameworks(f, checkFrameworks, active)));
       runs.push({
         checkId: runner.checkId,
         findings: result.findings.length,

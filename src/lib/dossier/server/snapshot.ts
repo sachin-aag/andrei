@@ -143,6 +143,7 @@ export async function freezeSnapshot(input: {
           citations: finding.citations,
           docNumbers: findingDocNumbers(finding),
           catalogueRefs: finding.catalogueRefs,
+          markets: finding.markets ?? [],
           ...(review ?? {}),
         },
       ];

@@ -1,5 +1,6 @@
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
 import { findingKindLabel, formatRequirementRefs, snapshotName } from "@/lib/dossier/dto";
+import { activeMarkets, MARKET_LABEL } from "@/lib/dossier/frameworks";
 import type { DossierReportData } from "@/lib/dossier/server/report";
 import { reportFileStem, REPORT_DISCLAIMER, SEVERITY_LABEL, STATE_LABEL, scopeRows } from "@/lib/dossier/export/shared";
 
@@ -197,6 +198,7 @@ export async function buildDossierPdf(report: DossierReportData): Promise<{ buff
 
   w.heading("Findings");
   let lastCheck = "";
+  const multiMarket = activeMarkets(report.scope).length > 1;
   for (const f of report.findings) {
     if (f.checkId !== lastCheck) {
       w.ensure(60);
@@ -205,7 +207,7 @@ export async function buildDossierPdf(report: DossierReportData): Promise<{ buff
       lastCheck = f.checkId;
     }
     w.ensure(50);
-    w.text(`${SEVERITY_LABEL[f.severity]} · ${findingKindLabel(f.kind)} · ${STATE_LABEL[f.state]}${f.method === "llm" ? " · AI-assisted" : ""}${f.needsExpert ? " · needs expert review" : ""}${f.change === "new" ? " · new" : f.change === "reopened" ? " · reopened" : ""}`, {
+    w.text(`${SEVERITY_LABEL[f.severity]} · ${findingKindLabel(f.kind)}${multiMarket && f.markets.length === 1 ? ` · ${MARKET_LABEL[f.markets[0]!]} only` : ""} · ${STATE_LABEL[f.state]}${f.method === "llm" ? " · AI-assisted" : ""}${f.needsExpert ? " · needs expert review" : ""}${f.change === "new" ? " · new" : f.change === "reopened" ? " · reopened" : ""}`, {
       size: 8,
       color: SEVERITY_INK[f.severity],
       gap: 0,

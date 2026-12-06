@@ -5,6 +5,7 @@ import { dossierFindings, dossierSnapshots, dossierStagedFixes, workspaceUsers, 
 import { auditActorFromUser, recordAuditEvent } from "@/lib/audit";
 import type { WorkspaceUser } from "@/lib/auth/workspace-user";
 import { getCatalogueRow, parseCatalogueRef } from "@/lib/dossier/catalogue";
+import { MARKETS, type Market } from "@/lib/dossier/frameworks";
 import { DOSSIER_CHECKS, getCheck } from "@/lib/dossier/catalogue/checks";
 import type {
   DossierCheckSummaryDto,
@@ -17,6 +18,12 @@ import { loadDossierQueue } from "@/lib/dossier/server/queue";
 import { failAbandonedSnapshots } from "@/lib/dossier/server/snapshot";
 import { loadSnapshotDiff, workingChangesSince } from "@/lib/dossier/server/snapshot-diff";
 import { attestationContentHash, loadAttestations } from "@/lib/dossier/server/attestations";
+
+/** Stored markets; findings frozen before plan 2 have none and were EU-only. */
+function marketsOf(stored: readonly string[]): Market[] {
+  const markets = MARKETS.filter((m) => stored.includes(m));
+  return markets.length ? markets : ["eu"];
+}
 
 const SEVERITY_ORDER = { high: 0, medium: 1, low: 2 } as const;
 
@@ -117,6 +124,7 @@ export async function loadDossierFindings(dossier: DossierRow, snapshotId?: stri
         const catalogueRow = getCatalogueRow(ref);
         return { ref, id, framework, requirement: catalogueRow?.requirement ?? "", sourceRef: catalogueRow?.sourceRef ?? "", link: catalogueRow?.link ?? "" };
       }),
+      markets: marketsOf(row.markets),
       state: row.state,
       reviewerName: row.reviewerName,
       reviewNote: row.reviewNote,

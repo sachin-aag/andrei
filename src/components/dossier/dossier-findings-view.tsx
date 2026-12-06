@@ -32,7 +32,8 @@ import {
   snapshotName,
 } from "@/lib/dossier/dto";
 import { describeDocumentChange } from "@/lib/dossier/snapshot-diff";
-import { FRAMEWORK_LABEL } from "@/lib/dossier/frameworks";
+import { activeMarkets, FRAMEWORK_LABEL, MARKET_LABEL, type Market } from "@/lib/dossier/frameworks";
+import { parseStoredScope } from "@/lib/dossier/scope";
 
 const SEVERITY: Record<DossierFindingDto["severity"], { label: string; chip: string; dot: string }> = {
   high: { label: "High", chip: "bg-red-600/10 text-red-700", dot: "bg-[var(--destructive)]" },
@@ -71,6 +72,7 @@ export function DossierFindingsView({
   const [check, setCheck] = useState<string | null>(initialCheck);
   const [stateFilter, setStateFilter] = useState<StateFilter>("all");
   const [changeFilter, setChangeFilter] = useState<ChangeFilter | null>(null);
+  const [marketFilter, setMarketFilter] = useState<Market | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const [loadingSnapshot, setLoadingSnapshot] = useState(false);
 
@@ -144,13 +146,17 @@ export function DossierFindingsView({
   }
 
   const snapshot = data.snapshot;
+  /** Markets the shown snapshot was checked for: findings carry a market tag only when there are two. */
+  const markets = snapshot ? activeMarkets(parseStoredScope(snapshot.scope)) : [];
+  const multiMarket = markets.length > 1;
   /** Earlier snapshots are a read-only record; reviews happen on the latest. */
   const isLatest = snapshot != null && snapshot.id === data.latestSnapshotId;
   const reviewed = (f: DossierFindingDto) => f.state !== "open";
   const visible = data.findings
     .filter((f) => !check || f.checkId === check)
     .filter((f) => !changeFilter || f.change === changeFilter)
-    .filter((f) => (stateFilter === "all" ? true : stateFilter === "open" ? !reviewed(f) : reviewed(f)));
+    .filter((f) => (stateFilter === "all" ? true : stateFilter === "open" ? !reviewed(f) : reviewed(f)))
+    .filter((f) => !marketFilter || f.markets.includes(marketFilter));
   const checksWithFindings = data.checks.filter((c) => c.findings > 0 || c.skipped || c.error);
   const openCount = data.findings.filter((f) => !reviewed(f)).length;
 
@@ -217,6 +223,25 @@ export function DossierFindingsView({
                   </button>
                 )}
               </h2>
+              <div className="flex flex-wrap items-center gap-2">
+              {multiMarket && (
+                <div className="flex rounded-md border border-[var(--border)] p-0.5 text-xs" role="group" aria-label="Market" data-testid="market-filter">
+                  {([null, ...markets] as (Market | null)[]).map((value) => (
+                    <button
+                      key={value ?? "all"}
+                      type="button"
+                      aria-pressed={marketFilter === value}
+                      onClick={() => setMarketFilter(value)}
+                      className={cn(
+                        "rounded px-2.5 py-1 transition-colors",
+                        marketFilter === value ? "bg-[var(--brand-600)] font-medium text-white" : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+                      )}
+                    >
+                      {value ? MARKET_LABEL[value] : "All markets"}
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className="flex rounded-md border border-[var(--border)] p-0.5 text-xs" role="group" aria-label="Show findings">
                 {(
                   [
@@ -241,6 +266,7 @@ export function DossierFindingsView({
                   </button>
                 ))}
               </div>
+              </div>
             </div>
             {check && <CheckNote summary={data.checks.find((c) => c.checkId === check) ?? null} />}
             {visible.length === 0 ? (
@@ -253,6 +279,7 @@ export function DossierFindingsView({
                   key={finding.id}
                   dossierId={dossierId}
                   finding={finding}
+                  showMarket={multiMarket}
                   canEdit={canEdit && isLatest}
                   busy={pending === finding.id}
                   onReview={(body) => review(finding, body)}
@@ -646,6 +673,7 @@ function CheckNote({ summary }: { summary: DossierCheckSummaryDto | null }) {
 function FindingCard({
   dossierId,
   finding,
+  showMarket,
   canEdit,
   busy,
   onReview,
@@ -653,6 +681,8 @@ function FindingCard({
 }: {
   dossierId: string;
   finding: DossierFindingDto;
+  /** The snapshot covers two markets: tag a finding that applies to one only. */
+  showMarket: boolean;
   canEdit: boolean;
   busy: boolean;
   onReview: (body: { action: string; note?: string; reviewerName?: string }) => Promise<boolean>;
@@ -688,6 +718,16 @@ function FindingCard({
             >
               {findingKindLabel(finding.kind)}
             </span>
+            {showMarket && finding.markets.length === 1 && (
+              <span
+                className="rounded-full bg-[var(--brand-600)]/10 px-2 py-0.5 font-semibold text-[var(--brand-700)]"
+                title={`Applies to the ${MARKET_LABEL[finding.markets[0]!]} market only`}
+                data-testid="finding-market"
+                data-market={finding.markets[0]}
+              >
+                {MARKET_LABEL[finding.markets[0]!]} only
+              </span>
+            )}
             <span className="font-medium text-[var(--muted-foreground)]">
               {finding.checkId} · {finding.checkLabel}
             </span>

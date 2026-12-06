@@ -18,7 +18,7 @@ const finding = (over: Partial<DossierFindingDto>): DossierFindingDto => ({
   id: "f1", subjectKey: "CT", checkId: "C-11", checkLabel: "Analytical performance", severity: "high", kind: "inconsistent", method: "llm", needsExpert: false,
   title: "ND-SSP-801 states CT LoD 5 IFU/mL; ND-AP-611 reports 10 IFU/mL", message: "Store at −25 °C → 2–8 °C, ≥ 95 %, 10 µL ✓ Σ", referenceValue: "10 IFU/mL",
   citations: [{ versionId: "v1", docNumber: "ND-SSP-801", filename: "ssp.docx", section: "5.2 Analytical performance", quote: "LoD CT\n5 IFU/mL", role: "deviation" }],
-  docNumbers: ["ND-SSP-801"], catalogueRefs: [{ ref: "PE-1.2.3", id: "PE-1.2.3", framework: "ivdr", requirement: "", sourceRef: "", link: "" }], state: "open", reviewerName: null, reviewNote: null, reviewedAt: null, change: "new", fixVersionIds: [], resolution: null,
+  docNumbers: ["ND-SSP-801"], catalogueRefs: [{ ref: "PE-1.2.3", id: "PE-1.2.3", framework: "ivdr", requirement: "", sourceRef: "", link: "" }], state: "open", reviewerName: null, reviewNote: null, reviewedAt: null, change: "new", fixVersionIds: [], resolution: null, markets: ["eu"],
   ...over,
 });
 
@@ -46,8 +46,8 @@ describe("gap report exports", () => {
     await workbook.xlsx.load(buffer as unknown as ArrayBuffer);
     expect(workbook.worksheets.map((w) => w.name)).toEqual(["Summary", "Findings", "Readiness", "Documents by slot", "GSPR checklist"]);
     const findings = workbook.getWorksheet("Findings")!;
-    expect(findings.getRow(2).getCell(7).value).toContain('ND-SSP-801 §5.2 Analytical performance: "LoD CT\n5 IFU/mL"');
-    expect(findings.getRow(3).getCell(12).value).toBe("Rejected");
+    expect(findings.getRow(2).getCell(8).value).toContain('ND-SSP-801 §5.2 Analytical performance: "LoD CT\n5 IFU/mL"');
+    expect(findings.getRow(3).getCell(13).value).toBe("Rejected");
     expect(findings.getRow(2).getCell(3).value).toBe("Inconsistency");
   });
 

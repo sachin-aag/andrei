@@ -380,6 +380,8 @@ export const dossierFindings = pgTable(
     citations: jsonb("citations").$type<DossierCitation[]>().notNull().default([]),
     docNumbers: text("doc_numbers").array().notNull().default(sql`'{}'::text[]`),
     catalogueRefs: text("catalogue_refs").array().notNull().default(sql`'{}'::text[]`),
+    /** Markets the finding applies to ("eu", "us"); empty on findings from before plan 2 (EU). */
+    markets: text("markets").array().notNull().default(sql`'{}'::text[]`),
     state: dossierFindingStateEnum("state").notNull().default("open"),
     reviewerId: text("reviewer_id"),
     reviewerName: text("reviewer_name"),
