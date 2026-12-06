@@ -1,0 +1,661 @@
+{
+  "source": "Generated from spec \"mock-mdr\" (scripts/dossier/generate-mock.ts)",
+  "documents": [
+    {
+      "docNumber": "ND-MD-000",
+      "title": "Technical documentation index",
+      "v1File": "v1/00_ND-MD-000_Technical_documentation_index.docx",
+      "v1Revision": "3",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-MD-101",
+      "title": "Device description and specification",
+      "v1File": "v1/01_ND-MD-101_Device_description_and_specification.docx",
+      "v1Revision": "4",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-MD-102",
+      "title": "Classification rationale",
+      "v1File": "v1/02_ND-MD-102_Classification_rationale.docx",
+      "v1Revision": "2",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-MD-103",
+      "title": "Accessories and previous generations",
+      "v1File": "v1/03_ND-MD-103_Accessories_and_previous_generations.docx",
+      "v1Revision": "1",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-MD-104",
+      "title": "Design specification",
+      "v1File": "v1/04_ND-MD-104_Design_specification.docx",
+      "v1Revision": "3",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-MD-105",
+      "title": "Manufacturing process description and sites",
+      "v1File": "v1/05_ND-MD-105_Manufacturing_process_description_and_sites.docx",
+      "v1Revision": "2",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-MD-201",
+      "title": "Instructions for use",
+      "v1File": "v1/06_ND-MD-201_Instructions_for_use.docx",
+      "v1Revision": "D",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-MD-202",
+      "title": "Label text (unit pouch and carton)",
+      "v1File": "v1/07_ND-MD-202_Label_text.docx",
+      "v1Revision": "D",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-MD-203",
+      "title": "Implant card and patient information",
+      "v1File": "v1/08_ND-MD-203_Implant_card_and_patient_information.docx",
+      "v1Revision": "B",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-MD-204",
+      "title": "Summary of safety and clinical performance",
+      "v1File": "v1/09_ND-MD-204_Summary_of_safety_and_clinical_performance.docx",
+      "v1Revision": "2",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-MD-301",
+      "title": "EU declaration of conformity",
+      "v1File": "v1/10_ND-MD-301_EU_declaration_of_conformity.docx",
+      "v1Revision": "2",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-MD-302",
+      "title": "EU technical documentation assessment certificate",
+      "v1File": "v1/11_ND-MD-302_Notified_body_certificate.docx",
+      "v1Revision": "1",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-MD-303",
+      "title": "Application form for conformity assessment",
+      "v1File": "v1/11b_ND-MD-303_Application_form_for_conformity_assessment.docx",
+      "v1Revision": "1",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-MD-401",
+      "title": "GSPR checklist",
+      "v1File": "v1/12_ND-MD-401_GSPR_checklist.docx",
+      "v1Revision": "5",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-MD-501",
+      "title": "Risk management report",
+      "v1File": "v1/13_ND-MD-501_Risk_management_report.docx",
+      "v1Revision": "4",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-MD-601",
+      "title": "Bench testing report",
+      "v1File": "v1/14_ND-MD-601_Bench_testing_report.docx",
+      "v1Revision": "3",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-MD-602",
+      "title": "Biological evaluation report",
+      "v1File": "v1/15_ND-MD-602_Biological_evaluation_report.docx",
+      "v1Revision": "2",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-MD-603",
+      "title": "Sterilisation and packaging validation",
+      "v1File": "v1/16_ND-MD-603_Sterilisation_and_packaging_validation.docx",
+      "v1Revision": "2",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-MD-604",
+      "title": "Shelf life and ageing study report",
+      "v1File": "v1/17_ND-MD-604_Shelf_life_and_ageing_study_report.docx",
+      "v1Revision": "2",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-MD-701",
+      "title": "Clinical evaluation plan",
+      "v1File": "v1/18_ND-MD-701_Clinical_evaluation_plan.docx",
+      "v1Revision": "2",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-MD-702",
+      "title": "Clinical evaluation report",
+      "v1File": "v1/19_ND-MD-702_Clinical_evaluation_report.docx",
+      "v1Revision": "3",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-MD-801",
+      "title": "PMS plan",
+      "v1File": "v1/20_ND-MD-801_PMS_plan.docx",
+      "v1Revision": "2",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-MD-802",
+      "title": "PMCF plan",
+      "v1File": "v1/21_ND-MD-802_PMCF_plan.docx",
+      "v1Revision": "2",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-MD-803",
+      "title": "Periodic safety update report",
+      "v1File": "v1/22_ND-MD-803_Periodic_safety_update_report.docx",
+      "v1Revision": "1",
+      "v2File": null,
+      "v2Revision": null
+    }
+  ],
+  "abbreviations": {},
+  "issues": [
+    {
+      "id": "MDR-P01",
+      "checkId": "C-01",
+      "catalogueRefs": [
+        "mdr:II-1.1(b)",
+        "mdr:Art.32(2)"
+      ],
+      "severity": "high",
+      "locations": "ND-MD-204",
+      "docNumbers": [
+        "ND-MD-204"
+      ],
+      "wrong": "The SSCP gives Basic UDI-DI …7Y; the scope, DoC and device description give …7X.",
+      "wrongValues": [
+        "426000012VFCAGEPEEK7Y"
+      ],
+      "requiredDocNumbers": [
+        "ND-MD-204"
+      ],
+      "expectedFinding": "Basic UDI-DI differs in the SSCP.",
+      "correctValue": "426000012VFCAGEPEEK7X",
+      "difficulty": "easy",
+      "closedInV2": false,
+      "closedNote": ""
+    },
+    {
+      "id": "MDR-P02",
+      "checkId": "C-02",
+      "catalogueRefs": [
+        "mdr:I-23.2(h)",
+        "mdr:II-1.1(i)"
+      ],
+      "severity": "high",
+      "locations": "ND-MD-202; ND-MD-101",
+      "docNumbers": [
+        "ND-MD-202",
+        "ND-MD-101"
+      ],
+      "wrong": "The VF-1210 carton carries UDI-DI …039; the variant table gives …032.",
+      "wrongValues": [
+        "04260000120039"
+      ],
+      "requiredDocNumbers": [
+        "ND-MD-202"
+      ],
+      "expectedFinding": "Label UDI-DI differs from the variant table.",
+      "correctValue": "04260000120032",
+      "difficulty": "medium",
+      "closedInV2": false,
+      "closedNote": ""
+    },
+    {
+      "id": "MDR-P03",
+      "checkId": "C-04",
+      "catalogueRefs": [
+        "mdr:II-1.1(f)",
+        "mdr:Annex VIII"
+      ],
+      "severity": "high",
+      "locations": "ND-MD-301",
+      "docNumbers": [
+        "ND-MD-301"
+      ],
+      "wrong": "The DoC gives Class IIb; the device is Class III (Rule 8).",
+      "wrongValues": [
+        "IIb"
+      ],
+      "requiredDocNumbers": [
+        "ND-MD-301"
+      ],
+      "expectedFinding": "Risk class differs in the DoC.",
+      "correctValue": "Class III",
+      "difficulty": "easy",
+      "closedInV2": false,
+      "closedNote": ""
+    },
+    {
+      "id": "MDR-P04",
+      "checkId": "C-15",
+      "catalogueRefs": [],
+      "severity": "high",
+      "locations": "ND-MD-202",
+      "docNumbers": [
+        "ND-MD-202"
+      ],
+      "wrong": "The VF-1210 label shows CE 9990; the notified body is 9999.",
+      "wrongValues": [
+        "9990"
+      ],
+      "requiredDocNumbers": [
+        "ND-MD-202"
+      ],
+      "expectedFinding": "CE marking carries the wrong notified body number.",
+      "correctValue": "CE 9999",
+      "difficulty": "easy",
+      "closedInV2": false,
+      "closedNote": ""
+    },
+    {
+      "id": "MDR-P05",
+      "checkId": "C-13",
+      "catalogueRefs": [
+        "mdr:II-4(a)"
+      ],
+      "severity": "medium",
+      "locations": "ND-MD-401",
+      "docNumbers": [
+        "ND-MD-401"
+      ],
+      "wrong": "GSPR 11.8 is N/A with no justification.",
+      "wrongValues": [
+        "11.8"
+      ],
+      "requiredDocNumbers": [
+        "ND-MD-401"
+      ],
+      "expectedFinding": "N/A GSPR row without justification.",
+      "correctValue": "A justification",
+      "difficulty": "easy",
+      "closedInV2": false,
+      "closedNote": ""
+    },
+    {
+      "id": "MDR-P06",
+      "checkId": "C-14",
+      "catalogueRefs": [],
+      "severity": "medium",
+      "locations": "ND-MD-401",
+      "docNumbers": [
+        "ND-MD-401"
+      ],
+      "wrong": "The GSPR checklist cites ND-MD-604 rev 1; the current revision is 2.",
+      "wrongValues": [
+        "rev 1"
+      ],
+      "requiredDocNumbers": [
+        "ND-MD-401"
+      ],
+      "expectedFinding": "Cited revision out of date.",
+      "correctValue": "ND-MD-604 rev 2",
+      "difficulty": "easy",
+      "closedInV2": false,
+      "closedNote": ""
+    },
+    {
+      "id": "MDR-P07",
+      "checkId": "LBL",
+      "catalogueRefs": [
+        "mdr:I-23.2(k)"
+      ],
+      "severity": "high",
+      "locations": "ND-MD-202; ND-MD-201",
+      "docNumbers": [
+        "ND-MD-202",
+        "ND-MD-201"
+      ],
+      "wrong": "The VF-1210 carton gives storage 5 °C to 40 °C; the IFU says 5 °C to 30 °C.",
+      "wrongValues": [
+        "5 °C to 40 °C"
+      ],
+      "requiredDocNumbers": [
+        "ND-MD-202"
+      ],
+      "expectedFinding": "Label storage differs from the IFU.",
+      "correctValue": "5 °C to 30 °C",
+      "difficulty": "easy",
+      "closedInV2": false,
+      "closedNote": ""
+    },
+    {
+      "id": "MDR-P08",
+      "checkId": "M-02",
+      "catalogueRefs": [
+        "mdr:XIV-A.4"
+      ],
+      "severity": "high",
+      "locations": "ND-MD-702",
+      "docNumbers": [
+        "ND-MD-702"
+      ],
+      "wrong": "The CER covers VF-0810, VF-1010 and VF-1210; VF-1410 is on the market (variant table, DoC).",
+      "wrongValues": [
+        "VF-1410"
+      ],
+      "requiredDocNumbers": [
+        "ND-MD-702"
+      ],
+      "expectedFinding": "A marketed variant is not covered by the clinical evaluation.",
+      "correctValue": "Every variant",
+      "difficulty": "medium",
+      "closedInV2": false,
+      "closedNote": ""
+    },
+    {
+      "id": "MDR-P09",
+      "checkId": "M-02",
+      "catalogueRefs": [
+        "mdr:Art.61(5)"
+      ],
+      "severity": "high",
+      "locations": "ND-MD-702",
+      "docNumbers": [
+        "ND-MD-702"
+      ],
+      "wrong": "The CER claims equivalence for a class III implant without a contract giving access to the equivalent device's technical documentation.",
+      "wrongValues": [
+        "equivalent"
+      ],
+      "requiredDocNumbers": [
+        "ND-MD-702"
+      ],
+      "expectedFinding": "Equivalence without the Art. 61(5) contract.",
+      "correctValue": "A contract for full ongoing access",
+      "difficulty": "medium",
+      "closedInV2": false,
+      "closedNote": ""
+    },
+    {
+      "id": "MDR-P10",
+      "checkId": "M-05",
+      "catalogueRefs": [
+        "mdr:II-1.1(k)",
+        "mdr:I-10.1"
+      ],
+      "severity": "high",
+      "locations": "ND-MD-602; ND-MD-101",
+      "docNumbers": [
+        "ND-MD-602",
+        "ND-MD-101"
+      ],
+      "wrong": "Tantalum markers are a body-contacting material in the device description but not in the biological evaluation.",
+      "wrongValues": [
+        "Tantalum"
+      ],
+      "requiredDocNumbers": [
+        "ND-MD-602"
+      ],
+      "expectedFinding": "Material missing from the biological evaluation.",
+      "correctValue": "PEEK and tantalum evaluated",
+      "difficulty": "medium",
+      "closedInV2": false,
+      "closedNote": ""
+    },
+    {
+      "id": "MDR-P11",
+      "checkId": "M-06",
+      "catalogueRefs": [
+        "mdr:I-23.2(l)",
+        "mdr:II-6.2(e)"
+      ],
+      "severity": "high",
+      "locations": "ND-MD-202; ND-MD-603",
+      "docNumbers": [
+        "ND-MD-202",
+        "ND-MD-603"
+      ],
+      "wrong": "The VF-1210 label says STERILE EO (ethylene oxide); the validated method is gamma irradiation.",
+      "wrongValues": [
+        "STERILE EO"
+      ],
+      "requiredDocNumbers": [
+        "ND-MD-202"
+      ],
+      "expectedFinding": "Labelled sterilisation method differs from the validation.",
+      "correctValue": "STERILE R",
+      "difficulty": "medium",
+      "closedInV2": false,
+      "closedNote": ""
+    },
+    {
+      "id": "MDR-P12",
+      "checkId": "M-07",
+      "catalogueRefs": [
+        "mdr:II-6.1(b)-stab",
+        "mdr:I-23.2(i)"
+      ],
+      "severity": "high",
+      "locations": "ND-MD-201; ND-MD-604",
+      "docNumbers": [
+        "ND-MD-201",
+        "ND-MD-604"
+      ],
+      "wrong": "The IFU, label and device description claim a 5-year shelf life; the ageing study supports 3 years.",
+      "wrongValues": [
+        "5 years"
+      ],
+      "requiredDocNumbers": [
+        "ND-MD-201"
+      ],
+      "expectedFinding": "Shelf-life claim exceeds the ageing data.",
+      "correctValue": "3 years",
+      "difficulty": "medium",
+      "closedInV2": false,
+      "closedNote": ""
+    },
+    {
+      "id": "MDR-P13",
+      "checkId": "M-09",
+      "catalogueRefs": [
+        "mdr:Art.18(1)"
+      ],
+      "severity": "medium",
+      "locations": "ND-MD-203",
+      "docNumbers": [
+        "ND-MD-203"
+      ],
+      "wrong": "The implant card has no manufacturer website.",
+      "wrongValues": [
+        "website"
+      ],
+      "requiredDocNumbers": [
+        "ND-MD-203"
+      ],
+      "expectedFinding": "Implant card misses an Art. 18(1)(a) element.",
+      "correctValue": "Manufacturer website",
+      "difficulty": "medium",
+      "closedInV2": false,
+      "closedNote": ""
+    },
+    {
+      "id": "MDR-P14",
+      "checkId": "M-04",
+      "catalogueRefs": [
+        "mdr:Art.32(2)",
+        "mdr:XIV-A.4"
+      ],
+      "severity": "high",
+      "locations": "ND-MD-204; ND-MD-702",
+      "docNumbers": [
+        "ND-MD-204",
+        "ND-MD-702"
+      ],
+      "wrong": "The SSCP gives a 96.5 % fusion rate; the CER and IFU give 94.2 %.",
+      "wrongValues": [
+        "96.5"
+      ],
+      "requiredDocNumbers": [
+        "ND-MD-204"
+      ],
+      "expectedFinding": "SSCP clinical result differs from the CER.",
+      "correctValue": "94.2 %",
+      "difficulty": "medium",
+      "closedInV2": false,
+      "closedNote": ""
+    },
+    {
+      "id": "MDR-P15",
+      "checkId": "SLOT",
+      "catalogueRefs": [],
+      "severity": "high",
+      "locations": "",
+      "docNumbers": [],
+      "wrong": "No usability engineering file.",
+      "wrongValues": [],
+      "requiredDocNumbers": [],
+      "expectedFinding": "Usability engineering file: no document.",
+      "correctValue": "IEC 62366-1 usability file",
+      "difficulty": "easy",
+      "closedInV2": false,
+      "closedNote": ""
+    },
+    {
+      "id": "MDR-P16",
+      "checkId": "M-02",
+      "catalogueRefs": [
+        "mdr:XIV-A.4",
+        "mdr:I-23.4(b)"
+      ],
+      "severity": "high",
+      "locations": "ND-MD-702; ND-MD-201",
+      "docNumbers": [
+        "ND-MD-702",
+        "ND-MD-201"
+      ],
+      "wrong": "The IFU (rev D) adds degenerative spondylolisthesis up to grade I; the CER does not evaluate it.",
+      "wrongValues": [
+        "spondylolisthesis"
+      ],
+      "requiredDocNumbers": [
+        "ND-MD-702"
+      ],
+      "expectedFinding": "An IFU indication is not covered by the clinical evaluation.",
+      "correctValue": "Every indication evaluated",
+      "difficulty": "medium",
+      "closedInV2": false,
+      "closedNote": ""
+    }
+  ],
+  "nearMisses": [
+    {
+      "id": "MDR-NM1",
+      "checkIds": [
+        "C-01"
+      ],
+      "item": "DoC Basic UDI-DI",
+      "why": "Correct value.",
+      "docNumbers": [
+        "ND-MD-301"
+      ],
+      "tokens": [
+        "426000012VFCAGEPEEK7X"
+      ]
+    },
+    {
+      "id": "MDR-NM2",
+      "checkIds": [
+        "M-06"
+      ],
+      "item": "IFU says gamma irradiation",
+      "why": "Agrees with the validation.",
+      "docNumbers": [
+        "ND-MD-201"
+      ],
+      "tokens": [
+        "gamma"
+      ]
+    },
+    {
+      "id": "MDR-NM3",
+      "checkIds": [
+        "M-04"
+      ],
+      "item": "IFU fusion rate 94.2 %",
+      "why": "Same as the CER.",
+      "docNumbers": [
+        "ND-MD-201"
+      ],
+      "tokens": [
+        "94.2"
+      ]
+    },
+    {
+      "id": "MDR-NM4",
+      "checkIds": [
+        "C-04"
+      ],
+      "item": "Classification rationale: \"Rules 1 to 4 … do not apply\"",
+      "why": "Not a class statement.",
+      "docNumbers": [
+        "ND-MD-102"
+      ],
+      "tokens": [
+        "Rules 1 to 4"
+      ]
+    },
+    {
+      "id": "MDR-NM5",
+      "checkIds": [
+        "M-07"
+      ],
+      "item": "Ageing study mentions a future 5-year claim",
+      "why": "The study itself supports 3 years.",
+      "docNumbers": [
+        "ND-MD-604"
+      ],
+      "tokens": [
+        "5-year claim"
+      ]
+    }
+  ],
+  "v2Expected": [],
+  "truthValues": {}
+}

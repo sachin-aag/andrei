@@ -89,3 +89,26 @@ describe("US checks on the US mock (plan 2, P12)", () => {
     for (const f of engine.findings) for (const ref of f.catalogueRefs) expect(ref.startsWith("us:"), `${f.checkId} ${ref}`).toBe(true);
   });
 });
+
+describe("MDR mock (plan 2, P18)", () => {
+  it("sorts every MDR document into MDR slots with doc control read; only the planted usability file is missing", async () => {
+    const { MDR_MOCK_SPEC } = await import("@/lib/dossier/__fixtures__/mock-mdr/spec");
+    const { requiredSlots } = await import("@/lib/dossier/catalogue/slots");
+    const { applicabilityScopeOf } = await import("@/lib/dossier/scope");
+    const { predictions } = await runSpecOnboarding(MDR_MOCK_SPEC);
+    const required = requiredSlots(applicabilityScopeOf(MDR_MOCK_SPEC.scope)).map((s) => s.key);
+    const score = scoreOnboarding(slotLabelsFromSpec(MDR_MOCK_SPEC), predictions, "v1", required);
+    expect(score.slotMacroF1).toBe(1);
+    expect(score.autoAcceptPrecision).toBe(1);
+    expect(score.metadata).toEqual({ docNumber: 1, revision: 1, issueDate: 1 });
+    const filled = new Set(predictions.flatMap((p) => p.slots));
+    expect(required.filter((slot) => !filled.has(slot))).toEqual(MDR_MOCK_SPEC.expectedMissingSlots);
+  });
+
+  it("keeps held-out issues apart from planted ones", async () => {
+    const { MDR_MOCK_SPEC } = await import("@/lib/dossier/__fixtures__/mock-mdr/spec");
+    const all = [...MDR_MOCK_SPEC.issues, ...MDR_MOCK_SPEC.heldOut];
+    expect(new Set(all.map((i) => i.id)).size).toBe(all.length);
+    for (const issue of all) for (const doc of issue.docNumbers) expect(MDR_MOCK_SPEC.documents.some((d) => d.docNumber === doc), `${issue.id} → ${doc}`).toBe(true);
+  });
+});

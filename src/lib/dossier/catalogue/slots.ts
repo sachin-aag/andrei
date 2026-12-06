@@ -94,7 +94,7 @@ export const DOSSIER_SLOTS: readonly SlotDefinition[] = [
     label: "NB application form",
     impact: NORMAL,
     scored: true,
-    applicability: { markets: ["eu"], classes: ["B", "C", "D"] },
+    applicability: { markets: ["eu"], classes: ["B", "C", "D", "Is", "Im", "Ir", "IIa", "IIb", "III"] },
     keywords: ["application form", "nb application"],
   },
   {
@@ -103,7 +103,7 @@ export const DOSSIER_SLOTS: readonly SlotDefinition[] = [
     label: "NB certificate(s)",
     impact: HIGH,
     scored: true,
-    applicability: { markets: ["eu"], classes: ["B", "C", "D"] },
+    applicability: { markets: ["eu"], classes: ["B", "C", "D", "Is", "Im", "Ir", "IIa", "IIb", "III"] },
     keywords: ["certificate", "ec certificate", "eu certificate"],
   },
   {
