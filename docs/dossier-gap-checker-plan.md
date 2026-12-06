@@ -646,46 +646,12 @@ verified, end to end.
 **Your decision at CP4:** Patch quality acceptable for labelling documents? What's
 next from the Later list?
 
-### Later (R2/R3, out of scope for this plan's execution)
+### Later
 
-R2 checks (C-08..C-10, C-12, C-16, C-17) are built (P6b). Still later: NB/FDA
-finding object and response pack, N/A justification drafting, format
-repackaging (kind `format`), read-only SharePoint/Drive connectors, validation
-pack, lifecycle calendar, multi-client workspace, NB-sampling view, family UI,
-section-by-section extraction (C-12 drift), annotated-PDF fixes, AI fallback for
-unclassified files.
-
-#### US market (FDA): not built
-
-Today the scope's **Markets: also US** checkbox (`marketsUs`) is saved but read
-by nothing: an EU + US dossier runs exactly the EU checks, and every citation is
-IVDR. What exists: the `fda_ai_letter` slot (shown only when a document claims
-it) and an `estar` column on every catalogue row (data, unused).
-
-1. **Now:** label the US checkbox "coming soon" (or disable it) so it does not
-   imply US coverage.
-2. **US slots when ticked:** 510(k) summary / De Novo request, predicate
-   comparison (substantial equivalence), US labelling (21 CFR 809.10), and the
-   regulatory pathway and product code in the scope.
-3. **eSTAR view:** use the catalogue's `estar` mapping to show the eSTAR section
-   for each requirement and an eSTAR-ordered completeness view.
-4. **Small US catalogue:** 21 CFR 809.10 labelling, plus the consistency checks
-   that apply in both markets (trade name, intended use, UDI / GUDID, label vs
-   IFU). A finding cites both the IVDR and the CFR requirement where both exist.
-5. **FDA finding object:** import an AI request letter and track each deficiency
-   as a finding (shared with the NB response pack).
-
-Needs a US regulatory review of the catalogue, as Catalogue v1 does for the IVDR.
-
-#### MDR (Regulation (EU) 2017/745): not built
-
-Only the IVDR is implemented. Catalogue rows carry an `mdrEquivalent` column
-(237 of 238 filled, unused) and the source workbook a 30-row `MDR_vs_IVDR` sheet
-("never join MDR and IVDR rows by section number"). MDR needs its own catalogue
-(Annexes I–III), MDR classes (I / Is / Im / Ir, IIa, IIb, III) and rules in the
-scope, its own slots (CER and PMCF instead of PER and PMPF), and new versions of
-the IVD-specific checks (C-06 specimens, C-10, C-11, C-12). The identity and
-cross-reference checks (C-01..C-05, C-13, C-14, C-15, LBL) carry over.
+Moved to [plan 2](dossier-gap-checker-plan-2.md): US (FDA), MDR, and every item
+not built here (connectors, family UI, NB / FDA response pack, compliance
+prerequisites, quality gaps, open decisions). R2 checks (C-08..C-10, C-12,
+C-16, C-17) were built in P6b.
 
 ## 7. Testing
 
