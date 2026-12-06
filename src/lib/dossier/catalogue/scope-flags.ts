@@ -1,3 +1,5 @@
+import type { Market } from "@/lib/dossier/frameworks";
+
 /**
  * Scope vocabulary shared by the scope form, slot applicability and the
  * Catalogue v1 applicability evaluator. Device flags mirror the catalogue's
@@ -72,4 +74,6 @@ export const CATALOGUE_TAG_TO_FLAG: Record<string, DeviceFlag> = {
 export type ApplicabilityScope = {
   deviceClass: IvdrClass | null;
   flags: readonly DeviceFlag[];
+  /** Markets the device is placed on; absent means the EU only (fixtures written before plan 2). */
+  markets?: readonly Market[];
 };

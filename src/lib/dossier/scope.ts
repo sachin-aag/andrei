@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { activeMarkets } from "@/lib/dossier/frameworks";
 import {
   DEVICE_FLAGS,
   IVDR_CLASSES,
@@ -81,7 +82,12 @@ export const variantSchema = z.object({
 });
 export type DossierVariant = z.infer<typeof variantSchema>;
 
+export const DEVICE_TYPES = ["ivd"] as const;
+export const DEVICE_TYPE_LABEL: Record<(typeof DEVICE_TYPES)[number], string> = { ivd: "In vitro diagnostic (IVD)" };
+
 export const dossierScopeSchema = z.object({
+  /** Device type: decides the EU regulation, the class scheme and the flags (plan 2). */
+  product: z.enum(DEVICE_TYPES).default("ivd"),
   manufacturerName: text(),
   srn: text(60),
   tradeName: text(),
@@ -127,18 +133,21 @@ export function parseStoredScope(raw: unknown): DossierScope {
   return parsed.success ? parsed.data : EMPTY_DOSSIER_SCOPE;
 }
 
-export function applicabilityScopeOf(scope: Pick<DossierScope, "deviceClass" | "flags">): ApplicabilityScope {
-  return { deviceClass: scope.deviceClass as IvdrClass | null, flags: scope.flags as DeviceFlag[] };
+export function applicabilityScopeOf(scope: Pick<DossierScope, "product" | "deviceClass" | "flags" | "marketsEu" | "marketsUs">): ApplicabilityScope {
+  return { deviceClass: scope.deviceClass as IvdrClass | null, flags: scope.flags as DeviceFlag[], markets: activeMarkets(scope) };
 }
 
 /** Fields that must be filled before the scope can be confirmed. */
 export function missingRequiredScopeFields(scope: DossierScope): string[] {
   const missing: string[] = [];
   if (!scope.manufacturerName) missing.push("Manufacturer");
-  if (scope.basicUdiDis.length === 0) missing.push("Basic UDI-DI");
-  if (!scope.deviceClass) missing.push("Class");
-  if (!scope.classificationRule) missing.push("Classification rule");
-  if (scope.deviceClass && scope.deviceClass !== "A" && !scope.nbNumber) missing.push("Notified body number");
+  if (!scope.marketsEu && !scope.marketsUs) missing.push("Market");
+  if (scope.marketsEu) {
+    if (scope.basicUdiDis.length === 0) missing.push("Basic UDI-DI");
+    if (!scope.deviceClass) missing.push("Class");
+    if (!scope.classificationRule) missing.push("Classification rule");
+    if (scope.deviceClass && scope.deviceClass !== "A" && !scope.nbNumber) missing.push("Notified body number");
+  }
   return missing;
 }
 
