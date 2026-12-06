@@ -117,7 +117,7 @@ Results:
 |---|---|
 | `pnpm precommit` | 6,250 tests pass; 11 lint warnings, all pre-existing outside the dossier |
 | Golden (IVD v1, v1 → v2) | unchanged |
-| Perf (engine median, 7 runs) | v1 250 ms, v1 → v2 321 ms (bound 320 / 388; this run sits at the bound), 0 misses; MDR mock 30 ms (rules only) |
+| Perf (engine median, 7 runs) | v1 250 ms, v1 → v2 321 ms (bounds 320 / 388), 0 misses; MDR mock 30 ms (rules only) |
 | Dossier E2E (port 3200) | 20 / 20, incl. MDR scope switch and MDR mock findings citing the MDR |
 | MDR mock onboarding | slot macro-F1 1.0, doc control 1.0 |
 | MDR mock planted (16) | 16 / 16 found (7 by carry-over checks, 8 by M-checks, 1 by SLOT), 0 near-miss hits, no finding outside the key |
