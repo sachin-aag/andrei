@@ -29,6 +29,18 @@ import {
   checkTraceability,
 } from "@/lib/dossier/engine/checks/release2";
 import { checkPlaceholders } from "@/lib/dossier/engine/checks/comp";
+import {
+  checkCerCoverage,
+  checkClaimsInCer,
+  checkImplantCard,
+  checkMaterials,
+  checkMeasuringAccuracy,
+  checkPmcf,
+  checkShelfLife,
+  checkSoftwareVersion,
+  checkSscp,
+  checkSterilisation,
+} from "@/lib/dossier/engine/checks/mdr";
 import type { CheckContext, CheckRunResult, FindingDraft, LlmRunner } from "@/lib/dossier/engine/types";
 import { parseCatalogueRef } from "@/lib/dossier/catalogue";
 import { getCheck } from "@/lib/dossier/catalogue/checks";
@@ -87,6 +99,17 @@ export const CHECK_RUNNERS: CheckRunner[] = [
   { checkId: "US-06", run: checkPerformanceClaims },
   { checkId: "US-07", run: checkRxOtc },
   { checkId: "US-09", run: checkSoftwareDocumentation },
+  // MDR (plan 2, P20–P21)
+  { checkId: "M-01", run: checkClaimsInCer },
+  { checkId: "M-02", run: checkCerCoverage },
+  { checkId: "M-03", run: checkPmcf },
+  { checkId: "M-04", run: checkSscp },
+  { checkId: "M-05", run: checkMaterials },
+  { checkId: "M-06", run: checkSterilisation },
+  { checkId: "M-07", run: checkShelfLife },
+  { checkId: "M-08", run: checkSoftwareVersion },
+  { checkId: "M-09", run: checkImplantCard },
+  { checkId: "M-10", run: checkMeasuringAccuracy },
 ];
 
 export type EngineResult = {

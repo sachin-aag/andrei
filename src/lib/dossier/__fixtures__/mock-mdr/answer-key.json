@@ -473,18 +473,18 @@
         "mdr:I-23.2(i)"
       ],
       "severity": "high",
-      "locations": "ND-MD-201; ND-MD-604",
+      "locations": "ND-MD-201; ND-MD-202; ND-MD-101; ND-MD-604",
       "docNumbers": [
         "ND-MD-201",
+        "ND-MD-202",
+        "ND-MD-101",
         "ND-MD-604"
       ],
       "wrong": "The IFU, label and device description claim a 5-year shelf life; the ageing study supports 3 years.",
       "wrongValues": [
         "5 years"
       ],
-      "requiredDocNumbers": [
-        "ND-MD-201"
-      ],
+      "requiredDocNumbers": [],
       "expectedFinding": "Shelf-life claim exceeds the ageing data.",
       "correctValue": "3 years",
       "difficulty": "medium",

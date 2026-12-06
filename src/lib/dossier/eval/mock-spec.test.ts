@@ -143,3 +143,22 @@ describe("carry-over checks on the MDR mock (plan 2, P19)", () => {
     for (const id of ["C-06", "C-10", "C-11", "C-12", "C-17"]) expect(engine.runs.some((r) => r.checkId === id), id).toBe(false);
   });
 });
+
+describe("MDR checks on the MDR mock (plan 2, P20–P21)", () => {
+  it("finds every planted issue (no model), hits no near miss, and reports held-out recall", async () => {
+    const { MDR_MOCK_SPEC } = await import("@/lib/dossier/__fixtures__/mock-mdr/spec");
+    const { engine } = await runSpecChecks(MDR_MOCK_SPEC);
+    const { key, heldOut } = answerKeyFromSpec(MDR_MOCK_SPEC);
+    const evalFindings = engine.findings.map(toEvalFinding);
+    const planted = scoreFindings(key, evalFindings);
+    expect(planted.missedIssueIds).toEqual([]);
+    expect(planted.nearMissHits).toEqual([]);
+    const all = scoreFindings({ ...key, issues: [...key.issues, ...heldOut] }, evalFindings);
+    expect(all.falsePositiveIndexes.map((i) => engine.findings[i]!.title)).toEqual([]);
+    const held = scoreFindings(key, evalFindings, heldOut);
+    expect(held.foundIssueIds).toEqual(["MDR-H01", "MDR-H05", "MDR-H06"]);
+    expect(held.missedIssueIds).toEqual(["MDR-H02", "MDR-H03", "MDR-H04"]);
+    expect(engine.findings.some((f) => f.checkId === "SLOT" && f.subjectKey === "usability")).toBe(true);
+    for (const f of engine.findings) for (const ref of f.catalogueRefs) expect(ref.startsWith("mdr:"), `${f.checkId} ${ref}`).toBe(true);
+  });
+});
