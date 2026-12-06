@@ -864,7 +864,7 @@ function applySingleEditToPlainText(
   return { status: "located", text: next };
 }
 
-function isCitationOnlyPart(edit: SuggestionEdit): boolean {
+export function isCitationOnlyPart(edit: SuggestionEdit): boolean {
   const insert = normalizeSuggestionInsertText(edit.insertText ?? "");
   return (
     isCitationAppendInsert(insert) &&
@@ -909,18 +909,32 @@ export function applyEditToPlainText(
   };
 }
 
+function probeEditParts(
+  parts: readonly SuggestionEdit[],
+  probeOne: (part: SuggestionEdit) => LocateStatus
+): LocateStatus {
+  let sawLocated = false;
+  let lastApplyable: LocateStatus | null = null;
+  for (const part of parts) {
+    const status = probeOne(part);
+    if (!isApplyableStatus(status)) {
+      if (lastApplyable && isCitationOnlyPart(part)) {
+        return sawLocated ? "located" : lastApplyable;
+      }
+      return status;
+    }
+    if (status === "located") sawLocated = true;
+    lastApplyable = status;
+  }
+  if (!lastApplyable) return "empty_edit";
+  return sawLocated ? "located" : "append";
+}
+
 export function probePlainEdit(
   text: string,
   edit: SuggestionEdit
 ): LocateStatus {
-  const parts = suggestionEditParts(edit);
-  let sawLocated = false;
-  for (const part of parts) {
-    const status = locateEdit(text, part).status;
-    if (!isApplyableStatus(status)) return status;
-    if (status === "located") sawLocated = true;
-  }
-  return sawLocated ? "located" : "append";
+  return probeEditParts(suggestionEditParts(edit), (part) => locateEdit(text, part).status);
 }
 
 function markIdMatches(
@@ -1575,14 +1589,9 @@ export function probeRichEdit(
   doc: JSONContent,
   edit: SuggestionEdit
 ): LocateStatus {
-  const parts = suggestionEditParts(edit);
-  let sawLocated = false;
-  for (const part of parts) {
-    const status = probeSingleRichEdit(doc, part);
-    if (!isApplyableStatus(status)) return status;
-    if (status === "located") sawLocated = true;
-  }
-  return sawLocated ? "located" : "append";
+  return probeEditParts(suggestionEditParts(edit), (part) =>
+    probeSingleRichEdit(doc, part)
+  );
 }
 
 export function isApplyableStatus(status: LocateStatus): boolean {

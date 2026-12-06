@@ -346,6 +346,52 @@ describe("acceptAllSuggestions", () => {
     expect(JSON.stringify(result.nextSection)).toContain("cohort of concern");
   });
 
+  it("lands a locatable body insert when merge is absent and the citation second cannot locate", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({ ok: true, json: async () => ({}) }) as Response)
+    );
+
+    const tra =
+      "A TRA was performed in accordance with ISO 10993-17 [1].";
+    const leftover = comment(
+      "tox-legacy",
+      "The assessment addresses the cohort of concern [1].",
+      tra
+    );
+    leftover.content = JSON.stringify({
+      deleteText: "",
+      insertText: "The assessment addresses the cohort of concern [1].",
+      reasoning: "cohort",
+      second: {
+        anchorText: "this citation anchor is not in the document",
+        deleteText: "",
+        insertText: "Citations:\n1. [TMA-10.pdf, p. 1]",
+      },
+    });
+
+    const result = await acceptAllSuggestions({
+      reportId: "report-1",
+      section: "define",
+      comments: [leftover],
+      sectionContent: {
+        narrative: {
+          type: "doc",
+          content: [
+            {
+              type: "paragraph",
+              content: [{ type: "text", text: tra }],
+            },
+          ],
+        },
+      },
+    });
+
+    expect(result.appliedIds).toEqual(["tox-legacy"]);
+    expect(result.skippedIds).toEqual([]);
+    expect(JSON.stringify(result.nextSection)).toContain("cohort of concern");
+  });
+
   it("lands an insert-only leftover after a same-field heading insert in the same batch", async () => {
     vi.stubGlobal(
       "fetch",

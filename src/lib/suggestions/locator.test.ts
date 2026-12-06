@@ -769,6 +769,20 @@ describe("locator — split edits", () => {
     ).toBe("not_found");
   });
 
+  it("probes locatable when a citation-only second cannot locate", () => {
+    const edit: SuggestionEdit = {
+      anchorText: "hello",
+      deleteText: "",
+      insertText: " there",
+      second: {
+        anchorText: "this citation anchor is not in the document",
+        deleteText: "",
+        insertText: "Citations:\n1. [TMA-10.pdf, p. 1]",
+      },
+    };
+    expect(probePlainEdit("hello world", edit)).toBe("located");
+  });
+
   it("appends a citation-only insert on a new line", () => {
     const result = applyEditToPlainText("The requirement is met.", {
       anchorText: "",
@@ -880,6 +894,7 @@ describe("locator — split edits", () => {
     const result = applyEditToRichDoc(field, edit, ATTRS);
     expect(isApplyableStatus(result.status)).toBe(true);
     expect(flattenForAnchor(result.doc).text).toContain("cohort of concern");
+    expect(probeRichEdit(field, edit)).toBe("located");
   });
 });
 
