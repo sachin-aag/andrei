@@ -115,6 +115,12 @@ export function evaluateRowApplicability(
     return { status: "applies", reason: `Applies to every ${scope.product === "md" ? "MDR" : "IVDR"} device` };
   }
 
+  // "IMPLANTABLE OR CLASS III" (MDR SSCP, Art. 61(4)): a set flag applies the row whatever the class.
+  if (/\bOR\b/.test(upper)) {
+    const orTags = tagsIn(text);
+    if (orTags.length > 0 && hasAny(scope, orTags)) return { status: "applies", reason: `Device flag: ${orTags.join(", ")}` };
+  }
+
   const classes = classesIn(text, scope.product ?? "ivd");
   if (classes.length > 0) {
     if (!scope.deviceClass) return { status: "conditional", reason: text };
