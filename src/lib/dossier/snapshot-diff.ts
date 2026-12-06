@@ -163,7 +163,7 @@ export function diffSnapshots(previous: DiffSide, current: DiffSide, earlierFing
   return { verified, stillOpen, added, reopened, noLongerRaised, documents, scopeChanges, significantChange };
 }
 
-function diffDocuments(previous: DiffVersion[], current: DiffVersion[]): DocumentChange[] {
+export function diffDocuments(previous: DiffVersion[], current: DiffVersion[]): DocumentChange[] {
   const before = new Map(previous.map((v) => [documentKey(v), v]));
   const after = new Map(current.map((v) => [documentKey(v), v]));
   const changes: DocumentChange[] = [];
@@ -185,3 +185,14 @@ function diffDocuments(previous: DiffVersion[], current: DiffVersion[]): Documen
 }
 
 const pick = (v: DiffVersion) => ({ filename: v.filename, revision: v.revision });
+
+/** "07_IFU rev A → rev B", "12_PMS added", "Old.pdf removed": one line per changed document. */
+export function describeDocumentChange(doc: DocumentChange): string {
+  const name = doc.docNumber ?? doc.to?.filename ?? doc.from?.filename ?? doc.key;
+  if (doc.change === "added") return `${name} added`;
+  if (doc.change === "removed") return `${name} removed`;
+  const from = doc.from?.revision;
+  const to = doc.to?.revision;
+  if (from && to && from !== to) return `${name} rev ${from} → rev ${to}`;
+  return `${name} replaced by ${doc.to?.filename ?? "a new file"}`;
+}

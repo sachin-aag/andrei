@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, FileText, Loader2, Sparkles, Trash2 } from "lucide-react";
+import { AlertTriangle, FileArchive, FileText, Loader2, Sparkles, Trash2 } from "lucide-react";
+import PizZip from "pizzip";
 import { toast } from "sonner";
 import { AttachmentPreviewPanel } from "@/components/report/attachment-preview-panel";
 import { kindFromMime } from "@/lib/attachments/file-types";
@@ -25,15 +26,25 @@ function downloadUrl(dossierId: string, file: DossierFileDto, working: boolean):
   return `${fileBase(dossierId, file.id)}?download=1${working ? "&copy=working" : ""}`;
 }
 
+/** Path inside the zip: the uploaded folder path, with "_andrei-fixes" on Word files that carry fixes. */
+function zipPath(file: DossierFileDto, working: boolean): string {
+  const path = (file.relativePath || file.filename).replace(/^\/+/, "");
+  return working ? path.replace(/(\.docx)?$/i, "_andrei-fixes.docx") : path;
+}
+
+const zipName = (name: string) => `${name.replace(/[^\w.\- ]+/g, "_").trim() || "dossier"}.zip`;
+
 /** Opens each document of the dossier; for Word files, shows the applied fixes as tracked changes and downloads them together. */
 export function DossierViewer({
   dossierId,
+  dossierName,
   canEdit,
   files,
   fixes,
   initialFileId,
 }: {
   dossierId: string;
+  dossierName: string;
   canEdit: boolean;
   files: DossierFileDto[];
   fixes: StagedFixDto[];
@@ -43,6 +54,7 @@ export function DossierViewer({
   const [selectedId, setSelectedId] = useState(initialFileId);
   const [view, setView] = useState<View>("working");
   const [removing, setRemoving] = useState<string | null>(null);
+  const [zipping, setZipping] = useState<{ done: number; total: number } | null>(null);
   const selected = files.find((f) => f.id === selectedId) ?? null;
   const fixesByVersion = useMemo(() => {
     const map = new Map<string, StagedFixDto[]>();
@@ -54,6 +66,42 @@ export function DossierViewer({
   const applied = selectedFixes.filter((f) => f.status === "applied");
   const kind = selected ? kindFromMime(selected.mimeType) : null;
   const showWorking = kind === "docx" && applied.length > 0 && view === "working";
+
+  const appliedCount = (file: DossierFileDto) => (fixesByVersion.get(file.id) ?? []).filter((f) => f.status === "applied").length;
+  const fixedFiles = files.filter((f) => kindFromMime(f.mimeType) === "docx" && appliedCount(f) > 0).length;
+
+  /** Every document shown here in one zip; Word files with fixes go in as their working copy. Built in the browser. */
+  async function downloadZip() {
+    setZipping({ done: 0, total: files.length });
+    try {
+      const zip = new PizZip();
+      const queue = [...files];
+      let done = 0;
+      const worker = async () => {
+        for (let file = queue.shift(); file; file = queue.shift()) {
+          const working = kindFromMime(file.mimeType) === "docx" && appliedCount(file) > 0;
+          const response = await fetch(downloadUrl(dossierId, file, working));
+          if (!response.ok) throw new Error(`Could not download ${file.filename}`);
+          zip.file(zipPath(file, working), new Uint8Array(await response.arrayBuffer()), { binary: true });
+          setZipping({ done: ++done, total: files.length });
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(4, files.length) }, worker));
+      // Office files and PDFs are compressed already; storing keeps a large dossier fast.
+      const blob = new Blob([zip.generate({ type: "arraybuffer", compression: "STORE" })], { type: "application/zip" });
+      const href = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = href;
+      link.download = zipName(dossierName);
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(href), 10_000);
+      toast.success(`Downloaded ${files.length} documents${fixedFiles ? `, ${fixedFiles} with fixes as tracked changes` : ""}`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not build the zip");
+    } finally {
+      setZipping(null);
+    }
+  }
 
   function select(id: string) {
     setSelectedId(id);
@@ -95,9 +143,27 @@ export function DossierViewer({
   return (
     <div className="flex h-full min-h-0" data-testid="dossier-viewer">
       <aside className="flex w-72 shrink-0 flex-col border-r border-[var(--border)] bg-[var(--card)]">
-        <p className="border-b border-[var(--border)] px-4 py-3 text-xs text-[var(--muted-foreground)]">
-          {files.length} documents, current revisions. Word files show the fixes you applied.
-        </p>
+        <div className="border-b border-[var(--border)] px-4 py-3">
+          <p className="text-xs text-[var(--muted-foreground)]">
+            {files.length} documents, current revisions. Word files show the fixes you applied.
+          </p>
+          <button
+            type="button"
+            onClick={() => void downloadZip()}
+            disabled={zipping != null}
+            className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-[var(--border)] px-2.5 py-1.5 text-sm font-medium hover:bg-[var(--muted)] disabled:opacity-60"
+            data-testid="viewer-download-zip"
+            title={fixedFiles ? `Word files with fixes are included as their working copy (${fixedFiles})` : undefined}
+          >
+            {zipping ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <FileArchive className="size-4" aria-hidden />}
+            {zipping ? `Zipping ${zipping.done} / ${zipping.total}…` : "Download all (zip)"}
+          </button>
+          {fixedFiles > 0 && !zipping && (
+            <p className="mt-1 text-[11px] text-[var(--muted-foreground)]">
+              {fixedFiles} Word file{fixedFiles === 1 ? "" : "s"} with fixes included as tracked changes.
+            </p>
+          )}
+        </div>
         <ul className="min-h-0 flex-1 overflow-y-auto py-1 text-sm" aria-label="Documents">
           {files.map((file) => {
             const count = (fixesByVersion.get(file.id) ?? []).filter((f) => f.status !== "outdated").length;

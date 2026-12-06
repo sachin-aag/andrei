@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BadgeCheck, Download, FileSpreadsheet, FileText, ScrollText } from "lucide-react";
+import { BadgeCheck, Download, FileSpreadsheet, ScrollText } from "lucide-react";
 import { getSlot } from "@/lib/dossier/catalogue/slots";
 import { cn } from "@/lib/utils";
 import { dossierHref, snapshotName } from "@/lib/dossier/dto";
@@ -17,7 +17,7 @@ const STATUS: Record<ReadinessArea["status"], { label: string; chip: string; bar
 export function DossierReadiness({ report, attestationCurrent }: { report: DossierReportData; attestationCurrent: boolean | null }) {
   const { snapshot } = report;
   const attestation = report.attestations[0] ?? null;
-  const exportHref = (format: "pdf" | "xlsx") => `/api/dossiers/${report.dossier.id}/export?format=${format}&snapshot=${snapshot.id}`;
+  const exportHref = (format: "xlsx") => `/api/dossiers/${report.dossier.id}/export?format=${format}&snapshot=${snapshot.id}`;
   return (
     <section className="rounded-lg border border-[var(--border)] bg-[var(--card)]" data-testid="dossier-readiness">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border)] px-4 py-3">
@@ -45,10 +45,6 @@ export function DossierReadiness({ report, attestationCurrent }: { report: Dossi
           </p>
         </div>
         <div className="flex flex-wrap gap-2 text-sm">
-          <a href={exportHref("pdf")} className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] px-2.5 py-1.5 font-medium hover:bg-[var(--muted)]" data-testid="export-pdf">
-            <FileText className="size-4" aria-hidden />
-            Gap report PDF
-          </a>
           <a href={exportHref("xlsx")} className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border)] px-2.5 py-1.5 font-medium hover:bg-[var(--muted)]" data-testid="export-xlsx">
             <FileSpreadsheet className="size-4" aria-hidden />
             Workbook (XLSX)

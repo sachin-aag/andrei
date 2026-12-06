@@ -24,7 +24,8 @@ import {
 } from "@/lib/attachments/library-drop-files";
 import { uploadDossierItems, type DossierUploadProgress } from "@/lib/dossier/client/upload-queue";
 import { expandDossierUploadItems } from "@/lib/dossier/client/zip-entries";
-import { dossierHref, type DossierFileDto, type DossierFolderDto, type DossierRegisterRowDto } from "@/lib/dossier/dto";
+import { dossierHref, snapshotName, type DossierFileDto, type DossierFolderDto, type DossierRegisterRowDto } from "@/lib/dossier/dto";
+import { describeDocumentChange, type DocumentChange } from "@/lib/dossier/snapshot-diff";
 import { buildDossierFileTree, countFilesByState, type DossierTreeFolder } from "@/lib/dossier/file-tree";
 
 const POLL_MS = 2500;
@@ -42,12 +43,15 @@ export function DossierDocumentsView({
   initialFiles,
   initialFolders,
   initialRegister,
+  changedSince,
 }: {
   dossierId: string;
   canEdit: boolean;
   initialFiles: DossierFileDto[];
   initialFolders: DossierFolderDto[];
   initialRegister: DossierRegisterRowDto[];
+  /** Documents changed since the latest snapshot (server-rendered, refreshed after each upload). */
+  changedSince: { snapshot: { seq: number; label: string }; documents: DocumentChange[] } | null;
 }) {
   const router = useRouter();
   const [files, setFiles] = useState(initialFiles);
@@ -177,6 +181,21 @@ export function DossierDocumentsView({
         <Badge variant="success">{counts.ready} read</Badge>
         {counts.couldNotRead > 0 && <Badge variant="destructive">{counts.couldNotRead} could not read</Badge>}
       </div>
+
+      {changedSince && (
+        <div className="mt-4 flex flex-wrap items-start justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950" data-testid="documents-changed-since">
+          <div className="min-w-0">
+            <p className="font-medium">
+              {changedSince.documents.length} document{changedSince.documents.length === 1 ? "" : "s"} changed since{" "}
+              {snapshotName(changedSince.snapshot)}
+            </p>
+            <p className="mt-0.5 text-xs">{changedSince.documents.map(describeDocumentChange).join(" · ")}</p>
+          </div>
+          <Link href={dossierHref(dossierId, "findings")} className="shrink-0 text-sm font-medium text-[var(--brand-700)] underline underline-offset-2">
+            Run the checks again to see what changed
+          </Link>
+        </div>
+      )}
 
       {canEdit && (
         <div

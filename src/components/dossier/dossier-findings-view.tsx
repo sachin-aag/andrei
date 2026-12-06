@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, BadgeCheck, Check, ExternalLink, Loader2, Play, RotateCcw, ShieldCheck, Sparkles, X } from "lucide-react";
+import { AlertTriangle, BadgeCheck, Check, CheckCircle2, ExternalLink, FileDiff, Loader2, Play, RotateCcw, ShieldCheck, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,6 +29,7 @@ import {
   type DossierFindingState,
   snapshotName,
 } from "@/lib/dossier/dto";
+import { describeDocumentChange } from "@/lib/dossier/snapshot-diff";
 
 const SEVERITY: Record<DossierFindingDto["severity"], { label: string; chip: string; dot: string }> = {
   high: { label: "High", chip: "bg-red-600/10 text-red-700", dot: "bg-[var(--destructive)]" },
@@ -44,6 +45,7 @@ const STATE: Record<DossierFindingState, { label: string; chip: string }> = {
 };
 
 type StateFilter = "open" | "reviewed" | "all";
+type ChangeFilter = "new" | "reopened" | "still_open";
 
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -65,6 +67,7 @@ export function DossierFindingsView({
   const [label, setLabel] = useState("");
   const [check, setCheck] = useState<string | null>(initialCheck);
   const [stateFilter, setStateFilter] = useState<StateFilter>("all");
+  const [changeFilter, setChangeFilter] = useState<ChangeFilter | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const [loadingSnapshot, setLoadingSnapshot] = useState(false);
 
@@ -80,9 +83,18 @@ export function DossierFindingsView({
       if (!response.ok) throw new Error(body.error ?? "The checks could not run");
       setData(body);
       setLabel("");
+      setChangeFilter(null);
       router.replace(dossierHref(dossierId, "findings"), { scroll: false });
       router.refresh();
-      toast.success(`Snapshot ${body.snapshot ? snapshotName(body.snapshot) : ""} frozen: ${body.findings.length} findings`);
+      const name = body.snapshot ? snapshotName(body.snapshot) : "";
+      if (body.comparison) {
+        const added = body.findings.filter((f) => f.change === "new" || f.change === "reopened").length;
+        toast.success(
+          `${name} frozen. Since ${snapshotName(body.comparison.previous)}: ${body.comparison.closed.length} closed, ${added} new, ${body.findings.length - added} still open.`
+        );
+      } else {
+        toast.success(`Snapshot ${name} frozen: ${body.findings.length} findings`);
+      }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "The checks could not run");
     } finally {
@@ -98,6 +110,7 @@ export function DossierFindingsView({
       const body = (await response.json().catch(() => ({}))) as DossierFindingsDto & { error?: string };
       if (!response.ok) throw new Error(body.error ?? "Could not open the snapshot");
       setData(body);
+      setChangeFilter(null);
       router.replace(`${dossierHref(dossierId, "findings")}${latest ? "" : `?snapshot=${snapshotId}`}`, { scroll: false });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not open the snapshot");
@@ -133,6 +146,7 @@ export function DossierFindingsView({
   const reviewed = (f: DossierFindingDto) => f.state !== "open";
   const visible = data.findings
     .filter((f) => !check || f.checkId === check)
+    .filter((f) => !changeFilter || f.change === changeFilter)
     .filter((f) => (stateFilter === "all" ? true : stateFilter === "open" ? !reviewed(f) : reviewed(f)));
   const checksWithFindings = data.checks.filter((c) => c.findings > 0 || c.skipped || c.error);
   const openCount = data.findings.filter((f) => !reviewed(f)).length;
@@ -151,6 +165,15 @@ export function DossierFindingsView({
         onOpenSnapshot={openSnapshot}
         onAttested={() => snapshot && openSnapshot(snapshot.id)}
       />
+
+      {snapshot && data.comparison && (
+        <ChangeSummary
+          dossierId={dossierId}
+          data={data}
+          changeFilter={changeFilter}
+          onChangeFilter={(value) => setChangeFilter((current) => (current === value ? null : value))}
+        />
+      )}
 
       {snapshot && (
         <div className="grid gap-6 lg:grid-cols-[17rem_1fr]">
@@ -179,6 +202,17 @@ export function DossierFindingsView({
               <h2 className="text-base font-semibold">
                 {check ? `${check} · ${data.checks.find((c) => c.checkId === check)?.label ?? ""}` : "All findings"}
                 <span className="ml-2 font-normal text-[var(--muted-foreground)]">{visible.length} shown</span>
+                {changeFilter && data.comparison && (
+                  <button
+                    type="button"
+                    onClick={() => setChangeFilter(null)}
+                    className="ml-2 inline-flex items-center gap-1 rounded-full bg-[var(--muted)] px-2 py-0.5 text-xs font-medium"
+                    data-testid="change-filter-chip"
+                  >
+                    {CHANGE_LABEL[changeFilter]} since {snapshotName(data.comparison.previous)}
+                    <X className="size-3" aria-label="Show all" />
+                  </button>
+                )}
               </h2>
               <div className="flex rounded-md border border-[var(--border)] p-0.5 text-xs" role="group" aria-label="Show findings">
                 {(
@@ -374,6 +408,25 @@ function SnapshotBanner({
           </button>
         </p>
       )}
+      {snapshot && data.changedSinceSnapshot.length > 0 && (
+        <div className="mt-3 rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950" data-testid="snapshot-stale">
+          <p className="flex items-center gap-1.5 text-sm font-medium">
+            <FileDiff className="size-4" aria-hidden />
+            {data.changedSinceSnapshot.length} document{data.changedSinceSnapshot.length === 1 ? "" : "s"} changed since{" "}
+            {snapshotName(snapshot)}
+          </p>
+          <p className="mt-0.5">
+            These findings were raised before the change.{" "}
+            {canEdit ? "Run the checks again to see" : "Once the checks run again, this page shows"} which findings the changes close
+            and whether they raise new ones.
+          </p>
+          <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5">
+            {data.changedSinceSnapshot.map((doc) => (
+              <li key={doc.key}>{describeDocumentChange(doc)}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       {canEdit && !data.scopeConfirmed && (
         <p className="mt-3 rounded-md bg-amber-50 p-2 text-xs text-amber-900" data-testid="checks-need-scope">
           The checks compare documents with the scope, so they run on a confirmed scope only.{" "}
@@ -408,6 +461,105 @@ function SnapshotBanner({
           Reading every current document and comparing them. A full dossier usually takes under a minute; later runs
           reuse what was already read.
         </p>
+      )}
+    </section>
+  );
+}
+
+const CHANGE_LABEL: Record<ChangeFilter, string> = { new: "New", reopened: "Reopened", still_open: "Still open" };
+
+/** The shown snapshot against the one before it: what the revisions closed, what is new, what carried over. */
+function ChangeSummary({
+  dossierId,
+  data,
+  changeFilter,
+  onChangeFilter,
+}: {
+  dossierId: string;
+  data: DossierFindingsDto;
+  changeFilter: ChangeFilter | null;
+  onChangeFilter: (value: ChangeFilter) => void;
+}) {
+  const [showClosed, setShowClosed] = useState(false);
+  const comparison = data.comparison!;
+  const snapshot = data.snapshot!;
+  const count = (change: ChangeFilter) => data.findings.filter((f) => f.change === change).length;
+  const previous = snapshotName(comparison.previous);
+  const tiles: { key: ChangeFilter; value: number; hint: string; tone: string }[] = [
+    { key: "new", value: count("new"), hint: `not raised in ${previous}`, tone: "text-[var(--brand-700)]" },
+    { key: "reopened", value: count("reopened"), hint: "closed before, back again", tone: "text-red-700" },
+    { key: "still_open", value: count("still_open"), hint: `carried over from ${previous}`, tone: "text-[var(--foreground)]" },
+  ];
+  const tileClass = (active: boolean, empty: boolean) =>
+    cn(
+      "rounded-md border px-3 py-2 text-left transition-colors",
+      active ? "border-[var(--brand-600)] bg-[var(--brand-600)]/5" : "border-[var(--border)] hover:bg-[var(--muted)]",
+      empty && "opacity-60"
+    );
+  return (
+    <section className="rounded-lg border border-[var(--border)] bg-[var(--card)] p-4" data-testid="change-summary">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 className="text-sm font-semibold">
+          What changed since {previous}
+          <span className="ml-2 font-normal text-[var(--muted-foreground)]">
+            {comparison.documents.length === 0
+              ? "same documents"
+              : comparison.documents.map(describeDocumentChange).join(" · ")}
+          </span>
+        </h2>
+        <Link
+          href={`${dossierHref(dossierId, "snapshots")}?from=${comparison.previous.id}&to=${snapshot.id}`}
+          className="text-xs font-medium text-[var(--brand-600)] hover:underline"
+        >
+          Full comparison
+        </Link>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <button
+          type="button"
+          aria-expanded={showClosed}
+          disabled={comparison.closed.length === 0}
+          onClick={() => setShowClosed((open) => !open)}
+          className={tileClass(showClosed, comparison.closed.length === 0)}
+          data-change="closed"
+        >
+          <span className="block text-2xl font-semibold tabular-nums text-green-700">{comparison.closed.length}</span>
+          <span className="block text-sm font-medium">Closed</span>
+          <span className="block text-xs text-[var(--muted-foreground)]">no longer raised</span>
+        </button>
+        {tiles.map((tile) => (
+          <button
+            key={tile.key}
+            type="button"
+            aria-pressed={changeFilter === tile.key}
+            disabled={tile.value === 0}
+            onClick={() => onChangeFilter(tile.key)}
+            className={tileClass(changeFilter === tile.key, tile.value === 0)}
+            data-change={tile.key}
+          >
+            <span className={cn("block text-2xl font-semibold tabular-nums", tile.value === 0 ? "text-[var(--muted-foreground)]" : tile.tone)}>
+              {tile.value}
+            </span>
+            <span className="block text-sm font-medium">{CHANGE_LABEL[tile.key]}</span>
+            <span className="block text-xs text-[var(--muted-foreground)]">{tile.hint}</span>
+          </button>
+        ))}
+      </div>
+      {showClosed && comparison.closed.length > 0 && (
+        <ul className="mt-3 divide-y divide-[var(--border)] rounded-md border border-[var(--border)]" data-testid="change-closed">
+          {comparison.closed.map((finding) => (
+            <li key={finding.fingerprint} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-3 py-2 text-sm">
+              <span className="flex min-w-0 items-baseline gap-2">
+                <CheckCircle2 className="size-3.5 shrink-0 translate-y-0.5 text-green-700" aria-hidden />
+                <span className="shrink-0 text-xs font-medium text-[var(--muted-foreground)]">{finding.checkId}</span>
+                <span className="min-w-0">{finding.title}</span>
+              </span>
+              <span className="text-xs text-[var(--muted-foreground)]">
+                {finding.closedBy ? `Closed by ${finding.closedBy}` : "No longer raised"}
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );

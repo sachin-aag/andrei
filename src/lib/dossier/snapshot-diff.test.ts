@@ -5,7 +5,7 @@ import { runLiveChecks, toEvalFinding, UNSCORED_CHECK_IDS } from "@/lib/dossier/
 import { replayLlmRunner } from "@/lib/dossier/eval/llm-replay";
 import { MOCK_DOSSIER_ANSWER_KEY as KEY, MOCK_DOSSIER_SCOPE } from "@/lib/dossier/eval/mock-dossier";
 import { findingHitsTarget } from "@/lib/dossier/eval/score-findings";
-import { diffSnapshots, type DiffFinding, type DiffSide } from "@/lib/dossier/snapshot-diff";
+import { describeDocumentChange, diffSnapshots, type DiffFinding, type DiffSide } from "@/lib/dossier/snapshot-diff";
 
 const toDiff = (f: FindingDraft, i: number): DiffFinding => ({
   id: String(i),
@@ -76,5 +76,21 @@ describe("snapshot diff on the mock dossier (v1 → v1+v2)", () => {
     );
     expect(diff.significantChange).toHaveLength(1);
     expect(diff.scopeChanges.map((c) => c.label)).toEqual(["Legacy status"]);
+  });
+});
+
+describe("describeDocumentChange", () => {
+  const base = { key: "ND-LB-201", docNumber: "ND-LB-201", title: "IFU" };
+  it("names revisions, additions, removals and same-revision replacements", () => {
+    expect(
+      describeDocumentChange({ ...base, change: "revised", from: { filename: "a.docx", revision: "C" }, to: { filename: "b.docx", revision: "E" } })
+    ).toBe("ND-LB-201 rev C → rev E");
+    expect(describeDocumentChange({ ...base, change: "added", from: null, to: { filename: "b.docx", revision: "A" } })).toBe("ND-LB-201 added");
+    expect(
+      describeDocumentChange({ key: "file:x.pdf", docNumber: null, title: null, change: "removed", from: { filename: "x.pdf", revision: null }, to: null })
+    ).toBe("x.pdf removed");
+    expect(
+      describeDocumentChange({ ...base, change: "revised", from: { filename: "a.docx", revision: "C" }, to: { filename: "a_andrei-fixes.docx", revision: "C" } })
+    ).toBe("ND-LB-201 replaced by a_andrei-fixes.docx");
   });
 });

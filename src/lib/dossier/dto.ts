@@ -1,3 +1,4 @@
+import type { DocumentChange } from "@/lib/dossier/snapshot-diff";
 import type { DossierPermission } from "@/lib/dossier/access";
 import type { DossierFileDisplayState } from "@/lib/dossier/file-status";
 
@@ -210,6 +211,17 @@ export type DossierFindingsDto = {
   findings: DossierFindingDto[];
   /** Files still waiting in the confirmation queue when the snapshot was taken (now). */
   unconfirmedFiles: number;
+  /** Latest snapshot only: documents added, revised or removed since it was frozen (the findings predate them). */
+  changedSinceSnapshot: DocumentChange[];
+  /** The shown snapshot against the one before it; null for the first. */
+  comparison: DossierComparisonDto | null;
+};
+
+/** What a run changed: findings closed since the previous snapshot, and the documents that changed. */
+export type DossierComparisonDto = {
+  previous: { id: string; seq: number; label: string };
+  closed: { fingerprint: string; checkId: string; severity: string; title: string; closedBy: string | null }[];
+  documents: DocumentChange[];
 };
 
 /** "S2" or "S2 · NB submission". Older unlabelled snapshots stored "S2" as their label. */
