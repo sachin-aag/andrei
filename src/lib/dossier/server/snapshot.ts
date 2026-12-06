@@ -246,7 +246,7 @@ async function previousReviews(dossierId: string, excludeSnapshotId: string) {
     .limit(1);
   const reviews = new Map<
     string,
-    Pick<typeof dossierFindings.$inferInsert, "state" | "reviewerId" | "reviewerName" | "reviewNote" | "reviewedAt">
+    Pick<typeof dossierFindings.$inferInsert, "state" | "reviewerId" | "reviewerName" | "reviewNote" | "reviewedAt" | "resolution">
   >();
   if (!last || last.id === excludeSnapshotId) return reviews;
   const rows = await db
@@ -261,6 +261,7 @@ async function previousReviews(dossierId: string, excludeSnapshotId: string) {
       reviewerName: row.reviewerName,
       reviewNote: row.reviewNote,
       reviewedAt: row.reviewedAt,
+      resolution: row.resolution,
     });
   }
   return reviews;

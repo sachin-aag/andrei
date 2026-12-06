@@ -347,6 +347,15 @@ export type DossierCitation = {
   role: "deviation" | "reference" | "context";
 };
 
+export type DossierFindingResolution = {
+  choice: string;
+  label: string;
+  action: "edit" | "record";
+  byId: string;
+  byName: string;
+  at: string;
+};
+
 export const dossierFindings = pgTable(
   "dossier_findings",
   {
@@ -376,6 +385,8 @@ export const dossierFindings = pgTable(
     reviewerName: text("reviewer_name"),
     reviewNote: text("review_note"),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    /** Which side the reviewer took (patch/choices.ts), carried across snapshots like the review. */
+    resolution: jsonb("resolution").$type<DossierFindingResolution>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({
@@ -446,7 +457,8 @@ export const dossierStagedFixes = pgTable(
   },
   (t) => ({
     byVersion: index("dossier_staged_fixes_version_idx").on(t.versionId),
-    oneByFinding: uniqueIndex("dossier_staged_fixes_finding_unique").on(t.findingId),
+    /** One fix per finding and document: a choice may change several documents. */
+    oneByFindingAndVersion: uniqueIndex("dossier_staged_fixes_finding_version_unique").on(t.findingId, t.versionId),
   })
 );
 

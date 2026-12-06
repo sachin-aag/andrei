@@ -589,8 +589,11 @@ test.describe("dossiers", () => {
     await page.getByRole("button", { name: /^Reviewed/ }).click();
     await card.getByTestId("patch-open").click();
     const dialog = page.getByTestId("patch-dialog");
-    await expect(dialog).toContainText("Change ND-LB-201");
-    await expect(page.getByTestId("patch-inverse")).toContainText("needs evidence, not an edit");
+    // The reviewer picks the side: removing the claim is the check's own assumption.
+    await expect(dialog.getByTestId("patch-choice")).toHaveCount(2);
+    await expect(dialog.locator('[data-choice="remove_claim"] input')).toBeChecked();
+    await expect(dialog.locator('[data-choice="keep_claim"]')).toContainText("it needs evidence");
+    await expect(dialog.getByTestId("patch-target")).toContainText("ND-LB-201");
     await page.getByTestId("patch-draft").click();
     const preview = page.getByTestId("patch-preview");
     await expect(preview).toContainText("3 tracked changes", { timeout: 60_000 });
@@ -599,7 +602,9 @@ test.describe("dossiers", () => {
     await expect(preview.locator("del").first()).toContainText("rectal");
     // Applying stages the fix on the working copy; nothing downloads yet.
     await page.getByTestId("patch-apply").click();
-    await expect(page.getByTestId("patch-dialog")).toHaveCount(0);
+    await expect(dialog.getByTestId("patch-staged")).toBeVisible({ timeout: 30_000 });
+    await page.getByRole("button", { name: "Close" }).first().click();
+    await expect(card.getByTestId("finding-resolution")).toContainText("Remove the claim from ND-LB-201");
     await card.getByTestId("finding-fix-applied").click();
 
     // The Viewer opens the IFU with the fix as tracked changes, and downloads it.
@@ -649,6 +654,57 @@ test.describe("dossiers", () => {
     await expect(verified).toContainText("The IFU claims rectal swabs");
     await expect(page.getByTestId("diff-counts").locator('[data-count="New"]')).toContainText("0");
     await expect(page.getByTestId("diff-counts").locator('[data-count="Reopened"]')).toContainText("0");
+  });
+
+  test("choose & fix: the reviewer takes the flagged document's side and the other document is fixed instead", async ({ page }) => {
+    test.setTimeout(180_000);
+    dossierId = await createDossierViaUi(page, uniqueDossierName("Choose side"));
+    await saveScopeViaApi(page, dossierId, "C");
+    await dossierTab(page, "Documents").click();
+    await page.getByTestId("dossier-file-input").setInputFiles({
+      name: "v1.zip",
+      mimeType: "application/zip",
+      buffer: buildMockDossierZip({ versions: ["v1"], extras: false }),
+    });
+    await expect(page.getByTestId("dossier-register")).toContainText("ND-LB-201", { timeout: 90_000 });
+    const s1 = await page.request.post(`/api/dossiers/${dossierId}/snapshots`, { data: { label: "" }, timeout: 120_000 });
+    expect(s1.ok(), await s1.text()).toBeTruthy();
+
+    await dossierTab(page, "Findings").click();
+    // MD-005: the DoC names the device differently from the device description (C-03, fixed by rule).
+    const card = page.getByTestId("finding-card").filter({ hasText: "ND-QA-901 names the device" });
+    await expect(card.getByTestId("finding-kind")).toHaveText("Inconsistency");
+    await card.getByRole("button", { name: "Confirm" }).click();
+    await page.getByRole("button", { name: /^Reviewed/ }).click();
+    await card.getByTestId("patch-open").click();
+    const dialog = page.getByTestId("patch-dialog");
+    const choices = dialog.getByTestId("patch-choice");
+    await expect(choices).toHaveCount(2);
+    await expect(choices.first()).toContainText("the check's assumption");
+    await expect(choices.first().locator("input")).toBeChecked();
+    await expect(dialog.getByTestId("patch-target")).toContainText("ND-QA-901");
+
+    // Take the DoC's side: the device description is the document to change, and the scope must follow.
+    await choices.nth(1).click();
+    await expect(choices.nth(1)).toContainText("Scope tab");
+    const target = dialog.getByTestId("patch-target");
+    await expect(target).toHaveCount(1);
+    await expect(target).toContainText("ND-TD-101");
+    await target.getByTestId("patch-draft").click();
+    await expect(target.getByTestId("patch-preview")).toContainText("replaced by rule", { timeout: 60_000 });
+    await target.getByTestId("patch-apply").click();
+    await expect(target.getByTestId("patch-staged")).toBeVisible({ timeout: 30_000 });
+    await expect(choices.nth(1)).toContainText("saved decision");
+
+    // Going back to the check's side discards the fix made for the other side.
+    await choices.first().click();
+    await expect(page.getByTestId("patch-discard-warning")).toContainText("ND-TD-101");
+    await page.getByTestId("patch-save-choice").click();
+    await expect(choices.first()).toContainText("saved decision", { timeout: 30_000 });
+    await expect(dialog.getByTestId("patch-staged")).toHaveCount(0);
+    await page.getByRole("button", { name: "Close" }).first().click();
+    await expect(card.getByTestId("finding-resolution")).toContainText("is correct");
+    await expect(card.getByTestId("finding-fix-applied")).toHaveCount(0);
   });
 
   test("keeps dossier holder reports out of the reports list", async ({ page }) => {

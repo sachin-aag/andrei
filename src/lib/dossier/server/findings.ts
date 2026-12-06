@@ -92,7 +92,11 @@ export async function loadDossierFindings(dossier: DossierRow, snapshotId?: stri
         }
       : null;
   // A fix applies to a document version the snapshot froze; a fix for an older revision does not count.
-  const stagedByFingerprint = new Map(staged.filter((s) => selected?.versionIds.includes(s.versionId)).map((s) => [s.fingerprint, s.versionId]));
+  const stagedByFingerprint = new Map<string, string[]>();
+  for (const s of staged) {
+    if (!selected?.versionIds.includes(s.versionId)) continue;
+    stagedByFingerprint.set(s.fingerprint, [...(stagedByFingerprint.get(s.fingerprint) ?? []), s.versionId]);
+  }
   const findings: DossierFindingDto[] = rows
     .map((row) => ({
       id: row.id,
@@ -119,7 +123,10 @@ export async function loadDossierFindings(dossier: DossierRow, snapshotId?: stri
       reviewNote: row.reviewNote,
       reviewedAt: row.reviewedAt?.toISOString() ?? null,
       change: changes.get(row.fingerprint) ?? null,
-      fixVersionId: stagedByFingerprint.get(row.fingerprint) ?? null,
+      fixVersionIds: stagedByFingerprint.get(row.fingerprint) ?? [],
+      resolution: row.resolution
+        ? { choice: row.resolution.choice, label: row.resolution.label, action: row.resolution.action, byName: row.resolution.byName, at: row.resolution.at }
+        : null,
     }))
     .sort(
       (a, b) =>

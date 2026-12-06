@@ -17,7 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DossierPatchButton } from "@/components/dossier/dossier-patch-dialog";
+import { DossierPatchButton, type FindingFixUpdate } from "@/components/dossier/dossier-patch-dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import {
@@ -255,10 +255,10 @@ export function DossierFindingsView({
                   canEdit={canEdit && isLatest}
                   busy={pending === finding.id}
                   onReview={(body) => review(finding, body)}
-                  onFixChange={(versionId) =>
+                  onFixChange={(update) =>
                     setData((current) => ({
                       ...current,
-                      findings: current.findings.map((f) => (f.id === finding.id ? { ...f, fixVersionId: versionId } : f)),
+                      findings: current.findings.map((f) => (f.id === finding.id ? { ...f, ...update } : f)),
                     }))
                   }
                 />
@@ -655,7 +655,7 @@ function FindingCard({
   canEdit: boolean;
   busy: boolean;
   onReview: (body: { action: string; note?: string; reviewerName?: string }) => Promise<boolean>;
-  onFixChange: (versionId: string | null) => void;
+  onFixChange: (update: FindingFixUpdate) => void;
 }) {
   const [dialog, setDialog] = useState<"reject" | "accept_risk" | null>(null);
   const deviations = finding.citations.filter((c) => c.role === "deviation");
@@ -753,6 +753,16 @@ function FindingCard({
             ))}
           </p>
         )}
+        {finding.resolution && (
+          <p className="rounded-md border border-[var(--brand-600)]/25 bg-[var(--brand-600)]/5 p-2 text-xs" data-testid="finding-resolution">
+            <span className="text-[var(--muted-foreground)]">Decision: </span>
+            <span className="font-medium">{finding.resolution.label}</span>
+            <span className="text-[var(--muted-foreground)]">
+              {" "}
+              · {finding.resolution.byName} on {formatDate(finding.resolution.at)}
+            </span>
+          </p>
+        )}
         {finding.state !== "open" && (finding.reviewerName || finding.reviewNote) && (
           <p className="rounded-md bg-[var(--muted)] p-2 text-xs" data-testid="finding-review">
             {state.label} by <span className="font-medium">{finding.reviewerName}</span>
@@ -782,13 +792,14 @@ function FindingCard({
           ) : (
             <>
               {finding.state === "confirmed" && deviations.length > 0 && <DossierPatchButton dossierId={dossierId} finding={finding} onFixChange={onFixChange} />}
-              {finding.fixVersionId && (
+              {finding.fixVersionIds.length > 0 && (
                 <Link
-                  href={`${dossierHref(dossierId, "viewer")}?file=${finding.fixVersionId}`}
+                  href={`${dossierHref(dossierId, "viewer")}?file=${finding.fixVersionIds[0]}`}
                   className="inline-flex items-center gap-1 rounded-full bg-[var(--brand-600)]/10 px-2.5 py-1 text-xs font-medium text-[var(--brand-600)] hover:underline"
                   data-testid="finding-fix-applied"
                 >
-                  <Check className="size-3" aria-hidden /> Fix applied · view
+                  <Check className="size-3" aria-hidden />
+                  {finding.fixVersionIds.length === 1 ? "Fix applied · view" : `Fixes applied to ${finding.fixVersionIds.length} documents · view`}
                 </Link>
               )}
               <Button size="sm" variant="ghost" disabled={busy} onClick={() => void onReview({ action: "reopen" })}>

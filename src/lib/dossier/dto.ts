@@ -176,8 +176,10 @@ export type DossierFindingDto = {
   reviewedAt: string | null;
   /** Against the snapshot before: raised for the first time, came back after being verified, or carried over. Null on the first snapshot. */
   change: "new" | "reopened" | "still_open" | null;
-  /** The document version whose working copy holds this finding's applied fix. */
-  fixVersionId: string | null;
+  /** Document versions whose working copies hold this finding's applied fixes (a choice may change several). */
+  fixVersionIds: string[];
+  /** The side the reviewer took before drafting a fix (null: the check's own assumption stands). */
+  resolution: { choice: string; label: string; action: "edit" | "record"; byName: string; at: string } | null;
 };
 
 export type DossierSnapshotDto = {
