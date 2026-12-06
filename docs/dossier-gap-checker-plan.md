@@ -550,6 +550,28 @@ CP3 and CP4 were combined into one checkpoint at the user's request.
 - Patch scripts: every recorded draft (MD-011, SSP CT LoD, label storage, DoC trade name) applies with no skipped edit; untouched paragraphs are byte-identical (`docx-patch.test.ts`, `patch-verify.test.ts`).
 - MD-011 fix → re-read IFU → checks: verified, nothing new, no rule finding changed. **Known weakness:** re-reading the changed IFU re-runs the model's whole-document performance extraction, and the result for sections that were not edited can change between runs. The recorded run dropped the IFU's NG clinical specificity claim (C-12, 99.9% vs ND-PE-602's 99.8%), so it showed as "verified"; the CP3+CP4 QA run on the preview read it from the patched IFU but had missed it in the earlier snapshot, so it showed as "new". Either way it is the same planted v1 issue, not something the fix caused. Extraction per section (not per document), cached by section text, would contain this; not built.
 
+### After the CP3 + CP4 run: working copies and the Viewer (2026-12-06)
+
+- **Apply, don't download, per fix.** Draft a fix now ends in **Apply fix**: the
+  edits go into the document's working copy (`dossier_staged_fixes`, migration
+  0078). A later fix on the same document is drafted against the text the
+  earlier fixes left, so several fixes combine (`patch/compose.ts`): replayed in
+  order on paragraph text, one tracked change per paragraph against the original,
+  with one comment naming every finding it resolves. A fix whose text is gone
+  (an earlier fix it built on was removed) is left out whole and shown as such;
+  a fix for an older revision shows as outdated. A finding's applied fix is
+  matched by fingerprint, so it survives a new snapshot of unchanged files.
+- **Viewer tab.** Opens any current document with the app's existing attachment
+  preview (pdf.js for PDFs, sandboxed HTML for Word / spreadsheets). The Word
+  preview gained a tracked-changes mode (`docxWithVisibleTrackedChanges`):
+  insertions, deletions, deleted table rows and the AI comment render. "With
+  fixes / As uploaded" toggles; Download saves the version shown.
+- **PDFs.** Fixes are drafted for Word files only. A PDF in the dossier is
+  viewable, and its findings stay findings. Options if customers mostly send
+  PDFs: ask for the Word source; or an annotated PDF (highlight + note with the
+  proposed text, no edit of the controlled PDF). Not built.
+- **Findings default to All**, not To review.
+
 ### CP3 — Close the loop, share the report (P7–P8)
 
 | Commit | Scope |

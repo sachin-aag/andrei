@@ -18,7 +18,7 @@ const finding = (over: Partial<DossierFindingDto>): DossierFindingDto => ({
   id: "f1", subjectKey: "CT", checkId: "C-11", checkLabel: "Analytical performance", severity: "high", kind: "inconsistent", method: "llm", needsExpert: false,
   title: "ND-SSP-801 states CT LoD 5 IFU/mL; ND-AP-611 reports 10 IFU/mL", message: "Store at −25 °C → 2–8 °C, ≥ 95 %, 10 µL ✓ Σ", referenceValue: "10 IFU/mL",
   citations: [{ versionId: "v1", docNumber: "ND-SSP-801", filename: "ssp.docx", section: "5.2 Analytical performance", quote: "LoD CT\n5 IFU/mL", role: "deviation" }],
-  docNumbers: ["ND-SSP-801"], catalogueRefs: [{ id: "PE-1.2.3", requirement: "", sourceRef: "", link: "" }], state: "open", reviewerName: null, reviewNote: null, reviewedAt: null, change: "new",
+  docNumbers: ["ND-SSP-801"], catalogueRefs: [{ id: "PE-1.2.3", requirement: "", sourceRef: "", link: "" }], state: "open", reviewerName: null, reviewNote: null, reviewedAt: null, change: "new", fixVersionId: null,
   ...over,
 });
 

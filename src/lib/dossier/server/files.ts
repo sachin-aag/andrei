@@ -351,6 +351,7 @@ export async function listDossierFiles(dossierId: string): Promise<{
         relativePath: version.relativePath,
         extraPaths: version.extraPaths,
         filename: version.filename,
+        mimeType: version.mimeType,
         folderId: version.folderId,
         sizeBytes: version.sizeBytes,
         pageCount,

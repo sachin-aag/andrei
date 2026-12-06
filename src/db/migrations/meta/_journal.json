@@ -568,6 +568,13 @@
       "when": 1789591200007,
       "tag": "0077_dossier_attestations",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1789591200008,
+      "tag": "0078_dossier_staged_fixes",
+      "breakpoints": true
     }
   ]
 }

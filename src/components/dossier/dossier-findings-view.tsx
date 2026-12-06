@@ -64,7 +64,7 @@ export function DossierFindingsView({
   const [running, setRunning] = useState(false);
   const [label, setLabel] = useState("");
   const [check, setCheck] = useState<string | null>(initialCheck);
-  const [stateFilter, setStateFilter] = useState<StateFilter>("open");
+  const [stateFilter, setStateFilter] = useState<StateFilter>("all");
   const [pending, setPending] = useState<string | null>(null);
   const [loadingSnapshot, setLoadingSnapshot] = useState(false);
 
@@ -183,9 +183,9 @@ export function DossierFindingsView({
               <div className="flex rounded-md border border-[var(--border)] p-0.5 text-xs" role="group" aria-label="Show findings">
                 {(
                   [
+                    ["all", `All (${data.findings.length})`],
                     ["open", `To review (${openCount})`],
                     ["reviewed", `Reviewed (${data.findings.length - openCount})`],
-                    ["all", "All"],
                   ] as const
                 ).map(([value, text]) => (
                   <button
@@ -219,6 +219,12 @@ export function DossierFindingsView({
                   canEdit={canEdit && isLatest}
                   busy={pending === finding.id}
                   onReview={(body) => review(finding, body)}
+                  onFixChange={(versionId) =>
+                    setData((current) => ({
+                      ...current,
+                      findings: current.findings.map((f) => (f.id === finding.id ? { ...f, fixVersionId: versionId } : f)),
+                    }))
+                  }
                 />
               ))
             )}
@@ -488,12 +494,14 @@ function FindingCard({
   canEdit,
   busy,
   onReview,
+  onFixChange,
 }: {
   dossierId: string;
   finding: DossierFindingDto;
   canEdit: boolean;
   busy: boolean;
   onReview: (body: { action: string; note?: string; reviewerName?: string }) => Promise<boolean>;
+  onFixChange: (versionId: string | null) => void;
 }) {
   const [dialog, setDialog] = useState<"reject" | "accept_risk" | null>(null);
   const deviations = finding.citations.filter((c) => c.role === "deviation");
@@ -611,7 +619,16 @@ function FindingCard({
             </>
           ) : (
             <>
-              {finding.state === "confirmed" && deviations.length > 0 && <DossierPatchButton dossierId={dossierId} finding={finding} />}
+              {finding.state === "confirmed" && deviations.length > 0 && <DossierPatchButton dossierId={dossierId} finding={finding} onFixChange={onFixChange} />}
+              {finding.fixVersionId && (
+                <Link
+                  href={`${dossierHref(dossierId, "viewer")}?file=${finding.fixVersionId}`}
+                  className="inline-flex items-center gap-1 rounded-full bg-[var(--brand-600)]/10 px-2.5 py-1 text-xs font-medium text-[var(--brand-600)] hover:underline"
+                  data-testid="finding-fix-applied"
+                >
+                  <Check className="size-3" aria-hidden /> Fix applied · view
+                </Link>
+              )}
               <Button size="sm" variant="ghost" disabled={busy} onClick={() => void onReview({ action: "reopen" })}>
                 <RotateCcw className="size-3.5" aria-hidden />
                 Reopen

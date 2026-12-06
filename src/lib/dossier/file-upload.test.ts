@@ -104,6 +104,7 @@ describe("buildDossierFileTree", () => {
     relativePath: id,
     extraPaths: [],
     filename: id,
+    mimeType: "application/pdf",
     folderId,
     sizeBytes: 1,
     pageCount: null,

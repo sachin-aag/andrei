@@ -444,7 +444,7 @@ test.describe("dossiers", () => {
     );
 
     // Absence findings quote what the section says, not just its heading.
-    await page.getByRole("button", { name: /^All$/ }).click();
+    await page.getByRole("button", { name: /^All \(/ }).click();
     const rectal = page.getByTestId("finding-card").filter({ hasText: "The IFU claims rectal swabs" });
     await expect(rectal.locator('[data-excerpt="true"]').first()).toContainText("First-void urine");
 
@@ -580,10 +580,28 @@ test.describe("dossiers", () => {
     await expect(preview).toContainText("AI-drafted");
     await expect(preview).toContainText("Delete table row");
     await expect(preview.locator("del").first()).toContainText("rectal");
+    // Applying stages the fix on the working copy; nothing downloads yet.
+    await page.getByTestId("patch-apply").click();
+    await expect(page.getByTestId("patch-dialog")).toHaveCount(0);
+    await card.getByTestId("finding-fix-applied").click();
+
+    // The Viewer opens the IFU with the fix as tracked changes, and downloads it.
+    await expect(page.getByTestId("viewer-note")).toContainText("ND-LB-201", { timeout: 30_000 });
+    await expect(page.getByTestId("viewer-fix")).toHaveCount(1);
+    await expect(page.getByTestId("viewer-fix")).toContainText("C-06");
+    const viewerFrame = () => page.frameLocator('[data-testid="viewer-preview"] iframe');
+    await expect(viewerFrame().locator("del").filter({ hasText: "rectal" }).first()).toBeVisible({ timeout: 30_000 });
+    await expect(viewerFrame().locator("del").filter({ hasText: "Rectal swab" })).toHaveCount(1);
+    await expect(viewerFrame().getByText("Art. 50(2)", { exact: false }).first()).toBeAttached();
+    await page.getByRole("button", { name: "As uploaded" }).click();
+    await expect(viewerFrame().getByText("Instructions for use").first()).toBeVisible({ timeout: 30_000 });
+    await expect(viewerFrame().locator("del")).toHaveCount(0);
+    await page.getByRole("button", { name: /^With fixes/ }).click();
+    await expect(viewerFrame().locator("del").first()).toBeVisible({ timeout: 30_000 });
     const downloadPromise = page.waitForEvent("download");
-    await page.getByTestId("patch-download").click();
+    await page.getByTestId("viewer-preview").getByRole("link", { name: "Download" }).click();
     const download = await downloadPromise;
-    expect(download.suggestedFilename()).toBe("07_ND-LB-201_Instructions_for_use_andrei-fix_C-06.docx");
+    expect(download.suggestedFilename()).toBe("07_ND-LB-201_Instructions_for_use_andrei-fixes.docx");
     const patchedPath = testInfo.outputPath(download.suggestedFilename());
     await download.saveAs(patchedPath);
     const patched = new PizZip(fs.readFileSync(patchedPath));

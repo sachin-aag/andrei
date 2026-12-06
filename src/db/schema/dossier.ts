@@ -414,6 +414,47 @@ export const dossierAttestations = pgTable(
   })
 );
 
+/**
+ * A drafted fix the reviewer applied to the working copy of one document
+ * version. Several fixes on one document combine into one tracked-change
+ * DOCX, downloaded from the Viewer. A fix stays tied to the version it was
+ * drafted on; after a new revision it is shown as outdated, never re-applied.
+ */
+export const dossierStagedFixes = pgTable(
+  "dossier_staged_fixes",
+  {
+    id: text("id").primaryKey().$defaultFn(() => createId()),
+    dossierId: text("dossier_id")
+      .notNull()
+      .references(() => dossiers.id, { onDelete: "cascade" }),
+    findingId: text("finding_id")
+      .notNull()
+      .references(() => dossierFindings.id, { onDelete: "cascade" }),
+    fingerprint: text("fingerprint").notNull(),
+    checkId: text("check_id").notNull(),
+    title: text("title").notNull(),
+    versionId: text("version_id")
+      .notNull()
+      .references(() => dossierDocumentVersions.id, { onDelete: "cascade" }),
+    method: text("method").notNull(),
+    /** Edits against the document text with the fixes staged before this one applied. */
+    edits: jsonb("edits").$type<StagedFixEdit[]>().notNull(),
+    references: jsonb("references").$type<string[]>().notNull().default([]),
+    createdBy: text("created_by").notNull(),
+    createdByName: text("created_by_name").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    byVersion: index("dossier_staged_fixes_version_idx").on(t.versionId),
+    oneByFinding: uniqueIndex("dossier_staged_fixes_finding_unique").on(t.findingId),
+  })
+);
+
+export type StagedFixEdit =
+  | { kind: "replace"; paragraph: number; find: string; replace: string; reason: string }
+  | { kind: "delete_row"; paragraph: number; reason: string };
+export type DossierStagedFixRow = typeof dossierStagedFixes.$inferSelect;
+
 /** LLM extraction / judgement outputs, keyed by family + prompt version + model + passage hash. */
 export const dossierLlmCache = pgTable("dossier_llm_cache", {
   key: text("key").primaryKey(),

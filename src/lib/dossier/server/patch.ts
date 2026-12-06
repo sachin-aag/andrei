@@ -1,13 +1,11 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { attachmentAssets, dossierDocumentVersions, dossierFindings, dossierSnapshots, type DossierRow } from "@/db/schema";
-import { auditActorFromUser, recordAuditEvent } from "@/lib/audit";
+import { dossierDocumentVersions, dossierFindings, dossierSnapshots, dossierStagedFixes, type DossierRow } from "@/db/schema";
 import type { WorkspaceUser } from "@/lib/auth/workspace-user";
 import type { Citation } from "@/lib/dossier/engine/types";
-import { applyDocxPatch, listDocxParagraphs } from "@/lib/dossier/patch/docx-patch";
 import { draftPatch, referenceCitations, type PatchPlan } from "@/lib/dossier/patch/draft";
 import { dossierLlmRunner } from "@/lib/dossier/server/llm";
-import { getAttachmentStorage } from "@/lib/storage/attachments";
+import { fixComposes, loadWorkingCopy, stageFix } from "@/lib/dossier/server/staged-fixes";
 
 export type PatchReferenceOption = { key: string; label: string; quotes: string[] };
 
@@ -18,6 +16,10 @@ export type PatchOptionsResult = {
   references: PatchReferenceOption[];
   /** Why the other direction (changing the references to match) is not offered. */
   inverse: string | null;
+  /** This finding's fix, when it is already in the working copy. */
+  staged: { id: string; createdByName: string; createdAt: string } | null;
+  /** Other fixes already applied to the same document (the draft builds on them). */
+  otherFixes: number;
 };
 
 const DOCX = "wordprocessingml";
@@ -70,7 +72,16 @@ export async function patchOptions(dossier: DossierRow, findingId: string): Prom
             ? "There is no reference passage to align the document with."
             : null;
   const refLabels = [...references.keys()].join(", ");
+  const fixes = version
+    ? await db
+        .select({ id: dossierStagedFixes.id, fingerprint: dossierStagedFixes.fingerprint, createdByName: dossierStagedFixes.createdByName, createdAt: dossierStagedFixes.createdAt })
+        .from(dossierStagedFixes)
+        .where(eq(dossierStagedFixes.versionId, version.id))
+    : [];
+  const own = fixes.find((f) => f.fingerprint === finding.fingerprint);
   return {
+    staged: own ? { id: own.id, createdByName: own.createdByName, createdAt: own.createdAt.toISOString() } : null,
+    otherFixes: fixes.filter((f) => f !== own).length,
     available: reason == null,
     reason,
     target,
@@ -82,23 +93,21 @@ export async function patchOptions(dossier: DossierRow, findingId: string): Prom
   };
 }
 
-async function readVersionBuffer(assetId: string): Promise<Buffer> {
-  const [asset] = await db.select({ key: attachmentAssets.permanentObjectKey }).from(attachmentAssets).where(eq(attachmentAssets.id, assetId)).limit(1);
-  if (!asset) throw new Error("The file is no longer stored");
-  return getAttachmentStorage().readObjectBuffer(asset.key);
-}
-
 export type BuildPatchResult =
-  | { ok: true; plan: PatchPlan; target: NonNullable<PatchOptionsResult["target"]>; file: { buffer: Buffer; filename: string } | null }
+  | { ok: true; plan: PatchPlan; target: NonNullable<PatchOptionsResult["target"]>; stagedId: string | null }
   | { ok: false; status: 400 | 404 | 409; error: string };
 
-/** Drafts (and, for a download, applies) the fix for a confirmed finding against the chosen references. */
+/**
+ * Drafts the fix for a confirmed finding against the chosen references, on
+ * the document as the other applied fixes left it. With `stage`, the fix is
+ * applied to the working copy (downloaded later from the Viewer).
+ */
 export async function buildPatch(input: {
   user: WorkspaceUser;
   dossier: DossierRow;
   findingId: string;
   references: string[];
-  download: boolean;
+  stage: boolean;
 }): Promise<BuildPatchResult> {
   const options = await patchOptions(input.dossier, input.findingId);
   if (!options) return { ok: false, status: 404, error: "Finding not found" };
@@ -108,31 +117,31 @@ export async function buildPatch(input: {
   const references = referenceCitations(ctx.finding.citations as Citation[], ctx.deviation).filter((c) => chosen.has(label(c)));
   if (references.length === 0 && !ctx.finding.referenceValue) return { ok: false, status: 400, error: "Choose at least one reference." };
 
-  const buffer = await readVersionBuffer(ctx.version!.assetId!);
+  const copy = await loadWorkingCopy(ctx.version!, { exceptFingerprint: ctx.finding.fingerprint });
   const plan = await draftPatch({
     finding: { ...ctx.finding, citations: ctx.finding.citations as Citation[] },
-    target: { docNumber: options.target.label, filename: options.target.filename, paragraphs: listDocxParagraphs(buffer) },
+    target: { docNumber: options.target.label, filename: options.target.filename, paragraphs: copy.composition.working },
     references,
     llm: await dossierLlmRunner(input.user.id),
   });
-  if (!input.download || plan.edits.length === 0) return { ok: true, plan, target: options.target, file: null };
+  if (!input.stage || plan.edits.length === 0) return { ok: true, plan, target: options.target, stagedId: null };
 
-  const refLabels = [...new Set(references.map(label))].join(", ") || "the reference value";
-  const aiDrafted = plan.method === "llm";
-  const result = applyDocxPatch(buffer, plan.edits, {
-    author: aiDrafted ? "Andrei (AI-drafted)" : "Andrei",
-    date: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
-    comment: `${aiDrafted ? "AI-generated text (EU AI Act Art. 50(2)): drafted by Andrei" : "Drafted by Andrei"} to resolve ${ctx.finding.checkId} "${ctx.finding.title}", with ${refLabels} as the reference. Review before accepting.`,
+  const edits = plan.edits.map((e) =>
+    e.kind === "delete_row"
+      ? { kind: "delete_row" as const, paragraph: e.paragraph, reason: e.reason }
+      : { kind: "replace" as const, paragraph: e.paragraph, find: e.find!, replace: e.replace!, reason: e.reason }
+  );
+  const composes = fixComposes(copy, edits);
+  if (!composes.ok) return { ok: false, status: 409, error: `This fix no longer fits the working copy: ${composes.reason}. Draft it again.` };
+  const { id } = await stageFix({
+    user: input.user,
+    dossier: input.dossier,
+    finding: ctx.finding,
+    versionId: options.target.versionId,
+    method: plan.method,
+    edits,
+    references: [...chosen],
+    targetLabel: options.target.label,
   });
-  const filename = options.target.filename.replace(/\.docx$/i, "") + `_andrei-fix_${ctx.finding.checkId}.docx`;
-  await recordAuditEvent({
-    actor: auditActorFromUser(input.user),
-    action: "dossier_patch_generated",
-    entityType: "dossier",
-    entityId: input.dossier.id,
-    summary: `Tracked-change fix for ${ctx.finding.checkId} "${ctx.finding.title}" in ${options.target.label} (${result.applied} change${result.applied === 1 ? "" : "s"}, ${aiDrafted ? "AI-drafted" : "rule"})`,
-    newValue: { edits: plan.edits.map((e) => ({ kind: e.kind, before: e.before, after: e.after })), references: [...chosen] },
-    metadata: { findingId: ctx.finding.id, fingerprint: ctx.finding.fingerprint, versionId: options.target.versionId, method: plan.method, skipped: result.skipped.length },
-  });
-  return { ok: true, plan, target: options.target, file: { buffer: result.buffer, filename } };
+  return { ok: true, plan, target: options.target, stagedId: id };
 }

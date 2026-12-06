@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { dossierFindings, dossierSnapshots, workspaceUsers, type DossierRow, type DossierSnapshotRow } from "@/db/schema";
+import { dossierFindings, dossierSnapshots, dossierStagedFixes, workspaceUsers, type DossierRow, type DossierSnapshotRow } from "@/db/schema";
 import { auditActorFromUser, recordAuditEvent } from "@/lib/audit";
 import type { WorkspaceUser } from "@/lib/auth/workspace-user";
 import { getCatalogueRow } from "@/lib/dossier/catalogue";
@@ -56,12 +56,18 @@ export async function loadDossierFindings(dossier: DossierRow, snapshotId?: stri
     (snapshotId && snapshots.find((s) => s.id === snapshotId)) ||
     snapshots.find((s) => s.status === "complete") ||
     null;
-  const [rows, changes] = selected
+  const [rows, changes, staged] = selected
     ? await Promise.all([
         db.select().from(dossierFindings).where(eq(dossierFindings.snapshotId, selected.id)),
         findingChanges(dossier.id, selected),
+        db
+          .select({ fingerprint: dossierStagedFixes.fingerprint, versionId: dossierStagedFixes.versionId })
+          .from(dossierStagedFixes)
+          .where(eq(dossierStagedFixes.dossierId, dossier.id)),
       ])
-    : [[], new Map<string, "new" | "reopened" | "still_open">()];
+    : [[], new Map<string, "new" | "reopened" | "still_open">(), []];
+  // A fix applies to a document version the snapshot froze; a fix for an older revision does not count.
+  const stagedByFingerprint = new Map(staged.filter((s) => selected?.versionIds.includes(s.versionId)).map((s) => [s.fingerprint, s.versionId]));
   const findings: DossierFindingDto[] = rows
     .map((row) => ({
       id: row.id,
@@ -88,6 +94,7 @@ export async function loadDossierFindings(dossier: DossierRow, snapshotId?: stri
       reviewNote: row.reviewNote,
       reviewedAt: row.reviewedAt?.toISOString() ?? null,
       change: changes.get(row.fingerprint) ?? null,
+      fixVersionId: stagedByFingerprint.get(row.fingerprint) ?? null,
     }))
     .sort(
       (a, b) =>

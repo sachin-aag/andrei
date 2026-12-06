@@ -21,6 +21,7 @@ export const DOSSIER_TABS = [
   { key: "scope", label: "Scope", href: "/scope" },
   { key: "queue", label: "Confirmation queue", href: "/queue" },
   { key: "findings", label: "Findings", href: "/findings" },
+  { key: "viewer", label: "Viewer", href: "/viewer" },
   { key: "matrix", label: "Matrix", href: "/matrix" },
   { key: "snapshots", label: "Snapshots", href: "/snapshots" },
 ] as const;
@@ -37,6 +38,7 @@ export type DossierFileDto = {
   relativePath: string;
   extraPaths: string[];
   filename: string;
+  mimeType: string;
   folderId: string | null;
   sizeBytes: number;
   pageCount: number | null;
@@ -158,6 +160,8 @@ export type DossierFindingDto = {
   reviewedAt: string | null;
   /** Against the snapshot before: raised for the first time, came back after being verified, or carried over. Null on the first snapshot. */
   change: "new" | "reopened" | "still_open" | null;
+  /** The document version whose working copy holds this finding's applied fix. */
+  fixVersionId: string | null;
 };
 
 export type DossierSnapshotDto = {
@@ -223,4 +227,21 @@ export type DossierAttestationDto = {
   contentHash: string;
   findingCounts: Record<string, number>;
   signedAt: string;
+};
+
+/** A fix applied to a document's working copy (Viewer). */
+export type StagedFixDto = {
+  id: string;
+  findingId: string;
+  fingerprint: string;
+  checkId: string;
+  title: string;
+  versionId: string;
+  method: "rule" | "llm";
+  createdByName: string;
+  createdAt: string;
+  edits: number;
+  /** applied: in the working copy; broken: its text is gone (an earlier fix was removed); outdated: drafted on an older revision. */
+  status: "applied" | "broken" | "outdated";
+  problem: string | null;
 };

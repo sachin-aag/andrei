@@ -1,5 +1,5 @@
 import PizZip from "pizzip";
-import { minimalChange } from "@/lib/dossier/patch/word-diff";
+import { minimalChange, type Hunk } from "@/lib/dossier/patch/word-diff";
 
 export { minimalChange };
 
@@ -173,12 +173,12 @@ function deleteRow(xml: string, paragraphStart: number, revision: (kind: "ins" |
   return { xml: xml.slice(0, rowStart) + row + xml.slice(rowEnd + "</w:tr>".length), ok: true };
 }
 
-function addComments(zip: PizZip, comments: { id: number; text: string }[], options: PatchOptions) {
+function addComments(zip: PizZip, comments: { id: number; text: string; author: string }[], date: string) {
   if (comments.length === 0) return;
   const body = comments
     .map(
       (c) =>
-        `<w:comment w:id="${c.id}" w:author="${encode(options.author)}" w:date="${options.date}" w:initials="AI"><w:p><w:r><w:t xml:space="preserve">${encode(c.text)}</w:t></w:r></w:p></w:comment>`
+        `<w:comment w:id="${c.id}" w:author="${encode(c.author)}" w:date="${date}" w:initials="AI"><w:p><w:r><w:t xml:space="preserve">${encode(c.text)}</w:t></w:r></w:p></w:comment>`
     )
     .join("");
   const existing = zip.file("word/comments.xml")?.asText();
@@ -227,7 +227,7 @@ export function applyDocxPatch(buffer: Buffer, edits: PatchEdit[], options: Patc
     void kind;
     return `w:id="${ids.take()}" w:author="${encode(options.author)}" w:date="${options.date}"`;
   };
-  const comments: { id: number; text: string }[] = [];
+  const comments: { id: number; text: string; author: string }[] = [];
   const skipped: PatchResult["skipped"] = [];
   let applied = 0;
 
@@ -264,10 +264,70 @@ export function applyDocxPatch(buffer: Buffer, edits: PatchEdit[], options: Patc
       const end = start + change.del.length;
       xml = xml.slice(0, span.start) + replaceInParagraph(span.xml, start, end, change.ins, revision, marks) + xml.slice(span.end);
     }
-    comments.push({ id: commentId, text: options.comment });
+    comments.push({ id: commentId, text: options.comment, author: options.author });
     applied += 1;
   }
   zip.file("word/document.xml", xml);
-  addComments(zip, comments, options);
+  addComments(zip, comments, options.date);
+  return { buffer: zip.generate({ type: "nodebuffer", compression: "DEFLATE" }), applied, skipped };
+}
+
+/** A whole-paragraph result of several fixes: tracked hunks against the original text, or the row deleted. */
+export type ParagraphRewrite = ({ paragraph: number; hunks: Hunk[] } | { paragraph: number; deleteRow: true }) & {
+  author: string;
+  comment: string;
+};
+
+/**
+ * Applies combined fixes, one comment per changed paragraph. Hunk offsets
+ * are in the paragraph's original text (as listDocxParagraphs reads it);
+ * they apply right to left, so each lands on runs not yet touched.
+ */
+export function applyParagraphRewrites(buffer: Buffer, rewrites: ParagraphRewrite[], date: string): PatchResult {
+  const zip = new PizZip(buffer);
+  let xml = readDocumentXml(buffer);
+  const existingIds = [...xml.matchAll(/w:id="(\d+)"/g)].map((m) => Number(m[1]));
+  const ids = new Ids(Math.max(1000, ...existingIds) + 1);
+  const comments: { id: number; text: string; author: string }[] = [];
+  const skipped: PatchResult["skipped"] = [];
+  let applied = 0;
+
+  for (const rewrite of [...rewrites].sort((a, b) => b.paragraph - a.paragraph)) {
+    const revision = () => `w:id="${ids.take()}" w:author="${encode(rewrite.author)}" w:date="${date}"`;
+    const span = paragraphSpans(xml)[rewrite.paragraph];
+    const asEdit: PatchEdit = "deleteRow" in rewrite ? { kind: "delete_row", paragraph: rewrite.paragraph } : { kind: "replace", paragraph: rewrite.paragraph, find: "", replace: "" };
+    if (!span) {
+      skipped.push({ edit: asEdit, reason: "paragraph not found" });
+      continue;
+    }
+    const commentId = ids.take();
+    const marks = commentMarks(commentId);
+    if ("deleteRow" in rewrite) {
+      const result = inTable(xml, span.start) ? deleteRow(xml, span.start, revision, marks) : { xml, ok: false };
+      if (!result.ok) {
+        skipped.push({ edit: asEdit, reason: "table row not found" });
+        continue;
+      }
+      xml = result.xml;
+    } else {
+      const text = paragraphText(span.xml);
+      const hunks = [...rewrite.hunks].sort((a, b) => b.start - a.start);
+      if (hunks.length === 0 || hunks.some((h) => text.slice(h.start, h.start + h.del.length) !== h.del)) {
+        skipped.push({ edit: asEdit, reason: "the paragraph changed since the fix was drafted" });
+        continue;
+      }
+      let paragraph = span.xml;
+      hunks.forEach((hunk, index) => {
+        const last = index === hunks.length - 1;
+        const mark = { start: last ? marks.start : "", end: index === 0 ? marks.end : "" };
+        paragraph = replaceInParagraph(paragraph, hunk.start, hunk.start + hunk.del.length, hunk.ins, revision, mark);
+      });
+      xml = xml.slice(0, span.start) + paragraph + xml.slice(span.end);
+    }
+    comments.push({ id: commentId, text: rewrite.comment, author: rewrite.author });
+    applied += 1;
+  }
+  zip.file("word/document.xml", xml);
+  addComments(zip, comments, date);
   return { buffer: zip.generate({ type: "nodebuffer", compression: "DEFLATE" }), applied, skipped };
 }
