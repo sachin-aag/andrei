@@ -133,7 +133,8 @@ export function inFrameworks(finding: FindingDraft, checkFrameworks: readonly Fr
     finding.catalogueRefs.some((ref) => parseCatalogueRef(ref).framework === f) ||
     (f !== "ivdr" && (mappedInto(f).length > 0 || (ivdrRefs.length > 0 && !crosswalkHasRows(ivdrRefs, f))));
   const applies = checkFrameworks.filter((f) => active.includes(f) && backedBy(f));
-  const markets = finding.markets ?? [...new Set(applies.map((f) => FRAMEWORK_MARKET[f]))];
+  const activeMarkets = new Set(active.map((f) => FRAMEWORK_MARKET[f]));
+  const markets = (finding.markets ?? [...new Set(applies.map((f) => FRAMEWORK_MARKET[f]))]).filter((m) => activeMarkets.has(m));
   const inMarket = (f: Framework) => active.includes(f) && markets.includes(FRAMEWORK_MARKET[f]);
   const own = finding.catalogueRefs.filter((ref) => inMarket(parseCatalogueRef(ref).framework));
   const mapped = active.filter((f) => f !== "ivdr" && inMarket(f)).flatMap(mappedInto);

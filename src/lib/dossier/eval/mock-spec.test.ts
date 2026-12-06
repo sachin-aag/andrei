@@ -41,3 +41,29 @@ describe("generated keys are committed", () => {
     }
   });
 });
+
+describe("US mock (plan 2, P11)", () => {
+  it("sorts every US document into its slots with doc control read", async () => {
+    const { US_MOCK_SPEC } = await import("@/lib/dossier/__fixtures__/mock-us/spec");
+    const { requiredSlots } = await import("@/lib/dossier/catalogue/slots");
+    const { applicabilityScopeOf } = await import("@/lib/dossier/scope");
+    const { predictions } = await runSpecOnboarding(US_MOCK_SPEC);
+    const required = requiredSlots(applicabilityScopeOf(US_MOCK_SPEC.scope)).map((s) => s.key);
+    const score = scoreOnboarding(slotLabelsFromSpec(US_MOCK_SPEC), predictions, "v1", required);
+    expect(score.slotMacroF1).toBe(1);
+    expect(score.autoAcceptPrecision).toBe(1);
+    expect(score.metadata).toEqual({ docNumber: 1, revision: 1, issueDate: 1 });
+    // Every required US slot is filled.
+    const filled = new Set(predictions.flatMap((p) => p.slots));
+    expect(required.filter((slot) => !filled.has(slot))).toEqual([]);
+  });
+
+  it("keeps held-out issues apart from planted ones", async () => {
+    const { US_MOCK_SPEC } = await import("@/lib/dossier/__fixtures__/mock-us/spec");
+    const ids = [...US_MOCK_SPEC.issues, ...US_MOCK_SPEC.heldOut].map((i) => i.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const issue of [...US_MOCK_SPEC.issues, ...US_MOCK_SPEC.heldOut]) {
+      for (const doc of issue.docNumbers) expect(US_MOCK_SPEC.documents.some((d) => d.docNumber === doc), `${issue.id} → ${doc}`).toBe(true);
+    }
+  });
+});

@@ -160,6 +160,7 @@ export const DOSSIER_SLOTS: readonly SlotDefinition[] = [
     label: "Accessories, previous generations",
     impact: LOW,
     scored: true,
+    applicability: { markets: ["eu"] },
     keywords: ["accessor", "previous generation", "similar devices", "combination"],
   },
   // Labelling (4)
@@ -204,6 +205,7 @@ export const DOSSIER_SLOTS: readonly SlotDefinition[] = [
     label: "Design, critical ingredients, algorithm",
     impact: NORMAL,
     scored: true,
+    applicability: { markets: ["eu"] },
     keywords: ["design", "critical ingredient", "algorithm", "bill of materials"],
   },
   {
