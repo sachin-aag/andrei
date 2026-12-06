@@ -5,6 +5,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { loginAsEngineer } from "./helpers/auth";
 import { E2E_SIGNING_PASSWORD } from "./helpers/signing";
 import { expandPrimaryNav, primaryNav } from "./helpers/workspace";
+import { TOY_DOSSIER_SPEC } from "@/lib/dossier/__fixtures__/toy-dossier/spec";
+import { renderMockDocx, type MockSpec } from "@/lib/dossier/eval/mock-spec";
 
 /**
  * Dossier gap checker CP1 (docs/dossier-gap-checker-plan.md §6): create a
@@ -64,6 +66,28 @@ async function saveScopeViaApi(page: Page, dossierId: string, deviceClass: "B" |
     },
   });
   expect(response.ok(), await response.text()).toBeTruthy();
+}
+
+/** A generated mock (plan 2, P6) as the zip a customer would upload. */
+function buildSpecZip(spec: MockSpec): Buffer {
+  const zip = new PizZip();
+  for (const doc of spec.documents) zip.file(`${spec.name}/${doc.file}`, renderMockDocx(doc));
+  return zip.generate({ type: "nodebuffer", compression: "DEFLATE" });
+}
+
+/** Scope, upload and S1 for a generated mock; returns the dossier id. */
+async function freezeSpecDossier(page: Page, spec: MockSpec, name: string): Promise<string> {
+  const id = await createDossierViaUi(page, name);
+  const scope = await page.request.put(`/api/dossiers/${id}/scope`, { data: { confirm: true, scope: spec.scope } });
+  expect(scope.ok(), await scope.text()).toBeTruthy();
+  await dossierTab(page, "Documents").click();
+  await page.getByTestId("dossier-file-input").setInputFiles({ name: `${spec.name}.zip`, mimeType: "application/zip", buffer: buildSpecZip(spec) });
+  await expect(page.getByTestId("dossier-register")).toContainText(spec.documents.at(-1)!.docNumber, { timeout: 90_000 });
+  const s1 = await page.request.post(`/api/dossiers/${id}/snapshots`, { data: { label: "Generated mock" }, timeout: 120_000 });
+  expect(s1.ok(), await s1.text()).toBeTruthy();
+  await dossierTab(page, "Findings").click();
+  await expect(page.getByTestId("snapshot-banner")).toContainText("S1", { timeout: 30_000 });
+  return id;
 }
 
 function dossierTab(page: Page, name: string) {
@@ -366,6 +390,16 @@ test.describe("dossiers", () => {
     await expect(history).toContainText("Superseded versions (4)");
     await expect(history).toContainText("ND-LB-201 rev C");
     await expect(history).toContainText("ND-QA-901 rev 0.3");
+  });
+
+  test("generated toy dossier: sorts into slots and both planted issues are found", async ({ page }) => {
+    test.setTimeout(180_000);
+    dossierId = await freezeSpecDossier(page, TOY_DOSSIER_SPEC, uniqueDossierName("Toy"));
+    const cards = page.getByTestId("finding-card");
+    await expect(cards.filter({ hasText: "TX-LB-202 shows storage 2 °C to 30 °C" })).toHaveCount(1);
+    await expect(cards.filter({ hasText: "TX-LB-201 claims near-patient testing" })).toHaveCount(1);
+    // One market: no market tag.
+    await expect(page.getByTestId("finding-market")).toHaveCount(0);
   });
 
   test("checks: freeze a snapshot, read cited findings, review them; decisions carry to the next snapshot", async ({ page }) => {

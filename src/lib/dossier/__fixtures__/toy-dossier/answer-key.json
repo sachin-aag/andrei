@@ -1,0 +1,97 @@
+{
+  "source": "Generated from spec \"toy-dossier\" (scripts/dossier/generate-mock.ts)",
+  "documents": [
+    {
+      "docNumber": "TX-TD-101",
+      "title": "Device description and specification",
+      "v1File": "v1/01_TX-TD-101_Device_description_and_specification.docx",
+      "v1Revision": "A",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "TX-LB-201",
+      "title": "Instructions for use",
+      "v1File": "v1/02_TX-LB-201_Instructions_for_use.docx",
+      "v1Revision": "B",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "TX-LB-202",
+      "title": "Label text (outer carton)",
+      "v1File": "v1/03_TX-LB-202_Label_text.docx",
+      "v1Revision": "A",
+      "v2File": null,
+      "v2Revision": null
+    }
+  ],
+  "abbreviations": {},
+  "issues": [
+    {
+      "id": "TOY-001",
+      "checkId": "LBL",
+      "catalogueRefs": [
+        "G-20.2(e)"
+      ],
+      "severity": "high",
+      "locations": "TX-LB-202; TX-LB-201",
+      "docNumbers": [
+        "TX-LB-202",
+        "TX-LB-201"
+      ],
+      "wrong": "The carton gives the kit storage as 2 °C to 30 °C; the IFU and the specification say 2 °C to 8 °C.",
+      "wrongValues": [
+        "2 °C to 30 °C"
+      ],
+      "requiredDocNumbers": [
+        "TX-LB-202"
+      ],
+      "expectedFinding": "Label storage temperature differs from the IFU.",
+      "correctValue": "2 °C to 8 °C",
+      "difficulty": "easy",
+      "closedInV2": false,
+      "closedNote": ""
+    },
+    {
+      "id": "TOY-002",
+      "checkId": "C-07",
+      "catalogueRefs": [],
+      "severity": "high",
+      "locations": "TX-LB-201",
+      "docNumbers": [
+        "TX-LB-201"
+      ],
+      "wrong": "The IFU says the test suits point-of-care settings; the intended purpose is professional laboratory use only.",
+      "wrongValues": [
+        "point-of-care"
+      ],
+      "requiredDocNumbers": [
+        "TX-LB-201"
+      ],
+      "expectedFinding": "IFU claims near-patient use that the scope excludes.",
+      "correctValue": "Professional laboratory use only",
+      "difficulty": "easy",
+      "closedInV2": false,
+      "closedNote": ""
+    }
+  ],
+  "nearMisses": [
+    {
+      "id": "TOY-NM-1",
+      "checkIds": [
+        "LBL"
+      ],
+      "item": "Specimen storage 2 °C to 30 °C in the IFU",
+      "why": "Specimen storage is not kit storage.",
+      "docNumbers": [
+        "TX-LB-201"
+      ],
+      "tokens": [
+        "specimens at 2"
+      ]
+    }
+  ],
+  "v2Expected": [],
+  "truthValues": {}
+}
