@@ -26,6 +26,7 @@ export default async function DossierViewerPage({
   return (
     <DossierViewer
       dossierId={dossierId}
+      dossierName={access.dossier.name}
       canEdit={access.permission === "edit"}
       files={shown}
       fixes={fixes}

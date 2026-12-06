@@ -486,11 +486,28 @@ test.describe("dossiers", () => {
     });
     await expect(page.getByTestId("dossier-register")).toContainText("ND-LB-201", { timeout: 90_000 });
     await expect(page.getByTestId("dossier-file-counts")).toContainText("17 read", { timeout: 90_000 });
+    // Both tabs say the findings predate the new revisions.
+    await expect(page.getByTestId("documents-changed-since")).toContainText("ND-LB-201 rev C → rev E", { timeout: 30_000 });
 
     await dossierTab(page, "Findings").click();
+    await expect(page.getByTestId("snapshot-stale")).toContainText("changed since S1 · Before fixes");
+    await expect(page.getByTestId("change-summary")).toHaveCount(0);
     await page.getByTestId("run-checks").click();
     await expect(page.getByTestId("snapshot-name")).toHaveText("S2", { timeout: 120_000 });
-    await expect(page.getByTestId("finding-change").filter({ hasText: "New" }).first()).toBeVisible();
+    await expect(page.getByTestId("snapshot-stale")).toHaveCount(0);
+    // What the run changed, on the Findings tab itself.
+    const summary = page.getByTestId("change-summary");
+    await expect(summary).toContainText("What changed since S1 · Before fixes");
+    await expect(summary).toContainText("ND-LB-201 rev C → rev E");
+    await summary.locator('[data-change="closed"]').click();
+    await expect(page.getByTestId("change-closed").locator("li").filter({ hasText: "rectal swabs" })).toContainText("Closed by ND-LB-201");
+    await summary.locator('[data-change="new"]').click();
+    await expect(page.getByTestId("change-filter-chip")).toContainText("New since S1");
+    const newCards = page.getByTestId("finding-card");
+    await expect(newCards.first()).toBeVisible();
+    for (const card of await newCards.all()) await expect(card.getByTestId("finding-change")).toHaveText("New");
+    await page.getByTestId("change-filter-chip").click();
+    await expect(page.getByTestId("change-filter-chip")).toHaveCount(0);
     await page.getByTestId("snapshot-compare").click();
 
     const diff = page.getByTestId("snapshot-diff");
@@ -607,6 +624,18 @@ test.describe("dossiers", () => {
     const patched = new PizZip(fs.readFileSync(patchedPath));
     expect(patched.file("word/document.xml")!.asText()).toContain('w:author="Andrei (AI-drafted)"');
     expect(patched.file("word/comments.xml")!.asText()).toContain("Art. 50(2)");
+
+    // Download all: every document in one zip, the IFU as its working copy.
+    const zipPromise = page.waitForEvent("download");
+    await page.getByTestId("viewer-download-zip").click();
+    const zipDownload = await zipPromise;
+    expect(zipDownload.suggestedFilename()).toMatch(/^Fix loop.*\.zip$/);
+    const zipped = new PizZip(fs.readFileSync(await zipDownload.path()));
+    const entries = Object.keys(zipped.files).filter((name) => !zipped.files[name]!.dir);
+    expect(entries.length).toBeGreaterThan(10);
+    const fixedEntry = entries.find((name) => name.endsWith("07_ND-LB-201_Instructions_for_use_andrei-fixes.docx"));
+    expect(fixedEntry, entries.join("\n")).toBeTruthy();
+    expect(new PizZip(zipped.file(fixedEntry!)!.asUint8Array()).file("word/document.xml")!.asText()).toContain("Andrei (AI-drafted)");
 
     // Re-upload the patched IFU as the next revision of ND-LB-201.
     await dossierTab(page, "Documents").click();

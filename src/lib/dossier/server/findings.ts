@@ -8,13 +8,14 @@ import { getCatalogueRow } from "@/lib/dossier/catalogue";
 import { DOSSIER_CHECKS, getCheck } from "@/lib/dossier/catalogue/checks";
 import type {
   DossierCheckSummaryDto,
+  DossierComparisonDto,
   DossierFindingDto,
   DossierFindingsDto,
   DossierSnapshotDto,
 } from "@/lib/dossier/dto";
 import { loadDossierQueue } from "@/lib/dossier/server/queue";
 import { failAbandonedSnapshots } from "@/lib/dossier/server/snapshot";
-import { findingChanges } from "@/lib/dossier/server/snapshot-diff";
+import { loadSnapshotDiff, workingChangesSince } from "@/lib/dossier/server/snapshot-diff";
 import { attestationContentHash, loadAttestations } from "@/lib/dossier/server/attestations";
 
 const SEVERITY_ORDER = { high: 0, medium: 1, low: 2 } as const;
@@ -56,16 +57,40 @@ export async function loadDossierFindings(dossier: DossierRow, snapshotId?: stri
     (snapshotId && snapshots.find((s) => s.id === snapshotId)) ||
     snapshots.find((s) => s.status === "complete") ||
     null;
-  const [rows, changes, staged] = selected
+  const latestComplete = snapshots.find((s) => s.status === "complete") ?? null;
+  const [rows, diffView, staged, changedSinceSnapshot] = selected
     ? await Promise.all([
         db.select().from(dossierFindings).where(eq(dossierFindings.snapshotId, selected.id)),
-        findingChanges(dossier.id, selected),
+        selected.status === "complete" ? loadSnapshotDiff(dossier, { to: selected.id }) : null,
         db
           .select({ fingerprint: dossierStagedFixes.fingerprint, versionId: dossierStagedFixes.versionId })
           .from(dossierStagedFixes)
           .where(eq(dossierStagedFixes.dossierId, dossier.id)),
+        selected.id === latestComplete?.id ? workingChangesSince(dossier.id, selected) : [],
       ])
-    : [[], new Map<string, "new" | "reopened" | "still_open">(), []];
+    : [[], null, [], []];
+  const diff = diffView?.diff ?? null;
+  const changes = new Map<string, "new" | "reopened" | "still_open">([
+    ...(diff?.added.map((f) => [f.fingerprint, "new"] as const) ?? []),
+    ...(diff?.reopened.map((f) => [f.fingerprint, "reopened"] as const) ?? []),
+    ...(diff?.stillOpen.map(({ finding }) => [finding.fingerprint, "still_open"] as const) ?? []),
+  ]);
+  const comparison: DossierComparisonDto | null =
+    diff && diffView?.from
+      ? {
+          previous: { id: diffView.from.id, seq: diffView.from.seq, label: diffView.from.label },
+          closed: diff.verified.map(({ finding, closedBy }) => ({
+            fingerprint: finding.fingerprint,
+            checkId: finding.checkId,
+            severity: finding.severity,
+            title: finding.title,
+            closedBy:
+              closedBy.map((c) => `${c.docNumber} ${c.fromRevision ? `rev ${c.fromRevision} → ` : ""}rev ${c.toRevision ?? "?"}`).join(", ") ||
+              null,
+          })),
+          documents: diff.documents,
+        }
+      : null;
   // A fix applies to a document version the snapshot froze; a fix for an older revision does not count.
   const stagedByFingerprint = new Map(staged.filter((s) => selected?.versionIds.includes(s.versionId)).map((s) => [s.fingerprint, s.versionId]));
   const findings: DossierFindingDto[] = rows
@@ -136,12 +161,14 @@ export async function loadDossierFindings(dossier: DossierRow, snapshotId?: stri
     attestations,
     attestationCurrent,
     scopeConfirmed: dossier.scopeConfirmedAt != null,
-    latestSnapshotId: snapshots.find((s) => s.status === "complete")?.id ?? null,
+    latestSnapshotId: latestComplete?.id ?? null,
     snapshot: selected ? snapshotDto(selected, names) : null,
     snapshots: snapshots.map((s) => snapshotDto(s, names)),
     checks,
     findings,
     unconfirmedFiles: queue.summary.toConfirm,
+    changedSinceSnapshot,
+    comparison,
   };
 }
 

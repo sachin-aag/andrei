@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, lt, ne } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lt, ne } from "drizzle-orm";
 import { db } from "@/db";
 import {
   dossierDocuments,
@@ -10,7 +10,15 @@ import {
   type DossierSnapshotRow,
 } from "@/db/schema";
 import { parseStoredScope } from "@/lib/dossier/scope";
-import { diffSnapshots, type DiffFinding, type DiffSide, type DiffVersion, type SnapshotDiff } from "@/lib/dossier/snapshot-diff";
+import {
+  diffDocuments,
+  diffSnapshots,
+  type DiffFinding,
+  type DiffSide,
+  type DiffVersion,
+  type DocumentChange,
+  type SnapshotDiff,
+} from "@/lib/dossier/snapshot-diff";
 
 export type SnapshotRef = { id: string; seq: number; label: string; createdAt: string; fileCount: number; findings: number };
 
@@ -125,20 +133,47 @@ export async function loadSnapshotDiff(dossier: DossierRow, options: { from?: st
   };
 }
 
-/** Per finding of `snapshot`: new / reopened / still open against the snapshot before it. */
-export async function findingChanges(dossierId: string, snapshot: Pick<DossierSnapshotRow, "id" | "seq">): Promise<Map<string, "new" | "reopened" | "still_open">> {
-  const [previous] = await db
-    .select({ id: dossierSnapshots.id, seq: dossierSnapshots.seq })
+/** Readable, current versions of the working dossier: what the next run would freeze. */
+async function workingVersionIds(dossierId: string): Promise<string[]> {
+  const [versions, documents] = await Promise.all([
+    db
+      .select({ id: dossierDocumentVersions.id, documentId: dossierDocumentVersions.documentId })
+      .from(dossierDocumentVersions)
+      .where(
+        and(
+          eq(dossierDocumentVersions.dossierId, dossierId),
+          eq(dossierDocumentVersions.readState, "ok"),
+          isNull(dossierDocumentVersions.deletedAt)
+        )
+      ),
+    db
+      .select({ id: dossierDocuments.id, currentVersionId: dossierDocuments.currentVersionId })
+      .from(dossierDocuments)
+      .where(eq(dossierDocuments.dossierId, dossierId)),
+  ]);
+  const current = new Map(documents.map((d) => [d.id, d.currentVersionId]));
+  return versions.filter((v) => !v.documentId || current.get(v.documentId) === v.id).map((v) => v.id);
+}
+
+/** Documents added, revised or removed in the working dossier since `snapshot` was frozen. */
+export async function workingChangesSince(dossierId: string, snapshot: Pick<DossierSnapshotRow, "versionIds">): Promise<DocumentChange[]> {
+  const working = await workingVersionIds(dossierId);
+  const frozen = new Set(snapshot.versionIds);
+  if (working.length === frozen.size && working.every((id) => frozen.has(id))) return [];
+  const [before, after] = await Promise.all([snapshotVersions(snapshot.versionIds), snapshotVersions(working)]);
+  return diffDocuments(before, after);
+}
+
+/** The latest complete snapshot and what changed in the documents since; null before the first run. */
+export async function workingChangesSinceLatest(
+  dossierId: string
+): Promise<{ snapshot: { id: string; seq: number; label: string }; documents: DocumentChange[] } | null> {
+  const [latest] = await db
+    .select()
     .from(dossierSnapshots)
-    .where(and(eq(dossierSnapshots.dossierId, dossierId), eq(dossierSnapshots.status, "complete"), lt(dossierSnapshots.seq, snapshot.seq)))
-    .orderBy(asc(dossierSnapshots.seq))
-    .then((rows) => rows.slice(-1));
-  const result = new Map<string, "new" | "reopened" | "still_open">();
-  if (!previous) return result;
-  const [current, before, earlier] = await Promise.all([findingsOf(snapshot.id), findingsOf(previous.id), fingerprintsBefore(dossierId, previous.seq)]);
-  const inPrevious = new Set(before.map((f) => f.fingerprint));
-  for (const finding of current) {
-    result.set(finding.fingerprint, inPrevious.has(finding.fingerprint) ? "still_open" : earlier.has(finding.fingerprint) ? "reopened" : "new");
-  }
-  return result;
+    .where(and(eq(dossierSnapshots.dossierId, dossierId), eq(dossierSnapshots.status, "complete")))
+    .orderBy(desc(dossierSnapshots.seq))
+    .limit(1);
+  if (!latest) return null;
+  return { snapshot: { id: latest.id, seq: latest.seq, label: latest.label }, documents: await workingChangesSince(dossierId, latest) };
 }
