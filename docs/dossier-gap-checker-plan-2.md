@@ -1,276 +1,436 @@
 # Dossier Gap Checker — plan 2: US (FDA), MDR, and what is left
 
-Status: draft, 2026-12-06. Follows [plan 1](dossier-gap-checker-plan.md), whose
-checkpoints CP1–CP4 and all 17 Module 6 checks are built.
+Status: draft, 2026-12-06, refined with pstack's multi-phase-plan playbook and
+principle skills (subtract before you add, model the domain, foundational
+thinking, build the lever, sequence verifiable units, prove it works).
+Follows [plan 1](dossier-gap-checker-plan.md): CP1–CP4 and all 17 Module 6
+checks are built. **This file is the plan, not the code: nothing here is built
+until you say go.**
 
-Plan 1 built an IVDR-only checker: one catalogue (`ivdr-catalogue-v1.json`,
-238 rows), IVDR classes A–D, IVD document slots and checks. This plan adds two
-frameworks on the same engine:
+## What changes
 
-- **US (FDA)** for the devices already covered (IVDs), then medical devices.
-  Today the scope's **Markets: also US** box (`marketsUs`) is saved but read by
-  nothing: an EU + US dossier runs exactly the EU checks and every citation is
-  IVDR.
+Plan 1 built an IVDR-only checker. Plan 2 makes the framework a first-class part
+of the data model, then adds two frameworks on the same engine:
+
+- **US (FDA)**: for IVDs first (same devices and mock dossier), medical devices
+  later. A finding cites every framework it applies to (IVDR Annex I 20 *and*
+  21 CFR 809.10).
 - **MDR** (Regulation (EU) 2017/745) for medical devices.
 
-Everything else that is not built moves to [Later](#9-later) here, so plan 1
-stays a record of what was built.
+Everything else not built moves to [Later](#later), so plan 1 stays a record.
 
-Regulatory statements below are our own reading, to be reviewed by an RA expert
-before a customer relies on them, as Catalogue v1 was for the IVDR (plan 1,
-open question 1).
+### Settled by investigation (2026-12-06)
 
-## 1. Principles (unchanged from plan 1)
-
-- Rules decide pass/fail wherever the answer is a match; the model only reads.
-- Verbatim citations; reproducible runs (temperature 0, cache, recorded eval).
-- People decide: needs-expert findings and accepted risks carry a named reviewer;
-  the reviewer chooses which side of a finding is right.
-- **New: one dossier, several frameworks.** A finding cites the requirement in
-  every framework it applies to (an EU + US label finding cites IVDR Annex I 20
-  *and* 21 CFR 809.10). Frameworks never share rows by section number (the
-  workbook's `MDR_vs_IVDR` warning).
-
-## 2. Architecture: frameworks
-
-| Piece | Today | Change |
+| Fact | Evidence | Consequence |
 |---|---|---|
-| Scope | `deviceClass` ∈ IVDR A–D; `marketsEu` / `marketsUs` booleans | `regulation`: `ivdr` \| `mdr` (EU); `marketsUs` turns on the US layer. Class fields per framework: EU class (IVDR A–D or MDR I / Is / Im / Ir / IIa / IIb / III), US class (I / II / III), US pathway and product code |
-| Catalogue | One file, `IVDR_CATALOGUE`, row IDs like `G-20.4.1(c)` | A catalogue per framework (`ivdr-v1`, `mdr-v1`, `us-v1`), each row tagged with its framework. Row IDs get a framework prefix where they would collide (`MDR:G-23.4`, `US:809.10(b)(5)`). `resolveCatalogueRef` and the Requirement links on a finding work across catalogues |
-| Applicability | Free-text applicability evaluated against class + flags | Same evaluator, per framework; new tags (implantable, sterile, measuring, reusable surgical, software, drug-device, Annex XVI; US: Rx / OTC, 510(k) / De Novo / PMA) |
-| Slots | 28 IVD slots | Slot sets per framework: shared slots (DoC, labels, IFU, risk file, PMS plan …) plus framework slots (CER, PMCF, SSCP, implant card; 510(k) summary, predicate comparison, Form 3881, eSTAR) |
-| Checks | `DOSSIER_CHECKS` with release 1 / 2 | Each check declares the frameworks it runs for and its requirement refs per framework. Identity and cross-reference checks run once and cite all active frameworks |
-| Snapshot | Stamps `CATALOGUE_VERSION` | Stamps the version of every active catalogue |
-| Report / exports | IVDR wording | Framework badge on each requirement; XLSX/PDF group requirements by framework; eSTAR-ordered view for US |
+| IVDR is hard-coded in 8 modules | `IVDR_CLASSES` / `IvdrClass` / `IVDR_CATALOGUE` / `ivdr-catalogue-v1`: `catalogue/index.ts` 6, `scope.ts` 5, `catalogue.test.ts` 5, `scope-flags.ts` 4, `applicability.ts` 3, `slots.ts` 2, `dossier-scope-form.tsx` 2, `catalogue-types.ts` 1 | The foundation is a bounded refactor, not a rewrite |
+| `scope.deviceClass` is read by 20 files, including two checks | `identity.ts` (C-04), `release2.ts:363` (`deviceClass === "C" \|\| "D"` → IVDR Art. 81 PSUR rule) | Framework rules are already scattered as conditionals; the scope union below removes that branch class |
+| The checks write 35 requirement-ref lists by hand | `catalogueRefs: [...]` in `engine/checks/*` | MDR / US refs for shared checks come from one crosswalk table, not 35 more edits |
+| `marketsUs` is read only by the scope form | `grep marketsUs src` | The box promises US coverage that does not exist; P0 fixes the promise now |
+| Finding kind `format` has no producer | `engine/types.ts:60`, no check emits it | Delete it (P1); re-add with the check that needs it |
+| The workbook already maps rows across frameworks | `mdrEquivalent` filled on 237 / 238 rows; `estar` column; 30-row `MDR_vs_IVDR` sheet | Seeds for the crosswalk and the MDR catalogue (P15) |
+| The IVD mock dossier and answer key were authored by hand outside the repo | `__fixtures__/mock-dossier/` (DOCX + `answer-key.xlsx` from Drive) | US and MDR mocks need a generator (P6), or the key and documents drift |
 
-**No migration needed for families or frameworks in the documents table**:
-`dossier_documents.deviceScope` already exists. The scope is jsonb, so new scope
-fields need no migration either; snapshots keep the frozen scope.
+### Decisions only you can make (product calls, no run settles them)
 
-## 3. US (FDA)
+1. **Order:** US (track B) before MDR (track C)? Recommended: yes. Same devices,
+   same mock dossier, smaller step. B and C are independent after track A, so
+   they can also run in parallel.
+2. **Who writes the planted issues** for the US and MDR mocks? I can generate
+   the documents (P6) from a spec, but if I write both the planted issues and the
+   checks, the eval is circular. Recommended: you (or an RA contact) write the
+   issue list and the held-out set; I draft documents from it.
+3. **US for IVDs only first** (track B), medical devices later (track E)?
+4. **"Differs between markets"** (US-01): a US indication that differs from the
+   EU intended purpose can be deliberate. Report it as low "confirm intended",
+   or not at all?
 
-### 3.1 Scope (US layer)
+## The domain model (P2–P4)
 
-| Field | Why | Cross-check |
-|---|---|---|
-| US device class (I / II / III) | Pathway and controls | Classification regulation |
-| Pathway: 510(k) / De Novo / PMA / exempt | Which submission contents apply | Cover letter, eSTAR |
-| Product code + regulation number (21 CFR 862–892) | Classification | 510(k) summary, eSTAR |
-| Predicate device(s): 510(k) number (K######), name, manufacturer | Substantial equivalence | SE comparison, 510(k) summary |
-| Indications for use (as on Form FDA 3881) | US intended use, may differ from the EU intended purpose | IFU, labelling, 510(k) summary |
-| Rx only / OTC | Labelling rules (21 CFR 801.109) | Label, IFU |
-| GUDID device identifiers | UDI (21 CFR 801 Subpart B, Part 830) | Label UDI-DI (C-02) |
+The framework becomes data, so checks stop branching on it.
 
-### 3.2 US slots (on when `marketsUs`)
+```ts
+type Framework = "ivdr" | "mdr" | "us";
 
-510(k) summary or statement (21 CFR 807.92 / 807.93) · Indications for Use form
-(FDA 3881) · Substantial-equivalence comparison · Cover letter / eSTAR ·
-US labelling (IFU and labels to 21 CFR 809.10 for IVDs, 21 CFR 801 for devices)
-· Truthful and accurate statement (807.87(k)) · Performance testing summaries ·
-Software documentation (FDA's premarket software guidance) and cybersecurity
-(section 524B) when the software flag is set · FDA AI request letter /
-response (exists today, never reported missing).
+type EuScope =
+  | { regulation: "ivdr"; deviceClass: IvdrClass | null; classificationRule: string;
+      ivrCodes: string[]; emdnCode: string; ivpCode: string; flags: IvdFlag[];
+      legacy: IvdrLegacy }
+  | { regulation: "mdr"; deviceClass: MdrClass | null;        // I, Is, Im, Ir, IIa, IIb, III
+      classificationRule: string; emdnCode: string; flags: MdFlag[];
+      legacy: MdrLegacy };                                     // Art. 120 as amended by 2023/607
 
-### 3.3 US catalogue v1 (`us-v1`)
+type UsScope = {
+  deviceClass: "I" | "II" | "III" | null;
+  pathway: "510k" | "de_novo" | "pma" | "exempt" | null;
+  productCode: string; regulationNumber: string;
+  predicates: { kNumber: string; name: string; manufacturer: string }[];
+  indicationsForUse: string; prescription: "rx" | "otc" | null;
+  gudidDis: string[];
+};
 
-Authored like Catalogue v1, in a sheet imported by a script:
+type DossierScope = SharedScope & { eu: EuScope | null; us: UsScope | null };
+// SharedScope: manufacturer, SRN, trade name, Basic UDI-DIs, variants, NB,
+// certificates, purpose, languages (unchanged fields)
 
-- 21 CFR 809.10 labelling elements for IVDs (intended use, Rx statement,
-  reagent and storage information, specimen collection, procedure, results,
-  limitations, expected values, performance characteristics …)
-- 21 CFR 801 labelling for devices (for the MDR phase)
-- 21 CFR 807.87 / 807.92 premarket notification contents
-- eSTAR sections: every row carries its eSTAR section; the IVDR catalogue's
-  existing `estar` column maps the EU rows onto the same sections
-- UDI / GUDID requirements
+function activeFrameworks(scope: DossierScope): Framework[];
+```
 
-### 3.4 US checks
+- **Invalid states are unrepresentable:** no IVDR class on an MDR dossier, no
+  US pathway without the US layer. `marketsEu` / `marketsUs` / a flat
+  `deviceClass` go away (subtract).
+- **Parse at the boundary:** `parseStoredScope` maps the old flat shape
+  (`{ deviceClass, …, marketsUs }`) to `{ eu: { regulation: "ivdr", … }, us:
+  marketsUs ? EMPTY_US : null }`. Stored dossiers and frozen snapshot scopes go
+  through the same function; no migration (scope is jsonb).
+- **Requirement refs:** `"<framework>:<id>"` strings in the existing
+  `catalogue_refs text[]`; a bare ID parses as `ivdr:` (old rows). No migration.
+- **Checks:** `CheckDefinition` gains `frameworks: Framework[]`. A shared check
+  writes its IVDR refs as today; its MDR / US refs come from the **crosswalk**
+  (one reviewed row per mapping, never by section number). A framework-specific
+  check writes its own refs.
+- **Catalogues:** `Record<Framework, Catalogue>`, each loaded from its own JSON;
+  the snapshot stamps every active catalogue's version.
 
-| ID | Check | Documents compared | Method |
-|---|---|---|---|
-| US-01 | Indications for use identical on Form 3881, 510(k) summary and US labelling; differences from the EU intended purpose shown as "differs between markets: confirm intended" (low) | 3881, 510(k) summary, IFU, EU intended purpose | llm extract → element-wise rule (reuses C-05 extraction) |
-| US-02 | Predicate identical everywhere (K-number, name, manufacturer, product code) | 510(k) summary, SE comparison, cover letter | rule |
-| US-03 | Product code, regulation number and US class consistent | Scope, 510(k) summary, eSTAR | rule |
-| US-04 | 809.10 labelling elements present in the US IFU | US IFU | llm checklist (like the PMPF element checklist) |
-| US-05 | GUDID DIs = label UDI-DIs = variant table | Labels, UDI list | rule (extends C-02) |
-| US-06 | Performance claims in the 510(k) summary = study reports = labelling | 510(k) summary, APR / CPR, IFU | reuses C-11 / C-12 extraction |
-| US-07 | Rx only / OTC statement matches the scope | Label, IFU | rule |
-| US-08 | Every required eSTAR section has a document | All slots | rule (completeness, eSTAR order) |
-| US-09 | Software level of documentation and cybersecurity documents present for software / cyber devices | Software docs | presence + llm |
+## Units in landing order
 
-Shared checks (C-01 … C-05, C-07, C-14, LBL, COMP) cite the CFR requirement too
-when the US layer is on.
+Each unit is one commit with its own evidence, small enough to review alone;
+they stack on one branch per track and open as PRs at each checkpoint (your
+grouped-checkpoint rhythm). **Review-gated** units change an interaction and
+wait for your review before the next checkpoint closes.
 
-### 3.5 eSTAR view
+```
+trunk
+ ├─ P0  US box "coming soon"            (independent, review-gated, ship now)
+ ├─ P1  delete finding kind "format"     (independent)
+ └─ P5  golden findings + perf baseline  (independent; gates everything below)
+      ├─ P2 scope union ── P3 catalogues per framework ── P4 checks declare frameworks + crosswalk
+      ├─ P6 mock-dossier generator      (independent of P2–P4)
+      └─ P7 catalogue importer for any framework  (independent of P2–P4)
+            ══ CP-A ══ (P2–P7 green, golden unchanged)
+            ├─ Track B (US):  P8 → P9 → P10 → P11 → P12 → P13 → P14     ══ CP-B ══
+            └─ Track C (MDR): P15 → P16 → P17 → P18 → P19 ══ CP-C ══ → P20 → P21 ══ CP-D ══
+                              └─ Track E (US for devices, optional): P22, after B and C
+```
 
-Completeness and findings ordered by eSTAR section, alongside the Annex II /
-IMDRF views (plan 1's "own canonical model, with Annex II, IMDRF and eSTAR as
-views over it"). XLSX export gets an eSTAR column.
+Verification shorthand used below:
 
-## 4. MDR (Regulation (EU) 2017/745)
+- **Golden:** `src/lib/dossier/engine/golden.test.ts` (P5). The IVD mock
+  dossier's findings (fingerprint, kind, severity, citations, refs) equal the
+  committed golden file. Any diff fails.
+- **Live:** the scratch server on port 3200 (`andrei_dossier_e2e`, stub LLM),
+  driven by Playwright or by hand.
+- **Perf:** snapshot wall time for the IVD mock dossier on port 3200, and LLM
+  calls that miss the recording. The baseline is measured in P5 before anything
+  changes. Fails at > 120 % of baseline time, or at any recording miss on the
+  IVD mock.
 
-### 4.1 Scope
+### Track 0: subtract and baseline
 
-`regulation: "mdr"`. MDR class (I, Is, Im, Ir, IIa, IIb, III) and Annex VIII
-rule (22 rules); EMDN code; flags: implantable, sterile, measuring function,
-reusable surgical instrument, active, software (Rule 11), drug-device
-combination (Art. 1(8)–(9), Annex I 12.1), Annex XVI (no medical purpose),
-animal / human tissue; conformity route (Annex IX, X, XI); legacy status under
-Art. 120 as amended by Reg. (EU) 2023/607 (31 Dec 2027 for class III and IIb
-implantables bar exceptions, 31 Dec 2028 for the rest).
+#### P0: US box says "coming soon" (review-gated)
+- [ ] Depends on: trunk
+- [ ] Files: `src/components/dossier/dossier-scope-form.tsx`
+- [ ] Change: the US checkbox is disabled, labelled "US (FDA): coming soon"
+- [ ] Result: no one reads EU + US as US coverage
+- [ ] Unit: scope form test asserts the box is disabled
+- [ ] Live: Scope tab on a new dossier shows the disabled box and label
+- [ ] Perf: n/a (no runtime path)
 
-### 4.2 MDR catalogue v1 (`mdr-v1`)
+#### P1: delete finding kind `format`
+- [ ] Depends on: trunk
+- [ ] Files: `engine/types.ts`, `dto.ts` (kind label)
+- [ ] Change: remove the unused kind; `format` comes back with the check that produces it (format repackaging, Later)
+- [ ] Result: the kind list on cards and exports is only what checks emit
+- [ ] Unit: `pnpm precommit`; Golden green
+- [ ] Live: n/a (no visible change: no finding had this kind)
+- [ ] Perf: n/a
 
-Source: the catalogue workbook's `mdrEquivalent` column (filled for 237 of 238
-IVDR rows), the 30-row `MDR_vs_IVDR` sheet, and EUR-Lex. It is a new
-catalogue, not a relabelled IVDR one: Annex I GSPR numbering differs (MDR
-Chapter III is section 23, IVDR's is 20), Annex II / III differ in substance,
-and clinical evaluation (Art. 61, Annex XIV) replaces performance evaluation.
-Needs RA review before it is relied on.
+#### P5: golden findings and perf baseline
+- [ ] Depends on: trunk
+- [ ] Files: `engine/golden.test.ts`, `__fixtures__/mock-dossier/golden-v1.json`, `golden-v2.json`, `scripts/eval/dossier-golden.ts` (regenerates on purpose only)
+- [ ] Change: freeze today's IVD findings for v1 and v1 → v2; record the perf baseline in this file
+- [ ] Result: every later unit proves "IVD behaviour unchanged" by a test, not by inspection
+- [ ] Unit: golden test passes on trunk; deliberately editing one citation fails it
+- [ ] Live: run S1 on port 3200, wall time recorded below
+- [ ] Perf: **baseline:** `____ s` S1, `____ s` S2, recording misses `0`
 
-### 4.3 MDR slots
+### Track A: frameworks, no behaviour change
 
-Shared: DoC (Annex IV), device description and specification, GSPR checklist,
-labels, IFU, risk management file, PMS plan, verification and validation,
-classification rationale, NB certificate. MDR-specific: clinical evaluation
-plan and report (CEP / CER), PMCF plan and evaluation report (or justified
-N/A), SSCP (Art. 32, class III and implantables), implant card and patient
-information (Art. 18, implantables), biological evaluation (ISO 10993-1),
-sterilisation validation, software documentation (IEC 62304), shelf-life /
-ageing, usability, PMS report (class I) / PSUR (IIa, IIb, III).
+#### P2: scope union, parse at the boundary
+- [ ] Depends on: P5
+- [ ] Files: `scope.ts`, `scope-extract.ts`, `catalogue/scope-flags.ts`, `catalogue/applicability.ts`, `catalogue/slots.ts`, `server/queue.ts`, `server/dossiers.ts`, `api/dossiers/[dossierId]/route.ts`, `dossier-header.tsx`, `dossier-list-view.tsx`, `dossier-scope-form.tsx`, `export/shared.ts`, `eval/mock-dossier.ts`, `eval/score-onboarding.ts`, `engine/checks/identity.ts`, `engine/checks/release2.ts`, `snapshot-diff.ts`
+- [ ] Change: `DossierScope = Shared & { eu, us }` as above; old shape parsed at the boundary; the form still shows only IVDR fields
+- [ ] Result: the 20 `deviceClass` readers read `scope.eu` through the union; `release2.ts`'s class C/D branch narrows on `regulation === "ivdr"`
+- [ ] Unit: old flat scope → union → same applicability and slots; frozen snapshot scopes parse; Golden green
+- [ ] Live: an existing dossier on the scratch DB opens with the same scope values; Run checks gives the same counts per check
+- [ ] Perf: S1 within 120 % of baseline, 0 misses
 
-### 4.4 MDR checks
+#### P3: catalogues per framework
+- [ ] Depends on: P2
+- [ ] Files: `catalogue/index.ts`, `catalogue-types.ts`, `catalogue.test.ts`, `server/findings.ts`, `export/xlsx.ts`, `export/pdf.ts`, `dossier-findings-view.tsx`, `snapshot.ts` (version stamp)
+- [ ] Change: `Record<Framework, Catalogue>`; refs `framework:id`, bare = ivdr; Requirement links carry a framework badge
+- [ ] Result: a finding's requirement reads "IVDR · G-20.4.1(c)"
+- [ ] Unit: `resolveCatalogueRef` resolves bare and prefixed refs; Golden green (refs compared after parsing)
+- [ ] Live: a finding card shows the IVDR badge; XLSX Requirements column unchanged in content
+- [ ] Perf: n/a (load-time only); Golden covers behaviour
 
-**Carry over** (MDR requirement refs, same code): C-01 Basic UDI-DI, C-02 UDI-DI
-list, C-03 names, C-04 class and rule (MDR rules), C-05 intended purpose, C-07
-intended user, C-08 population, C-09 residual risks → IFU warnings (Annex I
-23.4), C-13 GSPR pointers and N/A reasons (MDR numbering), C-14 revisions, C-15
-DoC vs NB and certificate, C-16 PMS → PSUR → CER → SSCP chain, LBL, COMP, SLOT.
+#### P4: checks declare frameworks; crosswalk
+- [ ] Depends on: P3
+- [ ] Files: `catalogue/checks.ts`, `engine/run.ts`, `engine/context.ts`, `catalogue/crosswalk.ts`, `scripts/dossier/crosswalk-coverage.ts`
+- [ ] Change: `frameworks` on each check; the engine runs checks for `activeFrameworks(scope)`; shared checks add MDR / US refs from the crosswalk
+- [ ] Result: one switch decides which checks run per framework; the coverage script lists every ref the 35 sites use and its mapping per framework
+- [ ] Unit: IVDR-only scope runs exactly today's 20 checks; Golden green; the coverage script runs in CI and prints unmapped refs (allowed to be non-empty until P15 / P10)
+- [ ] Live: Run checks on the mock dossier, same counts
+- [ ] Perf: S1 within 120 % of baseline, 0 misses
 
-**IVD-only, not run for MDR:** C-06 specimens, C-10 interfering substances,
-C-11 analytical performance, C-12 clinical performance (IVD), C-17
-metrological traceability.
+#### P6: mock-dossier generator (the lever)
+- [ ] Depends on: P5
+- [ ] Files: `scripts/dossier/generate-mock.ts`, `src/lib/dossier/eval/mock-spec.ts`, `__fixtures__/toy-dossier/spec.ts`
+- [ ] Change: a spec (documents, sections, values, planted issues, near misses) → DOCX files + answer key JSON, so documents and key cannot drift
+- [ ] Result: US and MDR mocks are specs you can read and edit, not hand-built files
+- [ ] Unit: generating the toy spec twice is byte-identical; the generated key round-trips through `score-findings`
+- [ ] Live: upload the generated toy zip on port 3200; it sorts into slots; its two planted issues are found (eval 2 / 2)
+- [ ] Perf: n/a
 
-**New MDR checks:**
+#### P7: one catalogue importer for any framework
+- [ ] Depends on: P5
+- [ ] Files: `scripts/dossier/import-ivdr-catalogue.ts` → `import-catalogue.ts` (column map per framework)
+- [ ] Change: the IVDR importer becomes framework-parameterised
+- [ ] Result: `us-v1` and `mdr-v1` are imported by the same reviewed code path
+- [ ] Unit: re-importing the IVDR sheet produces a byte-identical `ivdr-catalogue-v1.json`
+- [ ] Live: n/a
+- [ ] Perf: n/a
 
-| ID | Check | Documents compared | Method |
-|---|---|---|---|
-| M-01 | Clinical benefits, performance and side-effects claimed in IFU / SSCP / labelling are in the CER | IFU, SSCP, CER | llm extract → rule |
-| M-02 | CER covers every indication, variant and user group in scope; an equivalence claim names the device and (class III / implantable) the data-access contract (Art. 61(5)) | CER, device description, scope | llm, needs expert |
-| M-03 | PMCF plan / report present, or N/A justified; PMCF findings feed the CER | PMCF, CER | presence + llm |
-| M-04 | SSCP present for class III / implantables and consistent with CER and IFU | SSCP, CER, IFU | rule + llm |
-| M-05 | Materials in the device description = materials in the biological evaluation; contact type and duration agree; CMR / endocrine-disrupting substances > 0.1 % w/w justified and labelled (Annex I 10.4) | Device description, biological evaluation, label | llm extract → rule |
-| M-06 | Sterile claim and method on label / IFU = sterilisation validation; sterility consistent with class Is | Label, IFU, sterilisation report | rule |
-| M-07 | Shelf life on the label = ageing study; device lifetime in IFU = risk file / CER | Label, IFU, ageing study, risk file | rule |
-| M-08 | Software version on label / IFU = software documentation; Rule 11 class consistent with intended purpose | Label, IFU, software docs, classification | rule + llm |
-| M-09 | Implant card and patient information present for implantables and consistent with the IFU (Art. 18) | Implant card, IFU | presence + rule |
-| M-10 | Measuring-function accuracy claims (class Im) = metrology evidence (Annex I 15) | IFU, verification report | llm extract → rule |
+**CP-A gate:** `pnpm precommit` green, Golden unchanged, dossier E2E 14 / 14,
+perf within bounds. You check: the IVDR badge on findings, the "coming soon"
+box, and the toy dossier eval. Your decision: order of B and C, and who writes
+the planted issues.
 
-The ISO 10993 drafting document type on the biocompatibility branch (standalone,
-27 commits behind main) is a natural source for M-05's biological evaluation;
-linking them is in Later.
+### Track B: US for IVDs
 
-## 5. Test data (dependency)
+#### P8: scope form for EU + US (prototype first, review-gated)
+- [ ] Depends on: CP-A
+- [ ] Files: throwaway prototype in the scratchpad (not committed), then `dossier-scope-form.tsx`, `scope.ts` (`UsScope` fields live), `scope-extract.ts` (US pre-fill)
+- [ ] Change: two or three throwaway layouts of the scope form with a US section, behind one switcher; you pick; then the real form
+- [ ] Result: the US box is enabled again and opens the US fields
+- [ ] Unit: US scope validation (K-number format, product code three letters)
+- [ ] Live: tick US, fill the fields, reload, values persist; pre-fill offers values from a 510(k) summary
+- [ ] Perf: n/a
 
-| Need | Status |
-|---|---|
-| US layer on the IVD mock dossier: a synthetic 510(k) set (summary, 3881, SE comparison, US IFU) with planted issues and an answer key | **Not made.** Who authors it: you, or I draft it for your review? |
-| A synthetic MDR mock dossier (class IIb or III, implantable or sterile, so M-04 … M-09 apply) with an answer key and near-miss controls | **Not made.** Same question |
-| Public MDR / FDA documents for parsing robustness (public 510(k) summaries, published SSCPs) | Can be listed from public sources |
+#### P9: US slots and classification
+- [ ] Depends on: P8
+- [ ] Files: `catalogue/slots.ts`, `classify/slot-rules.ts`, `classify/classify.test.ts`
+- [ ] Change: 510(k) summary or statement, Form 3881, SE comparison, cover letter / eSTAR, US labelling, truthful and accurate statement, performance summaries, software and cybersecurity (software flag); active only with `us`
+- [ ] Result: a US document lands in its slot; an EU-only dossier shows no US slots
+- [ ] Unit: classification of each generated US document by filename and first page
+- [ ] Live: upload the US mock (P11) and work the queue
+- [ ] Perf: classification time per file within 120 % of the IVD average
 
-The IVD mock dossier's 40/40 is a tuning-set score; both new sets need held-out
-issues too.
+#### P10: `us-v1` catalogue and crosswalk rows
+- [ ] Depends on: P7, P8
+- [ ] Files: `catalogue/source/us-catalogue-v1.xlsx`, `catalogue/us-catalogue-v1.json`, `catalogue/crosswalk.ts`
+- [ ] Change: rows for 21 CFR 809.10 labelling, 807.87 / 807.92 contents, UDI / GUDID, eSTAR sections; crosswalk rows for the shared checks; marked draft (RA review pending)
+- [ ] Result: crosswalk coverage for US has no unmapped ref on a shared check
+- [ ] Unit: every row has a source ref, link and applicability; coverage script: 0 unmapped US refs for shared checks
+- [ ] Live: n/a
+- [ ] Perf: n/a
 
-## 6. Delivery: checkpoints
+#### P11: US mock (generated)
+- [ ] Depends on: P6, decision 2
+- [ ] Files: `__fixtures__/mock-us/spec.ts`, generated DOCX and answer key
+- [ ] Change: a 510(k) set for the IVD mock device with the planted issues and held-out set you wrote
+- [ ] Result: an eval target for US checks that I did not choose
+- [ ] Unit: generator determinism; key schema
+- [ ] Live: upload with the IVD mock on port 3200
+- [ ] Perf: n/a
 
-Same rhythm as plan 1: one commit per phase with unit tests and `pnpm precommit`
-green; I stop only at checkpoints with the gate run and a manual test script.
+#### P12: US rule checks
+- [ ] Depends on: P9, P10, P11
+- [ ] Files: `engine/checks/us.ts`, `catalogue/checks.ts`, tests
+- [ ] Change: US-02 predicate identical everywhere; US-03 product code, regulation number, class; US-05 GUDID = label UDI-DI = variant table; US-07 Rx / OTC statement; shared checks cite US refs
+- [ ] Result: US findings with CFR citations beside IVDR ones
+- [ ] Unit: each check on generated passages; Golden green for EU-only (US checks do not run)
+- [ ] Live: US mock: every planted rule issue found, no near miss hit
+- [ ] Perf: S1 on the US mock within 120 % of the IVD baseline
 
-| Checkpoint | Phases | What you can do at the end | Your decision |
-|---|---|---|---|
-| **CP-A — Frameworks, no behaviour change** | P0 US box labelled "coming soon" (ships at once). P1 catalogue per framework, framework-tagged refs, checks declare frameworks, snapshot stamps every catalogue. P2 scope `regulation` + class per framework (MDR / US fields hidden until their CP) | The IVD mock dossier still scores 40/40 and 42/42; requirement links show an IVDR badge | US or MDR next? |
-| **CP-B — US for IVDs** | P3 US scope fields + slots. P4 `us-v1` import. P5 US-01 … US-09 and dual citations on shared checks. P6 eSTAR view + export | Tick US on the mock dossier, upload the 510(k) set, see US slots, US findings and CFR citations next to IVDR ones | Wording; is the "differs between markets" finding useful or noise? |
-| **CP-C — MDR onboarding** | P7 `mdr-v1` import. P8 MDR scope, classes and rules, slots, classification rules. P9 carry-over checks with MDR refs | Create an MDR dossier, upload the MDR mock, see it sorted into MDR slots; identity / revision / GSPR findings cite MDR | Slot taxonomy for MDR right? |
-| **CP-D — MDR checks** | P10 M-01 … M-05 (clinical, materials). P11 M-06 … M-10 (sterility, shelf life, software, implant card, measuring). P12 eval on the MDR answer key | Full MDR report on the MDR mock; recorded eval | Ready for an MDR design partner? |
-| **CP-E — US for medical devices** (optional) | P13 21 CFR 801 rows and device applicability in `us-v1`; US checks for MDR-type devices | An MDR + US dossier | — |
+#### P13: US model-assisted checks
+- [ ] Depends on: P12
+- [ ] Files: `engine/checks/us.ts`, `engine/prompts.ts`, `llm-recording-us.json`
+- [ ] Change: US-01 indications for use across 3881 / summary / labelling (reuses C-05 extraction; market difference per decision 4); US-04 809.10 element checklist; US-06 performance claims (reuses C-11 / C-12 extraction); US-09 software level and cybersecurity
+- [ ] Result: the full US report on the mock
+- [ ] Unit: replayed recording; quote guard on every citation
+- [ ] Live: US mock eval: planted issues found, held-out issues reported separately, precision noted
+- [ ] Perf: LLM calls per snapshot recorded; 0 misses on replay
 
-Recommendation: CP-A, then CP-B (smallest step: same devices, same mock
-dossier), then CP-C / CP-D. CP-C and CP-D wait on the MDR mock dossier.
+#### P14: eSTAR view and export (review-gated)
+- [ ] Depends on: P13
+- [ ] Files: `dossier-readiness.tsx`, `export/xlsx.ts`, `export/pdf.ts`
+- [ ] Change: US-08 completeness per eSTAR section; findings and slots ordered by eSTAR; eSTAR column in the XLSX
+- [ ] Result: a US reviewer reads the dossier in eSTAR order
+- [ ] Unit: export test for the eSTAR column
+- [ ] Live: Overview shows eSTAR sections with gaps first
+- [ ] Perf: n/a
 
-## 7. Risks
+**CP-B gate:** gate green, Golden unchanged, US mock eval reported. You test
+the US flow end to end. Your decision: finding wording; keep or drop the
+market-difference finding.
+
+### Track C: MDR
+
+#### P15: `mdr-v1` catalogue (seeded by script, then authored)
+- [ ] Depends on: CP-A
+- [ ] Files: `scripts/dossier/seed-mdr-catalogue.ts`, `catalogue/source/mdr-catalogue-v1.xlsx`, `catalogue/mdr-catalogue-v1.json`, `catalogue/crosswalk.ts`
+- [ ] Change: the seed script turns `mdrEquivalent` + `MDR_vs_IVDR` into a draft sheet; rows are then completed from EUR-Lex (Annex I GSPR with Chapter III at section 23, Annexes II / III, Art. 61 + Annex XIV, Art. 32, Art. 18); crosswalk rows for shared checks; marked draft
+- [ ] Result: coverage script: 0 unmapped MDR refs for shared checks
+- [ ] Unit: row schema; every seeded row either completed or removed (no stubs)
+- [ ] Live: n/a
+- [ ] Perf: n/a
+
+#### P16: MDR scope (review-gated)
+- [ ] Depends on: P15
+- [ ] Files: `scope.ts` (`regulation: "mdr"` live), `scope-flags.ts` (`MdFlag`), `dossier-scope-form.tsx`, `catalogue/applicability.ts`
+- [ ] Change: choose IVDR or MDR at dossier creation; MDR classes, Annex VIII rules (22), flags (implantable, sterile, measuring, reusable surgical, active, software / Rule 11, drug-device, Annex XVI, tissue), routes (Annex IX / X / XI), Art. 120 legacy dates
+- [ ] Result: an MDR dossier's scope form shows only MDR fields
+- [ ] Unit: applicability per MDR class and flag
+- [ ] Live: create an MDR dossier, fill and confirm the scope
+- [ ] Perf: n/a
+
+#### P17: MDR slots and classification
+- [ ] Depends on: P16
+- [ ] Files: `catalogue/slots.ts`, `classify/slot-rules.ts`, tests
+- [ ] Change: CEP / CER, PMCF plan and report, SSCP, implant card, biological evaluation, sterilisation validation, software (IEC 62304), shelf life / ageing, usability, PMS report (class I) / PSUR (IIa+)
+- [ ] Result: MDR documents land in MDR slots
+- [ ] Unit: classification of each generated MDR document
+- [ ] Live: upload the MDR mock (P18), work the queue
+- [ ] Perf: classification time within 120 % of the IVD average
+
+#### P18: MDR mock (generated)
+- [ ] Depends on: P6, decision 2
+- [ ] Files: `__fixtures__/mock-mdr/spec.ts`, generated DOCX and key
+- [ ] Change: a class IIb or III implantable, sterile device dossier (so M-04 … M-09 apply) with planted issues, near misses and a held-out set you wrote
+- [ ] Result: an MDR eval target
+- [ ] Unit: generator determinism
+- [ ] Live: upload on port 3200
+- [ ] Perf: n/a
+
+#### P19: carry-over checks on MDR
+- [ ] Depends on: P17, P18
+- [ ] Files: `engine/checks/*` (framework narrowing where a rule is IVDR-specific, e.g. Art. 81 → Art. 86), `engine/extract/gspr.ts` (`parseGsprRows`) for MDR numbering, tests
+- [ ] Change: C-01 … C-05, C-07, C-08, C-09, C-13, C-14, C-15, C-16, LBL, COMP, SLOT run on MDR with MDR refs; C-06, C-10, C-11, C-12, C-17 do not
+- [ ] Result: identity, revision and GSPR findings on the MDR mock cite MDR
+- [ ] Unit: GSPR parser on MDR rows (23.4 etc.); Golden green
+- [ ] Live: MDR mock: carry-over planted issues found
+- [ ] Perf: S1 on the MDR mock within 120 % of the IVD baseline
+
+**CP-C gate:** you create an MDR dossier, upload the mock, see it sorted and
+the carry-over findings. Your decision: is the MDR slot taxonomy right?
+
+#### P20: MDR checks, clinical and materials
+- [ ] Depends on: CP-C
+- [ ] Files: `engine/checks/mdr.ts`, `engine/prompts.ts`, `llm-recording-mdr.json`
+- [ ] Change: M-01 claims in IFU / SSCP / labelling are in the CER; M-02 CER covers every indication, variant and user group; equivalence names the device and (III / implantable) data access, Art. 61(5); M-03 PMCF present or justified; M-04 SSCP for III / implantables consistent with CER and IFU; M-05 materials = biological evaluation materials, contact type and duration, CMR / endocrine disruptors > 0.1 % w/w justified and labelled (Annex I 10.4)
+- [ ] Result: the clinical half of the MDR report
+- [ ] Unit: replayed recording; quote guard
+- [ ] Live: MDR mock eval for M-01 … M-05
+- [ ] Perf: LLM calls recorded; 0 misses on replay
+
+#### P21: MDR checks, product
+- [ ] Depends on: P20
+- [ ] Files: `engine/checks/mdr.ts`, tests
+- [ ] Change: M-06 sterile claim and method = sterilisation validation (class Is); M-07 shelf life = ageing study, lifetime = risk file / CER; M-08 software version = software docs, Rule 11 class; M-09 implant card and patient information (Art. 18); M-10 measuring accuracy = metrology evidence (class Im, Annex I 15)
+- [ ] Result: the full MDR report
+- [ ] Unit: each check on generated passages
+- [ ] Live: full MDR mock eval: found / held-out / precision
+- [ ] Perf: S1 within 120 % of the IVD baseline
+
+**CP-D gate:** gate green, Golden unchanged, MDR eval reported. Your decision:
+ready for an MDR design partner (after RA review of `mdr-v1`)?
+
+### Track E: US for medical devices (optional)
+
+#### P22: 21 CFR 801 and device applicability
+- [ ] Depends on: CP-B, CP-D
+- [ ] Files: `us-catalogue-v1` rows, US checks' applicability
+- [ ] Change: 801 labelling rows; US checks that apply to devices run on MDR + US dossiers
+- [ ] Result: an MDR + US dossier
+- [ ] Unit / Live / Perf: as P12–P13 on an MDR + US mock
+
+## What stays unproven
+
+- **The premise.** Nothing here shows a design partner needs US or MDR next
+  rather than the items that block any real dossier (EU-region AI, compliance,
+  a held-out real dossier; see Later). That is your call before CP-A closes.
+- **Regulatory correctness.** `us-v1`, `mdr-v1` and the crosswalk are our
+  reading until an RA expert reviews them; reports mark them draft.
+- **Eval independence.** Generated mocks only test what the spec plants. If the
+  issue specs are not written independently of the checks (decision 2), the
+  scores are an upper bound, as the IVD 40 / 40 is.
+- **Scale.** Perf is measured on mocks of a dozen documents, not a real
+  hundreds-of-files dossier.
+
+## Risks
 
 | Risk | Mitigation |
 |---|---|
-| Catalogue rows written without RA review | Mark `us-v1` / `mdr-v1` as draft in the report (as Catalogue v1 is); RA review before a design partner relies on them |
-| Joining frameworks by section number gives wrong citations | Separate catalogues; cross-framework links only through explicit mapping rows |
-| Rules tuned on one synthetic dossier per framework | Held-out issues in each mock; a real dossier before GA |
-| Scope gets long for EU + US | Show US and MDR fields only when chosen; pre-fill from documents as today |
-| US and EU intended use legitimately differ | US-01 reports differences between markets as low and "confirm intended", not as an error |
+| The scope refactor (P2) changes IVD behaviour silently | Golden test (P5) on every unit; perf bound; E2E 14 / 14 at CP-A |
+| Joining frameworks by section number gives wrong citations | Separate catalogues; cross-framework refs only through crosswalk rows; coverage script |
+| Catalogue rows written without RA review | Marked draft in reports; review before a design partner relies on them |
+| Scope form grows for EU + US | Prototype first (P8), show fields only for active frameworks, pre-fill from documents |
+| US and EU indications legitimately differ | Decision 4; low "confirm intended" at most |
 
-## 8. Open questions for this plan
+## Later
 
-1. Order: US first (recommended) or MDR first?
-2. Who authors the US and MDR mock dossiers and answer keys?
-3. US scope: IVDs only at first (CP-B), devices later (CP-E)?
-4. Do US findings need FDA guidance links (e.g. software, biocompatibility
-   guidance) as well as CFR sections?
-
-## 9. Later
-
-Everything not built from plan 1, with the release it was given where it had
-one. Descriptions in italics are our reading where plan 1 only named the item.
+Everything not built from plan 1, with its release where plan 1 gave one.
+Italics: our reading where plan 1 only named the item.
 
 ### Before any real customer dossier (blocking)
 
 - **EU-region AI endpoints** with no retention (checks call Gemini on Vertex
-  `global` today; decision D5).
+  `global`; decision D5).
 - **Compliance prerequisites:** a GDPR data processing agreement mirroring
   Art. 28(3); a published sub-processor list; a no-training clause; the Part 11
   position confirmed by RA / legal (analysis copies, no e-signatures in v1).
 - **Catalogue v1 expert review** by an IVD RA expert.
-- **A held-out design-partner dossier**: the mock dossier's 40/40 is an upper
-  bound (the rules were written against it).
+- **A held-out design-partner dossier**: the IVD mock's 40 / 40 is an upper bound.
 
 ### Release candidates
 
 | Item | Release | What it does |
 |---|---|---|
-| Read-only SharePoint and Drive connectors | R2 (plan 1, open question 7) | Pull dossier files from the customer's SharePoint or Drive instead of uploading a zip |
-| Family UI (device families) | R3 ("families need no migration") | One dossier covering several devices by Basic UDI-DI, using the existing `deviceScope` field |
+| Read-only SharePoint and Drive connectors | R2 (plan 1, open question 7) | Pull dossier files from the customer's SharePoint or Drive instead of a zip |
+| Family UI (device families) | R3 ("families need no migration") | One dossier covering several devices by Basic UDI-DI, using `deviceScope` |
 
 ### Unassigned
 
 | Item | What it does |
 |---|---|
-| NB / FDA finding object and response pack | *Import an NB deficiency list or FDA AI letter, track each question as a finding, assemble the response* (shared with US slots) |
+| NB / FDA finding object and response pack | *Import an NB deficiency list or FDA AI letter, track each question as a finding, assemble the response* |
 | N/A justification drafting | *Draft the reason a GSPR or catalogue row does not apply* |
-| Format repackaging | *Rearrange the dossier into the structure an NB or submission expects*; would give the unused `format` finding kind its checks |
+| Format repackaging | *Rearrange the dossier into the structure an NB or submission expects*; brings back the `format` kind (P1) with its checks |
 | Validation pack | *Evidence the tool itself is validated, for the customer's QMS* |
 | Lifecycle calendar | *Due dates for PSUR, PER / CER updates, certificate renewals* |
 | Multi-client workspace | *One account running dossiers for several clients (consultancies)* |
 | NB sampling view | *Which devices an NB would sample per IVR or EMDN + IVP group* |
 | Legacy .doc / .xls conversion | Read old binary Office files |
-| Biocompatibility link | Feed the ISO 10993 document type (biocompatibility branch) into the MDR biological-evaluation slot and M-05 |
+| Biocompatibility link | Feed the ISO 10993 document type (biocompatibility branch: standalone, 47 files, 27 commits behind main) into the MDR biological-evaluation slot and M-05 |
 
 ### Quality gaps in what is built
 
 - **Section-by-section extraction.** Whole-document extraction drifts when a
   changed document is re-read (C-12 after the MD-011 fix). Extract per section,
   cached by section text.
-- **AI fallback for unclassified files.** Classification is rules only; files
-  they cannot place go to the queue.
-- **PDF fixes.** Fixes are drafted for Word only. Options: ask for the Word
-  source, or an annotated PDF (highlight + note, no edit of the controlled PDF).
+- **AI fallback for unclassified files.** Classification is rules only.
+- **PDF fixes.** Word only. Options: ask for the Word source, or an annotated
+  PDF (highlight + note, no edit of the controlled PDF).
 - **A flipped inconsistency fixes only the cited documents.** Checks cite one or
-  two references; uncited documents holding the old value surface on the next
-  run. Fixing every holder needs the checks to cite all of them.
+  two references; fixing every holder needs the checks to cite all of them.
 - **Flipped AI-drafted fixes need a live model**: the recording covers the
   check's own direction only.
 
 ### Open decisions carried from plan 1
 
 - Does CP4 (tracked-change fixes) count toward R1? (Releases are check groups
-  today; `main` carries no release tag and `package.json` is 0.1.3.)
+  today; `main` carries no release tag; `package.json` is 0.1.3.)
 - Access model: owner + admins + explicit grants, or every workspace member with
   the right role?
 - One holder report per dossier (proposed) or per user?
