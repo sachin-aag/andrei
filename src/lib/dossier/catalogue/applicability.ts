@@ -2,7 +2,10 @@ import {
   CATALOGUE_TAG_TO_FLAG,
   type ApplicabilityScope,
   type DeviceFlag,
+  type DeviceClass,
   type IvdrClass,
+  MDR_CLASSES,
+  type MdrClass,
 } from "@/lib/dossier/catalogue/scope-flags";
 
 export type RowApplicability = "applies" | "not_applicable" | "conditional";
@@ -29,10 +32,36 @@ function tagsIn(text: string): DeviceFlag[] {
   return [...flags];
 }
 
-function classesIn(text: string): IvdrClass[] {
+function ivdrClassesIn(text: string): IvdrClass[] {
   const match = /\bCLASS(?:ES)?\s+([A-D](?:\s*(?:,|AND|OR|\/)\s*[A-D])*)\b/i.exec(text);
   if (!match) return [];
   return [...new Set(match[1].toUpperCase().match(/[A-D]/g) ?? [])] as IvdrClass[];
+}
+
+const MDR_CLASS_TOKEN = /^(III|IIB|IIA|IS|IM|IR|I)$/i;
+const MDR_CLASS_BY_TOKEN: Record<string, MdrClass> = { III: "III", IIB: "IIb", IIA: "IIa", IS: "Is", IM: "Im", IR: "Ir", I: "I" };
+
+/**
+ * MDR classes in a condition ("CLASS III", "CLASS IIA, IIB, III",
+ * "CLASS IIA-III"). A range takes every class between its ends in
+ * MDR_CLASSES order (the class I sub-classes sit between I and IIa).
+ */
+export function mdrClassesIn(text: string): MdrClass[] {
+  const match = /\bCLASS(?:ES)?\s+((?:III|IIB|IIA|IS|IM|IR|I)(?:\s*(?:,|AND|OR|\/|-|–)\s*(?:III|IIB|IIA|IS|IM|IR|I))*)(?![A-Z])/i.exec(text);
+  if (!match) return [];
+  const out = new Set<MdrClass>();
+  for (const part of match[1].split(/\s*(?:,|AND|OR|\/)\s*/i)) {
+    const range = part.split(/\s*[-–]\s*/).filter((t) => MDR_CLASS_TOKEN.test(t)).map((t) => MDR_CLASS_BY_TOKEN[t.toUpperCase()]!);
+    if (range.length === 2) {
+      const [from, to] = range.map((c) => MDR_CLASSES.indexOf(c));
+      for (let i = from!; i <= to!; i += 1) out.add(MDR_CLASSES[i]!);
+    } else range.forEach((c) => out.add(c));
+  }
+  return [...out];
+}
+
+function classesIn(text: string, product: "ivd" | "md"): DeviceClass[] {
+  return product === "md" ? mdrClassesIn(text) : ivdrClassesIn(text);
 }
 
 const hasAny = (scope: ApplicabilityScope, flags: readonly DeviceFlag[]) =>
@@ -83,10 +112,10 @@ export function evaluateRowApplicability(
   }
 
   if (upper.startsWith("ALL")) {
-    return { status: "applies", reason: "Applies to every IVDR device" };
+    return { status: "applies", reason: `Applies to every ${scope.product === "md" ? "MDR" : "IVDR"} device` };
   }
 
-  const classes = classesIn(text);
+  const classes = classesIn(text, scope.product ?? "ivd");
   if (classes.length > 0) {
     if (!scope.deviceClass) return { status: "conditional", reason: text };
     if (!classes.includes(scope.deviceClass)) {

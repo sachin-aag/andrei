@@ -2,10 +2,13 @@ import { z } from "zod";
 import { activeMarkets } from "@/lib/dossier/frameworks";
 import {
   DEVICE_FLAGS,
-  IVDR_CLASSES,
+  DEVICE_CLASSES,
+  FLAGS_BY_PRODUCT,
+  isClassOf,
+  SELF_CERTIFIED_CLASSES,
+  type DeviceClass,
   type ApplicabilityScope,
   type DeviceFlag,
-  type IvdrClass,
 } from "@/lib/dossier/catalogue/scope-flags";
 
 /**
@@ -21,16 +24,32 @@ export const CONFORMITY_ROUTES = [
   "Annex IV self-declaration (class A non-sterile)",
 ] as const;
 
+/** MDR conformity assessment routes (Art. 52). */
+export const MDR_CONFORMITY_ROUTES = [
+  "Annex IX, Chapters I and III (QMS and technical documentation)",
+  "Annex IX, Chapters I, II and III (with technical documentation assessment)",
+  "Annex X and Annex XI (type examination and product conformity)",
+  "Annex IV self-declaration (class I)",
+] as const;
+
 export const LEGACY_STATUSES = [
   "none",
   "directive_certificate",
   "self_declared_now_d",
   "self_declared_now_c",
   "self_declared_now_b_or_sterile_a",
+  // MDR Art. 120(3) as amended by Regulation (EU) 2023/607
+  "mdr_iii_iib_implantable",
+  "mdr_other_certified",
 ] as const;
+
+export const LEGACY_STATUSES_BY_PRODUCT: Record<"ivd" | "md", readonly Exclude<LegacyStatus, "none">[]> = {
+  ivd: ["directive_certificate", "self_declared_now_d", "self_declared_now_c", "self_declared_now_b_or_sterile_a"],
+  md: ["mdr_iii_iib_implantable", "mdr_other_certified"],
+};
 export type LegacyStatus = (typeof LEGACY_STATUSES)[number];
 
-/** IVDR Art. 110(3a)–(3f) transition dates (Module 2 table). */
+/** IVDR Art. 110(3a)–(3f) and MDR Art. 120(3) transition dates (Module 2 table; Reg. (EU) 2023/607). */
 export const LEGACY_DEADLINES: Record<
   Exclude<LegacyStatus, "none">,
   { label: string; marketUntil: string; nbApplicationBy: string }
@@ -54,6 +73,16 @@ export const LEGACY_DEADLINES: Record<
     label: "Self-declared under 98/79/EC, now class B or sterile A",
     marketUntil: "2029-12-31",
     nbApplicationBy: "2027-05-26",
+  },
+  mdr_iii_iib_implantable: {
+    label: "MDD / AIMDD certificate, class III or IIb implantable",
+    marketUntil: "2027-12-31",
+    nbApplicationBy: "2024-05-26",
+  },
+  mdr_other_certified: {
+    label: "MDD certificate or Declaration of Conformity, other classes",
+    marketUntil: "2028-12-31",
+    nbApplicationBy: "2024-05-26",
   },
 };
 
@@ -149,10 +178,11 @@ export const usScopeSchema = z.object({
 export type UsScope = z.infer<typeof usScopeSchema>;
 export const EMPTY_US_SCOPE: UsScope = usScopeSchema.parse({});
 
-export const DEVICE_TYPES = ["ivd"] as const;
-export const DEVICE_TYPE_LABEL: Record<(typeof DEVICE_TYPES)[number], string> = { ivd: "In vitro diagnostic (IVD)" };
+export const DEVICE_TYPES = ["ivd", "md"] as const;
+export const DEVICE_TYPE_LABEL: Record<(typeof DEVICE_TYPES)[number], string> = { ivd: "In vitro diagnostic (IVD)", md: "Medical device (MDR)" };
+export const EU_REGULATION_LABEL: Record<(typeof DEVICE_TYPES)[number], string> = { ivd: "IVDR", md: "MDR" };
 
-export const dossierScopeSchema = z.object({
+const dossierScopeObject = z.object({
   /** Device type: decides the EU regulation, the class scheme and the flags (plan 2). */
   product: z.enum(DEVICE_TYPES).default("ivd"),
   manufacturerName: text(),
@@ -160,7 +190,8 @@ export const dossierScopeSchema = z.object({
   tradeName: text(),
   basicUdiDis: list(20),
   variants: z.array(variantSchema).max(200).default([]),
-  deviceClass: z.enum(IVDR_CLASSES).nullable().default(null),
+  /** IVDR class (A–D) for an IVD, MDR class (I … III) for a medical device; a class of the other type reads as unset. */
+  deviceClass: z.enum(DEVICE_CLASSES).nullable().default(null),
   classificationRule: text(120),
   ivrCodes: list(20),
   emdnCode: text(60),
@@ -192,6 +223,13 @@ export const dossierScopeSchema = z.object({
   dossierPurpose: z.enum(DOSSIER_PURPOSES).nullable().default(null),
   languages: list(30),
 });
+/** A class or flag that does not belong to the device type is dropped at the boundary. */
+export const dossierScopeSchema = dossierScopeObject.transform((scope) => ({
+  ...scope,
+  deviceClass: isClassOf(scope.product, scope.deviceClass) ? scope.deviceClass : null,
+  flags: scope.flags.filter((flag) => FLAGS_BY_PRODUCT[scope.product].includes(flag)),
+  legacyStatus: scope.legacyStatus === "none" || LEGACY_STATUSES_BY_PRODUCT[scope.product].includes(scope.legacyStatus as Exclude<LegacyStatus, "none">) ? scope.legacyStatus : ("none" as const),
+}));
 export type DossierScope = z.infer<typeof dossierScopeSchema>;
 
 export const EMPTY_DOSSIER_SCOPE: DossierScope = dossierScopeSchema.parse({});
@@ -204,7 +242,8 @@ export function parseStoredScope(raw: unknown): DossierScope {
 
 export function applicabilityScopeOf(scope: Pick<DossierScope, "product" | "deviceClass" | "flags" | "marketsEu" | "marketsUs"> & { us?: Pick<UsScope, "pathway" | "useType"> }): ApplicabilityScope {
   return {
-    deviceClass: scope.deviceClass as IvdrClass | null,
+    product: scope.product,
+    deviceClass: scope.deviceClass as DeviceClass | null,
     flags: scope.flags as DeviceFlag[],
     markets: activeMarkets(scope),
     ...(scope.marketsUs ? { usPathway: scope.us?.pathway ?? null, usUseType: scope.us?.useType ?? null } : {}),
@@ -220,7 +259,7 @@ export function missingRequiredScopeFields(scope: DossierScope): string[] {
     if (scope.basicUdiDis.length === 0) missing.push("Basic UDI-DI");
     if (!scope.deviceClass) missing.push("Class");
     if (!scope.classificationRule) missing.push("Classification rule");
-    if (scope.deviceClass && scope.deviceClass !== "A" && !scope.nbNumber) missing.push("Notified body number");
+    if (scope.deviceClass && !SELF_CERTIFIED_CLASSES.includes(scope.deviceClass) && !scope.nbNumber) missing.push("Notified body number");
   }
   if (scope.marketsUs) {
     if (!scope.tradeName) missing.push("Trade name");
@@ -234,7 +273,11 @@ export function missingRequiredScopeFields(scope: DossierScope): string[] {
 }
 
 /** Sampling-code hint per class (MDCG 2019-13 rev.1). */
-export function samplingCodeHint(deviceClass: IvdrClass | null): string {
+export function samplingCodeHint(deviceClass: DeviceClass | null): string {
+  if (deviceClass === "IIa" || deviceClass === "IIb") return `Class ${deviceClass}: the notified body samples technical documentation per generic device group (MDR Annex IX 4.5 / Art. 52).`;
+  if (deviceClass === "III") return "Class III: every device's technical documentation is assessed (Annex IX 4).";
+  if (deviceClass === "I") return "Class I: self-declared (Art. 52(7)); no notified body.";
+  if (deviceClass === "Is" || deviceClass === "Im" || deviceClass === "Ir") return "Notified body assesses only the sterile, measuring or reprocessing aspect (Art. 52(7)).";
   if (deviceClass === "B") return "Class B is sampled by IVR code (Reg. (EU) 2017/2185).";
   if (deviceClass === "C") return "Class C is sampled by EMDN level 3 plus IVP code.";
   if (deviceClass === "D") return "Class D: every device is assessed; record EMDN for reference.";

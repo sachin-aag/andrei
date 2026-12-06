@@ -23,8 +23,9 @@ import { useAutoSave, type AutoSaveContext } from "@/hooks/use-auto-save";
 import { cn } from "@/lib/utils";
 import {
   DEVICE_FLAG_LABELS,
-  DEVICE_FLAGS,
-  IVDR_CLASSES,
+  CLASSES_BY_PRODUCT,
+  FLAGS_BY_PRODUCT,
+  SELF_CERTIFIED_CLASSES,
   type DeviceFlag,
 } from "@/lib/dossier/catalogue/scope-flags";
 import {
@@ -40,7 +41,10 @@ import {
   DOSSIER_PURPOSE_LABELS,
   DOSSIER_PURPOSES,
   LEGACY_DEADLINES,
-  LEGACY_STATUSES,
+  LEGACY_STATUSES_BY_PRODUCT,
+  MDR_CONFORMITY_ROUTES,
+  DEVICE_TYPES,
+  EU_REGULATION_LABEL,
   missingRequiredScopeFields,
   samplingCodeHint,
   DEVICE_TYPE_LABEL,
@@ -135,6 +139,8 @@ const LEGACY_SHORT_LABELS: Record<Exclude<DossierScope["legacyStatus"], "none">,
   self_declared_now_d: "Self-declared, now class D",
   self_declared_now_c: "Self-declared, now class C",
   self_declared_now_b_or_sterile_a: "Self-declared, now class B or sterile A",
+  mdr_iii_iib_implantable: "Certified, class III or IIb implantable",
+  mdr_other_certified: "Certified or self-declared, other classes",
 };
 
 export function DossierScopeForm({
@@ -179,6 +185,11 @@ export function DossierScopeForm({
 
   function updateUs(patch: Partial<DossierScope["us"]>) {
     setScope((current) => ({ ...current, us: { ...current.us, ...patch } }));
+    setConfirmedAt(null);
+  }
+
+  function commit(next: DossierScope) {
+    setScope(next);
     setConfirmedAt(null);
   }
 
@@ -442,7 +453,7 @@ export function DossierScopeForm({
             <div className="flex gap-4 pt-2 text-sm" data-testid="dossier-scope-markets">
               <label className="flex items-center gap-2">
                 <input type="checkbox" checked={scope.marketsEu} disabled={disabled} onChange={(e) => update("marketsEu", e.target.checked)} />
-                EU (IVDR)
+                EU ({EU_REGULATION_LABEL[scope.product]})
               </label>
               <label className="flex items-center gap-2">
                 <input type="checkbox" checked={scope.marketsUs} disabled={disabled} onChange={(e) => update("marketsUs", e.target.checked)} />
@@ -450,8 +461,29 @@ export function DossierScopeForm({
               </label>
             </div>
           </Field>
-          <Field label="Device type">
-            <Input value={DEVICE_TYPE_LABEL[scope.product]} disabled readOnly />
+          <Field label="Device type" help="Decides the EU regulation, the classes, the flags and the slots.">
+            <div className="flex gap-2 pt-1" role="radiogroup" aria-label="Device type" data-testid="dossier-scope-product">
+              {DEVICE_TYPES.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={scope.product === value}
+                  disabled={disabled}
+                  onClick={() => {
+                    if (value === scope.product) return;
+                    // Class, flags and legacy status are per device type; the boundary drops the ones that no longer fit.
+                    commit({ ...scope, product: value, deviceClass: null, flags: scope.flags.filter((f) => FLAGS_BY_PRODUCT[value].includes(f)), legacyStatus: "none", conformityRoute: "" });
+                  }}
+                  className={cn(
+                    "h-9 rounded-md border px-3 text-sm font-medium transition-colors",
+                    scope.product === value ? "border-[var(--brand-600)] bg-[var(--brand-600)] text-white" : "border-[var(--border)] hover:bg-[var(--muted)]"
+                  )}
+                >
+                  {DEVICE_TYPE_LABEL[value]}
+                </button>
+              ))}
+            </div>
           </Field>
         </Section>
 
@@ -493,10 +525,10 @@ export function DossierScopeForm({
 
         {scope.marketsEu && (
         <>
-        <Section title="EU classification (IVDR)">
+        <Section title={`EU classification (${EU_REGULATION_LABEL[scope.product]})`}>
           <Field label="Class" required missing={flag("Class")} hint={hintFor("deviceClass")}>
             <div className="flex gap-2" role="radiogroup" aria-label="Class">
-              {IVDR_CLASSES.map((value) => (
+              {CLASSES_BY_PRODUCT[scope.product].map((value) => (
                 <button
                   key={value}
                   type="button"
@@ -520,12 +552,16 @@ export function DossierScopeForm({
             <Input
               value={scope.classificationRule}
               disabled={disabled}
-              placeholder="Annex VIII, Rule 3(a)"
+              placeholder={scope.product === "md" ? "Annex VIII, Rule 8" : "Annex VIII, Rule 3(a)"}
               onChange={(e) => update("classificationRule", e.target.value)}
             />
           </Field>
           <div className="sm:col-span-2 text-xs text-[var(--muted-foreground)]">{samplingCodeHint(scope.deviceClass)}</div>
-          {scope.deviceClass === "B" ? (
+          {scope.product === "md" ? (
+            <Field label="EMDN code">
+              <Input value={scope.emdnCode} disabled={disabled} placeholder="P0908…" onChange={(e) => update("emdnCode", e.target.value)} />
+            </Field>
+          ) : scope.deviceClass === "B" ? (
             <Field label="IVR code(s)" help="Placeholder list until the Reg. (EU) 2017/2185 codes are loaded; type the code.">
               <Input value={scope.ivrCodes.join(", ")} disabled={disabled} onChange={(e) => update("ivrCodes", splitList(e.target.value))} />
             </Field>
@@ -543,7 +579,7 @@ export function DossierScopeForm({
             <Label>Device flags</Label>
             <p className="mt-1 text-xs text-[var(--muted-foreground)]">Turn catalogue rows and slots on or off.</p>
             <div className="mt-2 grid grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-2">
-              {DEVICE_FLAGS.map((flag) => (
+              {FLAGS_BY_PRODUCT[scope.product].map((flag) => (
                 <label key={flag} className="flex items-center gap-2 text-sm">
                   <input
                     type="checkbox"
@@ -573,7 +609,7 @@ export function DossierScopeForm({
               placeholder="Select a route"
               onChange={(value) => update("conformityRoute", value)}
             >
-              {[...new Set([...CONFORMITY_ROUTES, ...(scope.conformityRoute ? [scope.conformityRoute] : [])])].map((route) => (
+              {[...new Set([...(scope.product === "md" ? MDR_CONFORMITY_ROUTES : CONFORMITY_ROUTES), ...(scope.conformityRoute ? [scope.conformityRoute] : [])])].map((route) => (
                 <SelectItem key={route} value={route}>
                   {route}
                 </SelectItem>
@@ -585,7 +621,7 @@ export function DossierScopeForm({
           </Field>
           <Field
             label="Notified body number"
-            required={scope.deviceClass !== "A"}
+            required={!scope.deviceClass || !SELF_CERTIFIED_CLASSES.includes(scope.deviceClass)}
             missing={flag("Notified body number")}
             hint={hintFor("nbNumber")}>
             <Input
@@ -629,13 +665,13 @@ export function DossierScopeForm({
               disabled={disabled}
               onChange={(value) => update("legacyStatus", value as DossierScope["legacyStatus"])}
             >
-              <SelectItem value="none" description="New device, or already certified under the IVDR">
+              <SelectItem value="none" description={`New device, or already certified under the ${EU_REGULATION_LABEL[scope.product]}`}>
                 Not a legacy device
               </SelectItem>
               <SelectSeparator />
               <SelectGroup>
-                <SelectLabel>Legacy under Directive 98/79/EC (Art. 110)</SelectLabel>
-                {LEGACY_STATUSES.filter((status) => status !== "none").map((status) => (
+                <SelectLabel>{scope.product === "md" ? "Legacy under Directives 93/42/EEC, 90/385/EEC (Art. 120)" : "Legacy under Directive 98/79/EC (Art. 110)"}</SelectLabel>
+                {LEGACY_STATUSES_BY_PRODUCT[scope.product].map((status) => (
                   <SelectItem
                     key={status}
                     value={status}
@@ -659,8 +695,10 @@ export function DossierScopeForm({
               </Field>
               <p className="sm:col-span-2 rounded-md bg-[var(--muted)]/40 p-2 text-xs" data-testid="dossier-legacy-deadline">
                 May be placed on the market until {LEGACY_DEADLINES[scope.legacyStatus].marketUntil}; NB application due by{" "}
-                {LEGACY_DEADLINES[scope.legacyStatus].nbApplicationBy}. Conditions (Art. 110(3c)): no significant change in
-                design or intended purpose, still compliant with 98/79/EC, IVDR QMS in place.
+                {LEGACY_DEADLINES[scope.legacyStatus].nbApplicationBy}.{" "}
+                {scope.product === "md"
+                  ? "Conditions (Art. 120(3c)): no significant change in design or intended purpose, still compliant with the Directive, MDR QMS in place, written NB agreement by 26 Sep 2024."
+                  : "Conditions (Art. 110(3c)): no significant change in design or intended purpose, still compliant with 98/79/EC, IVDR QMS in place."}
               </p>
             </>
           )}

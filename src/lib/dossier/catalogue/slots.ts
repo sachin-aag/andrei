@@ -2,7 +2,7 @@ import type { Market } from "@/lib/dossier/frameworks";
 import type {
   ApplicabilityScope,
   DeviceFlag,
-  IvdrClass,
+  DeviceClass,
 } from "@/lib/dossier/catalogue/scope-flags";
 
 /**
@@ -42,7 +42,9 @@ export const SLOT_GROUP_LABELS: Record<SlotGroup, string> = {
 
 export type SlotApplicability = {
   /** Classes the slot applies to; omitted = every class. */
-  classes?: readonly IvdrClass[];
+  classes?: readonly DeviceClass[];
+  /** Device types the slot belongs to; omitted = every type (plan 2, P17). */
+  products?: readonly ("ivd" | "md")[];
   /** Applies only when at least one of these flags is set. */
   anyFlag?: readonly DeviceFlag[];
   /**
@@ -437,6 +439,7 @@ export function slotApplicability(
   if (!rule) return "required";
   const markets = scope.markets ?? ["eu"];
   if (rule.markets && !rule.markets.some((market) => markets.includes(market))) return "not_applicable";
+  if (rule.products && !rule.products.includes(scope.product ?? "ivd")) return "not_applicable";
   if (rule.onlyWhenPresent) return "if_present";
   if (rule.usPathways && scope.usPathway && !rule.usPathways.includes(scope.usPathway)) return "not_applicable";
   if (rule.classes && markets.includes("eu") && scope.deviceClass && !rule.classes.includes(scope.deviceClass)) {

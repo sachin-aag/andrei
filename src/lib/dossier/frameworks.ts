@@ -11,21 +11,22 @@ export type Market = (typeof MARKETS)[number];
 
 export const MARKET_LABEL: Record<Market, string> = { eu: "EU", us: "US" };
 
-export const FRAMEWORKS = ["ivdr", "us"] as const;
+export const FRAMEWORKS = ["ivdr", "mdr", "us"] as const;
 export type Framework = (typeof FRAMEWORKS)[number];
 
-export const FRAMEWORK_LABEL: Record<Framework, string> = { ivdr: "IVDR", us: "FDA" };
+export const FRAMEWORK_LABEL: Record<Framework, string> = { ivdr: "IVDR", mdr: "MDR", us: "FDA" };
 
-export const FRAMEWORK_MARKET: Record<Framework, Market> = { ivdr: "eu", us: "us" };
+export const FRAMEWORK_MARKET: Record<Framework, Market> = { ivdr: "eu", mdr: "eu", us: "us" };
 
-export type MarketScope = { product: "ivd"; marketsEu: boolean; marketsUs: boolean };
+export type DeviceType = "ivd" | "md";
+export type MarketScope = { product: DeviceType; marketsEu: boolean; marketsUs: boolean };
 
 export function activeMarkets(scope: Pick<MarketScope, "marketsEu" | "marketsUs">): Market[] {
   return MARKETS.filter((market) => (market === "eu" ? scope.marketsEu : scope.marketsUs));
 }
 
 /** The EU regulation for each device type. */
-export const EU_FRAMEWORK: Record<MarketScope["product"], Framework> = { ivd: "ivdr" };
+export const EU_FRAMEWORK: Record<DeviceType, Framework> = { ivd: "ivdr", md: "mdr" };
 
 export function activeFrameworks(scope: MarketScope): Framework[] {
   return activeMarkets(scope).map((market) => (market === "eu" ? EU_FRAMEWORK[scope.product] : "us"));

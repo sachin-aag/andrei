@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { evaluateRowApplicability } from "@/lib/dossier/catalogue/applicability";
-import type { ApplicabilityScope } from "@/lib/dossier/catalogue/scope-flags";
+import { evaluateRowApplicability, mdrClassesIn } from "@/lib/dossier/catalogue/applicability";
+import type { ApplicabilityScope, DeviceFlag } from "@/lib/dossier/catalogue/scope-flags";
 
 const classC: ApplicabilityScope = { deviceClass: "C", flags: [] };
 const selfTestB: ApplicabilityScope = { deviceClass: "B", flags: ["self_test"] };
@@ -51,5 +51,22 @@ describe("evaluateRowApplicability (Catalogue v1 conditions)", () => {
 
   it("stays conditional on class rows until the class is known", () => {
     expect(status("Class C and D", { deviceClass: null, flags: [] })).toBe("conditional");
+  });
+});
+
+describe("MDR classes in conditions (plan 2, P16)", () => {
+  const md = (deviceClass: "I" | "Is" | "IIa" | "IIb" | "III", flags: DeviceFlag[] = []) => ({ product: "md" as const, deviceClass, flags });
+  it("reads single classes, lists and ranges", () => {
+    expect(mdrClassesIn("CLASS III")).toEqual(["III"]);
+    expect(mdrClassesIn("Class IIa, IIb and III")).toEqual(["IIa", "IIb", "III"]);
+    expect(mdrClassesIn("CLASS IIA-III")).toEqual(["IIa", "IIb", "III"]);
+    expect(mdrClassesIn("CLASS IS")).toEqual(["Is"]);
+  });
+  it("applies class and flag rows to an MDR scope", () => {
+    expect(evaluateRowApplicability("CLASS III", md("IIb")).status).toBe("not_applicable");
+    expect(evaluateRowApplicability("CLASS IIA-III", md("IIb")).status).toBe("applies");
+    expect(evaluateRowApplicability("IMPLANTABLE", md("IIb", ["implantable"])).status).toBe("applies");
+    expect(evaluateRowApplicability("IMPLANTABLE", md("IIb")).status).toBe("not_applicable");
+    expect(evaluateRowApplicability("ALL", md("I")).reason).toBe("Applies to every MDR device");
   });
 });
