@@ -56,10 +56,10 @@ describe("findings in the dossier's frameworks", () => {
     expect(inFrameworks(draft({ markets: ["eu"] }), ["ivdr", "us"], ["ivdr", "us"]).markets).toEqual(["eu"]);
   });
 
-  it("skips checks of frameworks the dossier is not checked against, and says why", async () => {
+  it("leaves out checks of frameworks the dossier is not checked against", async () => {
     const { engine } = await runLiveChecks("v1", replayLlmRunner(), { ...MOCK_DOSSIER_SCOPE, marketsEu: false, marketsUs: true });
-    const c01 = engine.runs.find((r) => r.checkId === "C-01")!;
-    expect(c01.skipped).toBe("Applies to IVDR only.");
+    // IVDR-only checks are not part of a US-only run at all.
+    expect(engine.runs.some((r) => r.checkId === "C-01")).toBe(false);
     expect(engine.findings.some((f) => f.checkId === "C-01" || f.checkId === "C-13")).toBe(false);
     expect(engine.findings.every((f) => f.markets?.join() === "us")).toBe(true);
   });

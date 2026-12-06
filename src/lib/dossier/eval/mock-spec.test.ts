@@ -67,3 +67,25 @@ describe("US mock (plan 2, P11)", () => {
     }
   });
 });
+
+describe("US checks on the US mock (plan 2, P12)", () => {
+  it("finds every planted issue (no model), hits no near miss, and reports held-out recall", async () => {
+    const { US_MOCK_SPEC } = await import("@/lib/dossier/__fixtures__/mock-us/spec");
+    const { engine } = await runSpecChecks(US_MOCK_SPEC);
+    const { key, heldOut } = answerKeyFromSpec(US_MOCK_SPEC);
+    const evalFindings = engine.findings.filter((f) => f.checkId !== "SLOT").map(toEvalFinding);
+    const planted = scoreFindings(key, evalFindings);
+    expect(planted.missedIssueIds).toEqual([]);
+    expect(planted.nearMissHits).toEqual([]);
+    const all = scoreFindings({ ...key, issues: [...key.issues, ...heldOut] }, evalFindings);
+    // Every finding is a planted or held-out issue.
+    expect(all.falsePositiveIndexes).toEqual([]);
+    // Held-out, rules only (C-06 needs the model; label dates and the summary checklist have no check yet).
+    const held = scoreFindings(key, evalFindings, heldOut);
+    expect(held.foundIssueIds).toEqual(["US-H03", "US-H04", "US-H05"]);
+    expect(held.missedIssueIds).toEqual(["US-H01", "US-H02", "US-H06"]);
+    // Every finding cites FDA requirements only (US-only dossier).
+    for (const f of engine.findings) expect(f.markets).toEqual(["us"]);
+    for (const f of engine.findings) for (const ref of f.catalogueRefs) expect(ref.startsWith("us:"), `${f.checkId} ${ref}`).toBe(true);
+  });
+});

@@ -6,6 +6,7 @@ import { loginAsEngineer } from "./helpers/auth";
 import { E2E_SIGNING_PASSWORD } from "./helpers/signing";
 import { expandPrimaryNav, primaryNav } from "./helpers/workspace";
 import { TOY_DOSSIER_SPEC } from "@/lib/dossier/__fixtures__/toy-dossier/spec";
+import { US_MOCK_SPEC } from "@/lib/dossier/__fixtures__/mock-us/spec";
 import { renderMockDocx, type MockSpec } from "@/lib/dossier/eval/mock-spec";
 
 /**
@@ -443,6 +444,49 @@ test.describe("dossiers", () => {
     await expect(cards.filter({ hasText: "TX-LB-201 claims near-patient testing" })).toHaveCount(1);
     // One market: no market tag.
     await expect(page.getByTestId("finding-market")).toHaveCount(0);
+  });
+
+  test("US mock 510(k): US checks find the planted issues and cite 21 CFR", async ({ page }) => {
+    test.setTimeout(180_000);
+    dossierId = await freezeSpecDossier(page, US_MOCK_SPEC, uniqueDossierName("US"));
+    const cards = page.getByTestId("finding-card");
+    const predicate = cards.filter({ hasText: "ND-US-004 names predicate K210234; the scope gives K201234" });
+    await expect(predicate).toHaveCount(1);
+    await expect(predicate.getByTestId("requirement-framework")).toHaveText("FDA");
+    await expect(predicate.getByRole("link", { name: /807\.92\(a\)\(3\)/ })).toHaveAttribute("href", /ecfr\.gov/);
+    await expect(cards.filter({ hasText: "ND-US-001 gives product code MZK" })).toHaveCount(1);
+    await expect(cards.filter({ hasText: 'ND-US-202 has no "Rx only" statement' })).toHaveCount(1);
+    await expect(cards.filter({ hasText: "ND-US-201 has no expected values section" })).toHaveCount(1);
+    // IVDR-only checks are not part of a US-only dossier.
+    await expect(page.getByText("Basic UDI-DI identical everywhere")).toHaveCount(0);
+    await expect(page.getByTestId("finding-market")).toHaveCount(0);
+  });
+
+  test("EU + US: findings that apply to one market are tagged and can be filtered", async ({ page }) => {
+    test.setTimeout(180_000);
+    const both: typeof US_MOCK_SPEC = {
+      ...US_MOCK_SPEC,
+      scope: { ...US_MOCK_SPEC.scope, marketsEu: true, basicUdiDis: ["TEST-BUDI-NDX-CTNG-01"], deviceClass: "C", classificationRule: "Annex VIII, Rule 3(a)", nbNumber: "9999" },
+    };
+    dossierId = await freezeSpecDossier(page, both, uniqueDossierName("EU+US"));
+    const cards = page.getByTestId("finding-card");
+    const usOnly = cards.filter({ hasText: "ND-US-004 names predicate K210234" });
+    await expect(usOnly.getByTestId("finding-market")).toHaveText("US only");
+    const euOnly = cards.filter({ hasText: "EU declaration of conformity: no document" });
+    await expect(euOnly.getByTestId("finding-market")).toHaveText("EU only");
+    // A shared check citing both catalogues carries no tag.
+    const storage = cards.filter({ hasText: "ND-US-202 shows storage 2 °C to 25 °C" });
+    await expect(storage.getByTestId("finding-market")).toHaveCount(0);
+    await expect(storage.getByTestId("requirement-framework")).toHaveText(["IVDR", "FDA"]);
+
+    const filter = page.getByTestId("market-filter");
+    await filter.getByRole("button", { name: "US", exact: true }).click();
+    await expect(euOnly).toHaveCount(0);
+    await expect(usOnly).toHaveCount(1);
+    await expect(storage).toHaveCount(1);
+    await filter.getByRole("button", { name: "EU", exact: true }).click();
+    await expect(usOnly).toHaveCount(0);
+    await expect(euOnly).toHaveCount(1);
   });
 
   test("checks: freeze a snapshot, read cited findings, review them; decisions carry to the next snapshot", async ({ page }) => {

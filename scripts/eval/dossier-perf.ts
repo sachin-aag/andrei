@@ -6,7 +6,9 @@
 import { createLlmRunner, memoryLlmStore } from "@/lib/dossier/engine/llm";
 import { runLiveChecks } from "@/lib/dossier/eval/live-checks";
 import { readLlmRecording } from "@/lib/dossier/eval/llm-replay";
+import { MOCK_SPECS } from "@/lib/dossier/eval/mock-specs";
 import type { OnboardingScenario } from "@/lib/dossier/eval/score-onboarding";
+import { runSpecChecks } from "@/lib/dossier/eval/spec-checks";
 
 async function main() {
   const runs = Number(process.argv[2] ?? 7);
@@ -33,6 +35,17 @@ async function main() {
     }
     times.sort((a, b) => a - b);
     console.log(`${scenario}: median ${times[Math.floor(times.length / 2)]!.toFixed(0)} ms over ${runs} runs; recording misses ${misses / runs}`);
+  }
+  // Generated mocks (plan 2): rule checks only, same harness.
+  for (const spec of Object.values(MOCK_SPECS).filter((s) => s.name !== "toy-dossier")) {
+    const times: number[] = [];
+    for (let i = 0; i < runs; i += 1) {
+      const start = performance.now();
+      await runSpecChecks(spec);
+      times.push(performance.now() - start);
+    }
+    times.sort((a, b) => a - b);
+    console.log(`${spec.name}: median ${times[Math.floor(times.length / 2)]!.toFixed(0)} ms over ${runs} runs (no model)`);
   }
 }
 

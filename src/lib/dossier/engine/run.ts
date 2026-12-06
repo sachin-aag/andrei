@@ -1,3 +1,12 @@
+import {
+  checkIndicationsForUse,
+  checkPackageInsertElements,
+  checkPerformanceClaims,
+  checkPredicate,
+  checkRxOtc,
+  checkSoftwareDocumentation,
+  checkUsClassification,
+} from "@/lib/dossier/engine/checks/us";
 import { checkGsprPointers, gsprDocument, parseGsprRows } from "@/lib/dossier/engine/checks/c13-gspr";
 import { checkRevisions } from "@/lib/dossier/engine/checks/c14-revisions";
 import { checkSlots } from "@/lib/dossier/engine/checks/slots";
@@ -24,7 +33,7 @@ import type { CheckContext, CheckRunResult, FindingDraft, LlmRunner } from "@/li
 import { parseCatalogueRef } from "@/lib/dossier/catalogue";
 import { getCheck } from "@/lib/dossier/catalogue/checks";
 import { crosswalkHasRows, crosswalkRefs } from "@/lib/dossier/catalogue/crosswalk";
-import { activeFrameworks, FRAMEWORK_LABEL, FRAMEWORK_MARKET, type Framework } from "@/lib/dossier/frameworks";
+import { activeFrameworks, FRAMEWORK_MARKET, type Framework } from "@/lib/dossier/frameworks";
 
 /**
  * Rule-set version stamped on every snapshot. Bump when a check's logic
@@ -70,6 +79,14 @@ export const CHECK_RUNNERS: CheckRunner[] = [
   },
   { checkId: "C-13", run: runC13 },
   { checkId: "C-14", run: checkRevisions },
+  // US (FDA), plan 2
+  { checkId: "US-01", run: checkIndicationsForUse },
+  { checkId: "US-02", run: checkPredicate },
+  { checkId: "US-03", run: checkUsClassification },
+  { checkId: "US-04", run: checkPackageInsertElements },
+  { checkId: "US-06", run: checkPerformanceClaims },
+  { checkId: "US-07", run: checkRxOtc },
+  { checkId: "US-09", run: checkSoftwareDocumentation },
 ];
 
 export type EngineResult = {
@@ -148,10 +165,8 @@ export async function runDossierChecks(ctx: CheckContext, runners: CheckRunner[]
   const active = activeFrameworks(ctx.scope);
   for (const runner of runners) {
     const checkFrameworks = getCheck(runner.checkId)?.frameworks ?? ["ivdr"];
-    if (!checkFrameworks.some((f) => active.includes(f))) {
-      runs.push({ checkId: runner.checkId, findings: 0, skipped: `Applies to ${checkFrameworks.map((f) => FRAMEWORK_LABEL[f]).join(" / ")} only.`, error: null });
-      continue;
-    }
+    // Checks of a framework the dossier is not checked against are not part of its run.
+    if (!checkFrameworks.some((f) => active.includes(f))) continue;
     const tracked = ctx.llm ? trackedLlm(ctx.llm) : null;
     try {
       const result = await runner.run(tracked ? { ...ctx, llm: tracked.llm } : ctx);

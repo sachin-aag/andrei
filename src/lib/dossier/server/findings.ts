@@ -5,7 +5,8 @@ import { dossierFindings, dossierSnapshots, dossierStagedFixes, workspaceUsers, 
 import { auditActorFromUser, recordAuditEvent } from "@/lib/audit";
 import type { WorkspaceUser } from "@/lib/auth/workspace-user";
 import { getCatalogueRow, parseCatalogueRef } from "@/lib/dossier/catalogue";
-import { MARKETS, type Market } from "@/lib/dossier/frameworks";
+import { activeFrameworks, MARKETS, type Market } from "@/lib/dossier/frameworks";
+import { parseStoredScope } from "@/lib/dossier/scope";
 import { DOSSIER_CHECKS, getCheck } from "@/lib/dossier/catalogue/checks";
 import type {
   DossierCheckSummaryDto,
@@ -143,7 +144,11 @@ export async function loadDossierFindings(dossier: DossierRow, snapshotId?: stri
     );
 
   const runs = new Map(selected?.checkRuns.map((run) => [run.checkId, run]) ?? []);
-  const checkIds = [...new Set([...DOSSIER_CHECKS.map((c) => c.id), ...findings.map((f) => f.checkId)])];
+  // Checks of the frameworks this snapshot (or, before one, the scope) is checked against.
+  const frameworks = activeFrameworks(parseStoredScope(selected?.scope ?? dossier.scope));
+  const checkIds = [
+    ...new Set([...DOSSIER_CHECKS.filter((c) => c.frameworks.some((f) => frameworks.includes(f))).map((c) => c.id), ...findings.map((f) => f.checkId)]),
+  ];
   const checks: DossierCheckSummaryDto[] = checkIds.map((checkId) => {
     const definition = getCheck(checkId);
     const ofCheck = findings.filter((f) => f.checkId === checkId);
