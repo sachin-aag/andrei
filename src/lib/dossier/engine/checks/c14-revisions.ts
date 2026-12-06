@@ -118,12 +118,12 @@ export function checkRevisions(ctx: CheckContext): CheckRunResult {
 
   // 3. IFU date of issue and revision history (Annex I 20.4.1(ae)).
   const ifu = docBySlot(ctx, "ifu");
-  if (ifu) findings.push(...ifuRevisionInfo(ifu));
+  if (ifu) findings.push(...ifuRevisionInfo(ifu, ctx.scope.product === "md" ? "Annex I 23.4(y)" : "Annex I 20.4.1(ae)"));
 
   return { checkId: "C-14", findings, skipped: null };
 }
 
-function ifuRevisionInfo(ifu: CheckDocument): FindingDraft[] {
+function ifuRevisionInfo(ifu: CheckDocument, provision: string): FindingDraft[] {
   const view = documentLines(ifu);
   const hasHistory = view.lines.some((line) => /\b(revision|change|version) history\b|\bdescription of (the )?changes\b|\bsummary of changes\b/i.test(line));
   const hasDate = Boolean(ifu.issueDate) || view.lines.some((line) => /\bdate of (issue|revision)\b/i.test(line));
@@ -137,7 +137,7 @@ function ifuRevisionInfo(ifu: CheckDocument): FindingDraft[] {
       fieldType: "ifu_revision_info",
       subjectKey: ifu.docNumber ?? ifu.filename,
       title: `The IFU has no ${!hasDate ? "date of issue" : ""}${!hasDate && !hasHistory ? " and no " : ""}${!hasHistory ? "revision history" : ""}`,
-      message: `${docLabel(ifu)} lacks ${missing.join(" and ")}. Annex I 20.4.1(ae) requires the IFU's date of issue or latest revision, its identifier and an indication of the changes.`,
+      message: `${docLabel(ifu)} lacks ${missing.join(" and ")}. ${provision} requires the IFU's date of issue or latest revision, its identifier and an indication of the changes.`,
       referenceValue: null,
       citations: [citeLine(ifu, 0, "deviation", { quote: ifu.text.headers.split("\n").pop() || view.lines[0] || ifu.filename })],
       catalogueRefs: ["G-20.4.1(ae)"],

@@ -112,3 +112,34 @@ describe("MDR mock (plan 2, P18)", () => {
     for (const issue of all) for (const doc of issue.docNumbers) expect(MDR_MOCK_SPEC.documents.some((d) => d.docNumber === doc), `${issue.id} → ${doc}`).toBe(true);
   });
 });
+
+describe("carry-over checks on the MDR mock (plan 2, P19)", () => {
+  it("finds the planted identity, class, CE, GSPR, revision, storage and slot issues, citing the MDR only", async () => {
+    const { MDR_MOCK_SPEC } = await import("@/lib/dossier/__fixtures__/mock-mdr/spec");
+    const { engine } = await runSpecChecks(MDR_MOCK_SPEC);
+    const carryOver = engine.findings.filter((f) => !f.checkId.startsWith("M-"));
+    expect(carryOver.map((f) => f.title).sort()).toEqual(
+      [
+        "ND-MD-204 gives Basic UDI-DI '426000012VFCAGEPEEK7Y'; the scope says '426000012VFCAGEPEEK7X'",
+        "ND-MD-202: VF-1210 carries UDI-DI 04260000120039; the variant list gives 04260000120032",
+        "ND-MD-301 states Class IIb; the device is Class III",
+        "ND-MD-202 shows 'CE 9990'; the notified body is 9999",
+        "GSPR 11.8 is marked N/A with no justification",
+        "ND-MD-401 cites ND-MD-604 rev 1; current is rev 2",
+        "ND-MD-202 shows storage 5 °C to 40 °C; the IFU says 5 °C to 30 °C",
+        "Usability engineering file (IEC 62366-1): no document",
+        // Held-out MDR-H05 and MDR-H06 (written before the checks were narrowed to MDR).
+        "ND-MD-301 names the device 'VertaFix Interbody Cage'",
+        'The PMS plan updates the PSUR "every two years"; class III needs it at least annually',
+      ].sort()
+    );
+    for (const f of carryOver) {
+      expect(f.markets).toEqual(["eu"]);
+      expect(f.catalogueRefs.length, f.title).toBeGreaterThan(0);
+      expect(f.catalogueRefs.every((ref) => ref.startsWith("mdr:")), f.catalogueRefs.join()).toBe(true);
+    }
+    // IVD-only checks are not part of an MDR run.
+    expect(engine.runs.map((r) => r.checkId)).not.toEqual(expect.arrayContaining(["C-06"]));
+    for (const id of ["C-06", "C-10", "C-11", "C-12", "C-17"]) expect(engine.runs.some((r) => r.checkId === id), id).toBe(false);
+  });
+});

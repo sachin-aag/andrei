@@ -143,6 +143,8 @@ describe("US catalogue v1 and the IVDR → US crosswalk", () => {
   it("covers every IVDR ref a shared check cites on the IVD mock", async () => {
     const { crosswalkCoverage } = await import("../../../../scripts/dossier/crosswalk-coverage");
     expect(crosswalkCoverage().us!.unmapped).toEqual([]);
+    expect(crosswalkCoverage().mdr!.unmapped).toEqual([]);
+    expect(crosswalkCoverage().mdr!.used.length).toBeGreaterThan(0);
   });
 
   it("applies 510(k) rows by pathway and Rx / OTC rows by use", async () => {
