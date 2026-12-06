@@ -63,7 +63,7 @@ export async function classifyDossier(input: {
   const scope = parseStoredScope(dossier.scope);
   const result = runOnboardingPipeline({
     files,
-    scope: { basicUdiDis: scope.basicUdiDis, tradeName: scope.tradeName },
+    scope: { basicUdiDis: scope.basicUdiDis, tradeName: scope.tradeName, product: scope.product },
     learnedPatterns,
   });
 

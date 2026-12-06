@@ -11,7 +11,7 @@ export async function runSpecOnboarding(spec: MockSpec) {
       buffer: renderMockDocx(doc),
       uploadedAt: new Date(Date.UTC(2026, 11, 1, 0, 0, index)).toISOString(),
     })),
-    { basicUdiDis: spec.scope.basicUdiDis, tradeName: spec.scope.tradeName ?? "" },
+    { basicUdiDis: spec.scope.basicUdiDis, tradeName: spec.scope.tradeName ?? "", product: spec.scope.product },
     spec.name
   );
   return { ...onboarding, predictions: onboardingPredictions(onboarding.result) };

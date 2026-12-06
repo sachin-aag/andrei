@@ -43,6 +43,8 @@ export const SLOT_GROUP_LABELS: Record<SlotGroup, string> = {
 export type SlotApplicability = {
   /** Classes the slot applies to; omitted = every class. */
   classes?: readonly DeviceClass[];
+  /** With `classes`: the slot also applies, whatever the class, when one of these flags is set (SSCP: class III or implantable). */
+  orFlags?: readonly DeviceFlag[];
   /** Device types the slot belongs to; omitted = every type (plan 2, P17). */
   products?: readonly ("ivd" | "md")[];
   /** Applies only when at least one of these flags is set. */
@@ -197,7 +199,7 @@ export const DOSSIER_SLOTS: readonly SlotDefinition[] = [
     label: "SSP",
     impact: HIGH,
     scored: true,
-    applicability: { markets: ["eu"], classes: ["C", "D"] },
+    applicability: { products: ["ivd"], markets: ["eu"], classes: ["C", "D"] },
     keywords: ["summary of safety and performance", "ssp"],
   },
   // Design and manufacturing (2)
@@ -245,6 +247,7 @@ export const DOSSIER_SLOTS: readonly SlotDefinition[] = [
     label: "Analytical performance reports (by characteristic)",
     impact: HIGH,
     scored: true,
+    applicability: { products: ["ivd"] },
     keywords: ["analytical performance", "analytical sensitivity", "precision", "limit of detection", "interference", "cross-reactivity"],
   },
   {
@@ -253,6 +256,7 @@ export const DOSSIER_SLOTS: readonly SlotDefinition[] = [
     label: "Specimen stability; device stability",
     impact: NORMAL,
     scored: true,
+    applicability: { products: ["ivd"] },
     keywords: ["stability", "shelf life", "shelf-life"],
   },
   {
@@ -262,6 +266,7 @@ export const DOSSIER_SLOTS: readonly SlotDefinition[] = [
     impact: NORMAL,
     scored: true,
     applicability: {
+      products: ["ivd"],
       anyFlag: ["software", "sterile", "biological_origin", "combination", "instrument", "energy", "radiation"],
     },
     keywords: ["software", "verification and validation", "sterilisation", "sterilization", "biological origin", "emc", "electrical safety", "usability"],
@@ -273,7 +278,7 @@ export const DOSSIER_SLOTS: readonly SlotDefinition[] = [
     label: "Performance evaluation plan (PEP)",
     impact: HIGH,
     scored: true,
-    applicability: { markets: ["eu"] },
+    applicability: { products: ["ivd"], markets: ["eu"] },
     keywords: ["performance evaluation plan", "pep"],
   },
   {
@@ -282,7 +287,7 @@ export const DOSSIER_SLOTS: readonly SlotDefinition[] = [
     label: "Scientific validity report",
     impact: HIGH,
     scored: true,
-    applicability: { markets: ["eu"] },
+    applicability: { products: ["ivd"], markets: ["eu"] },
     keywords: ["scientific validity"],
   },
   {
@@ -291,6 +296,7 @@ export const DOSSIER_SLOTS: readonly SlotDefinition[] = [
     label: "Clinical performance report / CPSP / study reports",
     impact: HIGH,
     scored: true,
+    applicability: { products: ["ivd"] },
     keywords: ["clinical performance", "cpsp", "clinical study", "performance study report"],
   },
   {
@@ -299,7 +305,7 @@ export const DOSSIER_SLOTS: readonly SlotDefinition[] = [
     label: "Performance evaluation report (PER)",
     impact: CORE,
     scored: true,
-    applicability: { markets: ["eu"] },
+    applicability: { products: ["ivd"], markets: ["eu"] },
     keywords: ["performance evaluation report", "per"],
   },
   // Post-market (3)
@@ -318,7 +324,7 @@ export const DOSSIER_SLOTS: readonly SlotDefinition[] = [
     label: "PMPF plan / PMPF evaluation report",
     impact: NORMAL,
     scored: true,
-    applicability: { markets: ["eu"] },
+    applicability: { products: ["ivd"], markets: ["eu"] },
     keywords: ["pmpf", "post-market performance follow-up"],
   },
   {
@@ -329,6 +335,115 @@ export const DOSSIER_SLOTS: readonly SlotDefinition[] = [
     scored: true,
     applicability: { markets: ["eu"] },
     keywords: ["psur", "periodic safety update", "pms report", "post-market surveillance report"],
+  },
+  // MDR (plan 2, P17): medical-device evidence that has no IVD counterpart slot
+  {
+    key: "sscp",
+    group: "labelling",
+    label: "Summary of safety and clinical performance (SSCP)",
+    impact: HIGH,
+    scored: true,
+    applicability: { products: ["md"], markets: ["eu"], classes: ["III"], orFlags: ["implantable"] },
+    keywords: ["summary of safety and clinical performance", "sscp"],
+  },
+  {
+    key: "implant_card",
+    group: "labelling",
+    label: "Implant card and patient information (Art. 18)",
+    impact: HIGH,
+    scored: true,
+    applicability: { products: ["md"], markets: ["eu"], anyFlag: ["implantable"] },
+    keywords: ["implant card", "patient information leaflet"],
+  },
+  {
+    key: "preclinical_testing",
+    group: "verification",
+    label: "Bench and pre-clinical testing",
+    impact: HIGH,
+    scored: true,
+    applicability: { products: ["md"] },
+    keywords: ["bench test", "pre-clinical", "preclinical", "design verification", "performance testing"],
+  },
+  {
+    key: "biological_evaluation",
+    group: "verification",
+    label: "Biological evaluation (ISO 10993-1)",
+    impact: HIGH,
+    scored: true,
+    applicability: { products: ["md"] },
+    keywords: ["biological evaluation", "biocompatibility", "iso 10993"],
+  },
+  {
+    key: "sterilisation_validation",
+    group: "verification",
+    label: "Sterilisation and sterile packaging validation",
+    impact: HIGH,
+    scored: true,
+    applicability: { products: ["md"], anyFlag: ["sterile"] },
+    keywords: ["sterilisation validation", "sterilization validation", "sterile barrier", "packaging validation"],
+  },
+  {
+    key: "shelf_life",
+    group: "verification",
+    label: "Shelf life and ageing studies",
+    impact: NORMAL,
+    scored: true,
+    applicability: { products: ["md"] },
+    keywords: ["shelf life", "shelf-life", "accelerated ageing", "accelerated aging", "real-time ageing"],
+  },
+  {
+    key: "software_lifecycle",
+    group: "verification",
+    label: "Software lifecycle documentation (IEC 62304)",
+    impact: HIGH,
+    scored: true,
+    applicability: { products: ["md"], anyFlag: ["software"] },
+    keywords: ["iec 62304", "software lifecycle", "software verification", "software validation"],
+  },
+  {
+    key: "usability",
+    group: "verification",
+    label: "Usability engineering file (IEC 62366-1)",
+    impact: NORMAL,
+    scored: true,
+    applicability: { products: ["md"] },
+    keywords: ["usability", "human factors", "iec 62366"],
+  },
+  {
+    key: "measuring_accuracy",
+    group: "verification",
+    label: "Measuring function accuracy (Annex I 15)",
+    impact: NORMAL,
+    scored: true,
+    applicability: { products: ["md"], anyFlag: ["measuring"] },
+    keywords: ["measuring accuracy", "metrology", "measuring function"],
+  },
+  {
+    key: "cep",
+    group: "performance_evaluation",
+    label: "Clinical evaluation plan (CEP)",
+    impact: HIGH,
+    scored: true,
+    applicability: { products: ["md"], markets: ["eu"] },
+    keywords: ["clinical evaluation plan", "cep"],
+  },
+  {
+    key: "cer",
+    group: "performance_evaluation",
+    label: "Clinical evaluation report (CER)",
+    impact: CORE,
+    scored: true,
+    applicability: { products: ["md"], markets: ["eu"] },
+    keywords: ["clinical evaluation report", "cer"],
+  },
+  {
+    key: "pmcf",
+    group: "post_market",
+    label: "PMCF plan / PMCF evaluation report",
+    impact: NORMAL,
+    scored: true,
+    applicability: { products: ["md"], markets: ["eu"] },
+    keywords: ["pmcf", "post-market clinical follow-up"],
   },
   // US submission (plan 2, P9): FDA-only parts of a 510(k) / De Novo / PMA
   {
@@ -418,10 +533,9 @@ export function slotLabelForScope(
   slot: SlotDefinition,
   scope: ApplicabilityScope
 ): string {
-  if (slot.key !== "pms_report_psur" || !scope.deviceClass) return slot.label;
-  return scope.deviceClass === "C" || scope.deviceClass === "D"
-    ? "PSUR"
-    : "PMS report";
+  if (slot.key !== "pms_report_psur" || !scope.deviceClass) return slot.key === "pms_report_psur" && scope.product === "md" ? "PMS report (I) / PSUR (IIa, IIb, III)" : slot.label;
+  // IVDR Art. 80 / 81 (PSUR for C, D); MDR Art. 85 / 86 (PSUR for IIa and above).
+  return ["C", "D", "IIa", "IIb", "III"].includes(scope.deviceClass) ? "PSUR" : "PMS report";
 }
 
 export type SlotApplicabilityResult =
@@ -442,7 +556,8 @@ export function slotApplicability(
   if (rule.products && !rule.products.includes(scope.product ?? "ivd")) return "not_applicable";
   if (rule.onlyWhenPresent) return "if_present";
   if (rule.usPathways && scope.usPathway && !rule.usPathways.includes(scope.usPathway)) return "not_applicable";
-  if (rule.classes && markets.includes("eu") && scope.deviceClass && !rule.classes.includes(scope.deviceClass)) {
+  const flagOverride = rule.orFlags?.some((flag) => scope.flags.includes(flag)) ?? false;
+  if (rule.classes && !flagOverride && markets.includes("eu") && scope.deviceClass && !rule.classes.includes(scope.deviceClass)) {
     return "not_applicable";
   }
   if (rule.anyFlag && !rule.anyFlag.some((flag) => scope.flags.includes(flag))) {

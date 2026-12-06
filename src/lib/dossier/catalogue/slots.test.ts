@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { DeviceFlag } from "@/lib/dossier/catalogue/scope-flags";
 import {
   DOSSIER_SLOTS,
   SCORED_SLOTS,
@@ -12,8 +13,10 @@ const keys = (scope: Parameters<typeof requiredSlots>[0]) =>
   requiredSlots(scope).map((slot) => slot.key);
 
 describe("Module 2 slot taxonomy", () => {
-  it("has 28 Module 2 scored slots, 6 US submission slots and the unscored QMS / not TD slot", () => {
-    expect(SCORED_SLOTS.filter((s) => s.group !== "us_submission")).toHaveLength(28);
+  it("has 28 Module 2 scored slots, 12 MDR slots, 6 US submission slots and the unscored QMS / not TD slot", () => {
+    const md = (s: (typeof SCORED_SLOTS)[number]) => s.applicability?.products?.join() === "md";
+    expect(SCORED_SLOTS.filter((s) => s.group !== "us_submission" && !md(s))).toHaveLength(28);
+    expect(SCORED_SLOTS.filter(md)).toHaveLength(12);
     expect(SCORED_SLOTS.filter((s) => s.group === "us_submission")).toHaveLength(6);
     expect(DOSSIER_SLOTS.filter((slot) => !slot.scored).map((s) => s.key)).toEqual([
       "qms_not_td",
@@ -22,7 +25,7 @@ describe("Module 2 slot taxonomy", () => {
   });
 
   it("keeps Module 2 group sizes", () => {
-    const count = (group: string) => SCORED_SLOTS.filter((s) => s.group === group).length;
+    const count = (group: string) => SCORED_SLOTS.filter((s) => s.group === group && s.applicability?.products?.join() !== "md").length;
     expect([
       count("admin"),
       count("identity"),
@@ -74,5 +77,24 @@ describe("Module 2 slot taxonomy", () => {
     // Each market's letters belong to that market only.
     expect(slotApplicability(getSlot("fda_ai_letter")!, { deviceClass: "C", flags: [] })).toBe("not_applicable");
     expect(slotApplicability(getSlot("nb_findings")!, { deviceClass: "C", flags: [], markets: ["us"] })).toBe("not_applicable");
+  });
+});
+
+describe("MDR slots (plan 2, P17)", () => {
+  const md = (deviceClass: "I" | "IIa" | "IIb" | "III", flags: DeviceFlag[] = []) => requiredSlots({ product: "md", deviceClass, flags }).map((s) => s.key);
+  it("asks a medical device for the CER and its own verification, never for IVD-only evidence", () => {
+    const iib = md("IIb");
+    expect(iib).toEqual(expect.arrayContaining(["cer", "cep", "pmcf", "biological_evaluation", "preclinical_testing", "shelf_life", "usability"]));
+    for (const ivdOnly of ["per", "pep", "scientific_validity", "analytical_performance", "ssp", "pmpf", "stability"]) expect(iib).not.toContain(ivdOnly);
+    expect(iib).not.toContain("sscp");
+    expect(iib).not.toContain("implant_card");
+  });
+  it("needs an SSCP for class III or an implantable, an implant card for an implantable", () => {
+    expect(md("III")).toContain("sscp");
+    expect(md("IIb", ["implantable"])).toEqual(expect.arrayContaining(["sscp", "implant_card"]));
+    expect(md("IIa", ["sterile", "software", "measuring"])).toEqual(expect.arrayContaining(["sterilisation_validation", "software_lifecycle", "measuring_accuracy"]));
+  });
+  it("keeps the IVD slot list unchanged", () => {
+    expect(requiredSlots({ deviceClass: "C", flags: [] }).some((s) => s.applicability?.products?.includes("md") && !s.applicability.products.includes("ivd"))).toBe(false);
   });
 });

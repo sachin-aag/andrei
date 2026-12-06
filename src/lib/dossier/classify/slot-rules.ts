@@ -1,3 +1,4 @@
+import { getSlot } from "@/lib/dossier/catalogue/slots";
 import type { IndexRegisterEntry } from "@/lib/dossier/classify/index-register";
 
 /**
@@ -45,6 +46,19 @@ const TITLE_RULES: readonly { slot: string; pattern: RegExp }[] = [
   { slot: "pms_plan", pattern: /\b(post[- ]market surveillance plan|pms plan)\b/i },
   { slot: "pmpf", pattern: /\b(pmpf|post[- ]market performance follow[- ]up)\b/i },
   { slot: "pms_report_psur", pattern: /\b(psur|periodic safety update|post[- ]market surveillance report|pms report)\b/i },
+  // MDR (plan 2, P17)
+  { slot: "sscp", pattern: /\b(summary of safety and clinical performance|sscp)\b/i },
+  { slot: "implant_card", pattern: /\b(implant card|patient implant (card|information))\b/i },
+  { slot: "cep", pattern: /\bclinical evaluation plan\b/i },
+  { slot: "cer", pattern: /\bclinical evaluation report\b/i },
+  { slot: "pmcf", pattern: /\b(pmcf|post[- ]market clinical follow[- ]up)\b/i },
+  { slot: "biological_evaluation", pattern: /\b(biological evaluation|biocompatibility)\b/i },
+  { slot: "sterilisation_validation", pattern: /\b(sterili[sz]ation (and packaging )?validation|sterile barrier)\b/i },
+  { slot: "shelf_life", pattern: /\b(shelf[- ]life (and ageing |and aging )?(study|report|studies)|(accelerated|real[- ]time) ag(e)?ing)\b/i },
+  { slot: "software_lifecycle", pattern: /\b(iec 62304|software (lifecycle|life cycle))\b/i },
+  { slot: "usability", pattern: /\b(usability engineering|human factors|iec 62366)\b/i },
+  { slot: "preclinical_testing", pattern: /\b(bench (testing|test report)|pre-?clinical (testing|evaluation)|design verification report)\b/i },
+  { slot: "measuring_accuracy", pattern: /\b(measuring (function|accuracy)|metrolog\w+ (report|evidence))\b/i },
   // US submission (plan 2, P9)
   { slot: "us_cover_letter", pattern: /\b(cover letter|estar)\b/i },
   { slot: "us_indications_form", pattern: /\b(form (fda )?3881|indications for use( statement| form)?)\b/i },
@@ -68,6 +82,10 @@ const REFERENCE_RULES: readonly { slot: string; pattern: RegExp }[] = [
   { slot: "pmpf", pattern: /Annex III 1\(b\)|Annex XIII Part B/i },
   { slot: "pms_plan", pattern: /Annex III 1(?!\()/i },
   { slot: "ssp", pattern: /Article 29/i },
+  { slot: "sscp", pattern: /Article 32/i },
+  { slot: "implant_card", pattern: /Article 18/i },
+  { slot: "cer", pattern: /Annex XIV Part A|Article 61/i },
+  { slot: "pmcf", pattern: /Annex XIV Part B/i },
   { slot: "eu_doc", pattern: /Annex IV\b/i },
 ];
 
@@ -124,7 +142,11 @@ export type SlotRuleInput = {
   body: string;
   register: IndexRegisterEntry | null;
   learnedPatterns: readonly LearnedPattern[];
+  /** Device type of the dossier; absent = IVD. */
+  product?: "ivd" | "md";
 };
+
+const slotFitsProduct = (slot: string, product: "ivd" | "md") => getSlot(slot)?.applicability?.products?.includes(product) ?? true;
 
 /** Doc-number prefix used as a learned pattern ("ND-LB-201" → "ND-LB-"). */
 export function docNumberPrefix(docNumber: string): string | null {
@@ -141,7 +163,9 @@ function headingsOf(body: string): string[] {
 
 export function suggestSlots(input: SlotRuleInput): SlotSuggestion[] {
   const scores = new Map<string, { score: number; signals: SlotSignal[]; quote: string }>();
+  const product = input.product ?? "ivd";
   const add = (slot: string, signal: Exclude<SlotSignal, "section">, quote: string) => {
+    if (!slotFitsProduct(slot, product)) return;
     const entry = scores.get(slot) ?? { score: 0, signals: [], quote };
     if (entry.signals.includes(signal)) return;
     entry.score += WEIGHTS[signal];
@@ -201,7 +225,7 @@ export function suggestSlots(input: SlotRuleInput): SlotSuggestion[] {
 
   const headings = headingsOf(input.body);
   for (const rule of SECTION_RULES) {
-    if (rule.primary !== primary.slot || kept.some((s) => s.slot === rule.slot)) continue;
+    if (rule.primary !== primary.slot || kept.some((s) => s.slot === rule.slot) || !slotFitsProduct(rule.slot, product)) continue;
     const heading = headings.find((line) => rule.heading.test(line));
     if (!heading) continue;
     kept.push({

@@ -36,6 +36,8 @@ export type PipelineFile = {
 export type PipelineScope = {
   basicUdiDis: readonly string[];
   tradeName: string;
+  /** Device type: slots of the other type are never suggested (plan 2, P17). Absent = IVD. */
+  product?: "ivd" | "md";
 };
 
 export type QueueConflictKind =
@@ -217,6 +219,7 @@ export function runOnboardingPipeline(input: {
       body: file.text.body,
       register: file.control.docNumber ? (registerByDoc.get(file.control.docNumber) ?? null) : null,
       learnedPatterns: input.learnedPatterns,
+      product: input.scope.product,
     }),
   }));
 

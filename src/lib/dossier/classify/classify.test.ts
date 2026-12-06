@@ -96,6 +96,29 @@ describe("slot rules", () => {
     expect(ifu!.confidence).toBeGreaterThanOrEqual(0.9);
   });
 
+  it("sorts MDR documents into MDR slots, and never into a slot of the other device type", () => {
+    const cases: [string, string, string][] = [
+      ["CER.docx", "Clinical evaluation report", "cer"],
+      ["CEP.docx", "Clinical evaluation plan", "cep"],
+      ["PMCF.docx", "PMCF plan", "pmcf"],
+      ["SSCP.docx", "Summary of safety and clinical performance", "sscp"],
+      ["Implant_card.docx", "Implant card and patient information", "implant_card"],
+      ["BEP.docx", "Biological evaluation report", "biological_evaluation"],
+      ["Steri.docx", "Sterilisation and packaging validation", "sterilisation_validation"],
+      ["Shelf.docx", "Shelf life and ageing study report", "shelf_life"],
+      ["SW.docx", "Software lifecycle documentation (IEC 62304)", "software_lifecycle"],
+      ["UE.docx", "Usability engineering file", "usability"],
+      ["Bench.docx", "Bench testing report", "preclinical_testing"],
+    ];
+    for (const [filename, title, slot] of cases) {
+      const suggestions = suggestSlots({ ...base, filename, title, docNumber: null, product: "md" });
+      expect(suggestions.map((s) => s.slot), title).toEqual([slot]);
+    }
+    expect(suggestSlots({ ...base, filename: "s.docx", title: "Shelf-life study report", docNumber: null, product: "md" }).map((s) => s.slot)).toEqual(["shelf_life"]);
+    expect(suggestSlots({ ...base, filename: "s.docx", title: "Shelf-life study report", docNumber: null }).map((s) => s.slot)).toEqual(["stability"]);
+    expect(suggestSlots({ ...base, filename: "p.docx", title: "Performance evaluation report", docNumber: null, product: "md" })).toEqual([]);
+  });
+
   it("sorts US submission documents by title and filename", () => {
     const cases: [string, string, string][] = [
       ["01_Cover_letter.docx", "Cover letter", "us_cover_letter"],
