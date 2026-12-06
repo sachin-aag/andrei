@@ -46,8 +46,9 @@ describe("gap report exports", () => {
     await workbook.xlsx.load(buffer as unknown as ArrayBuffer);
     expect(workbook.worksheets.map((w) => w.name)).toEqual(["Summary", "Findings", "Readiness", "Documents by slot", "GSPR checklist"]);
     const findings = workbook.getWorksheet("Findings")!;
-    expect(findings.getRow(2).getCell(6).value).toContain('ND-SSP-801 §5.2 Analytical performance: "LoD CT\n5 IFU/mL"');
-    expect(findings.getRow(3).getCell(11).value).toBe("Rejected");
+    expect(findings.getRow(2).getCell(7).value).toContain('ND-SSP-801 §5.2 Analytical performance: "LoD CT\n5 IFU/mL"');
+    expect(findings.getRow(3).getCell(12).value).toBe("Rejected");
+    expect(findings.getRow(2).getCell(3).value).toBe("Inconsistency");
   });
 
   it("writes a PDF even when quotes hold characters the standard fonts cannot encode", async () => {

@@ -140,6 +140,21 @@ export type DossierCitationDto = {
 
 export type DossierFindingState = "open" | "confirmed" | "rejected" | "accepted_risk";
 
+/** The bucket a finding falls into (engine `FindingKind`), as the reviewer sees it. */
+export const FINDING_KIND_LABEL: Record<string, { label: string; hint: string }> = {
+  inconsistent: { label: "Inconsistency", hint: "Documents, or a document and the scope, disagree on a value." },
+  missing: { label: "Missing", hint: "Something the dossier needs is not there." },
+  incomplete: { label: "Incomplete", hint: "The document is there, but part of it is empty or missing." },
+  unsupported_claim: { label: "Unsupported claim", hint: "A claim with no evidence behind it." },
+  outdated_reference: { label: "Outdated reference", hint: "A revision that is not the current one." },
+  na_without_reason: { label: "N/A without reason", hint: "Marked not applicable with no justification." },
+  format: { label: "Format", hint: "The document does not follow the required format." },
+};
+
+export function findingKindLabel(kind: string): string {
+  return FINDING_KIND_LABEL[kind]?.label ?? kind.replace(/_/g, " ");
+}
+
 export type DossierFindingDto = {
   subjectKey: string;
   id: string;

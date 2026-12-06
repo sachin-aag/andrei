@@ -22,6 +22,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import {
   dossierHref,
+  FINDING_KIND_LABEL,
+  findingKindLabel,
   type DossierCheckSummaryDto,
   type DossierCitationDto,
   type DossierFindingDto,
@@ -676,6 +678,14 @@ function FindingCard({
             <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-medium", severity.chip)}>
               <span className={cn("size-1.5 rounded-full", severity.dot)} aria-hidden />
               {severity.label}
+            </span>
+            <span
+              className="rounded-full border border-[var(--border)] px-2 py-0.5 font-medium text-[var(--foreground)]"
+              title={FINDING_KIND_LABEL[finding.kind]?.hint}
+              data-testid="finding-kind"
+              data-kind={finding.kind}
+            >
+              {findingKindLabel(finding.kind)}
             </span>
             <span className="font-medium text-[var(--muted-foreground)]">
               {finding.checkId} · {finding.checkLabel}

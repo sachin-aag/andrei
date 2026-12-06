@@ -1,5 +1,5 @@
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
-import { snapshotName } from "@/lib/dossier/dto";
+import { findingKindLabel, snapshotName } from "@/lib/dossier/dto";
 import type { DossierReportData } from "@/lib/dossier/server/report";
 import { reportFileStem, REPORT_DISCLAIMER, SEVERITY_LABEL, STATE_LABEL, scopeRows } from "@/lib/dossier/export/shared";
 
@@ -205,7 +205,7 @@ export async function buildDossierPdf(report: DossierReportData): Promise<{ buff
       lastCheck = f.checkId;
     }
     w.ensure(50);
-    w.text(`${SEVERITY_LABEL[f.severity]} · ${STATE_LABEL[f.state]}${f.method === "llm" ? " · AI-assisted" : ""}${f.needsExpert ? " · needs expert review" : ""}${f.change === "new" ? " · new" : f.change === "reopened" ? " · reopened" : ""}`, {
+    w.text(`${SEVERITY_LABEL[f.severity]} · ${findingKindLabel(f.kind)} · ${STATE_LABEL[f.state]}${f.method === "llm" ? " · AI-assisted" : ""}${f.needsExpert ? " · needs expert review" : ""}${f.change === "new" ? " · new" : f.change === "reopened" ? " · reopened" : ""}`, {
       size: 8,
       color: SEVERITY_INK[f.severity],
       gap: 0,

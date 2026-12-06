@@ -1,5 +1,5 @@
 import ExcelJS from "exceljs";
-import { snapshotName } from "@/lib/dossier/dto";
+import { findingKindLabel, snapshotName } from "@/lib/dossier/dto";
 import type { DossierReportData } from "@/lib/dossier/server/report";
 import { reportFileStem, REPORT_DISCLAIMER, SEVERITY_LABEL, STATE_LABEL, scopeRows } from "@/lib/dossier/export/shared";
 
@@ -79,6 +79,7 @@ export async function buildDossierXlsx(report: DossierReportData): Promise<{ buf
   const findings = sheet(workbook, "Findings", [
     { header: "Check", key: "check", width: 9 },
     { header: "Severity", key: "severity", width: 10 },
+    { header: "Kind", key: "kind", width: 18 },
     { header: "Finding", key: "title", width: 60 },
     { header: "Detail", key: "message", width: 70 },
     { header: "Reference value", key: "reference", width: 26 },
@@ -96,6 +97,7 @@ export async function buildDossierXlsx(report: DossierReportData): Promise<{ buf
     findings.addRow({
       check: f.checkId,
       severity: SEVERITY_LABEL[f.severity],
+      kind: findingKindLabel(f.kind),
       title: safe(f.title),
       message: safe(f.message),
       reference: safe(f.referenceValue),
