@@ -20,6 +20,8 @@ export type CheckDefinition = {
   release: 1 | 2;
   /** Frameworks the check runs for; it runs when any of them is active (plan 2). */
   frameworks: readonly Framework[];
+  /** Device types the check fits; omitted = every type. IVD-specific extraction (specimens, analytes) is IVD-only (plan 2, P22). */
+  products?: readonly ("ivd" | "md")[];
   method: CheckMethod;
   /** Needs-expert findings close only with a named reviewer. */
   needsExpert: boolean;
@@ -75,6 +77,7 @@ export const DOSSIER_CHECKS: readonly CheckDefinition[] = [
     label: "Intended purpose elements agree",
     release: 1,
     frameworks: ["ivdr", "us"],
+    products: ["ivd"],
     method: "llm_extract_rule",
     needsExpert: false,
     documentSlots: ["device_description", "intended_purpose", "ifu", "pep", "per", "ssp", "risk_management"],
@@ -85,6 +88,7 @@ export const DOSSIER_CHECKS: readonly CheckDefinition[] = [
     label: "Specimen types agree with evidence",
     release: 1,
     frameworks: ["ivdr", "us"],
+    products: ["ivd"],
     method: "llm_extract_rule",
     needsExpert: false,
     documentSlots: ["ifu", "device_description", "stability", "analytical_performance", "per", "ssp"],
@@ -95,6 +99,7 @@ export const DOSSIER_CHECKS: readonly CheckDefinition[] = [
     label: "Intended user and self-test / near-patient status",
     release: 1,
     frameworks: ["ivdr", "us"],
+    products: ["ivd"],
     method: "llm_extract_rule",
     needsExpert: false,
     documentSlots: ["device_description", "ifu", "labels", "gspr_checklist"],
@@ -105,6 +110,7 @@ export const DOSSIER_CHECKS: readonly CheckDefinition[] = [
     label: "Indications, contraindications, target population",
     release: 2,
     frameworks: ["ivdr"],
+    products: ["ivd"],
     method: "llm_judgement",
     needsExpert: true,
     documentSlots: ["ssp", "ifu", "per", "risk_management"],
@@ -125,6 +131,7 @@ export const DOSSIER_CHECKS: readonly CheckDefinition[] = [
     label: "Interfering substances in IFU = interference study",
     release: 2,
     frameworks: ["ivdr", "us"],
+    products: ["ivd"],
     method: "llm_extract_rule",
     needsExpert: false,
     documentSlots: ["ifu", "analytical_performance"],
@@ -135,6 +142,7 @@ export const DOSSIER_CHECKS: readonly CheckDefinition[] = [
     label: "Analytical performance claims match reports",
     release: 1,
     frameworks: ["ivdr", "us"],
+    products: ["ivd"],
     method: "llm_extract_rule",
     needsExpert: false,
     documentSlots: ["ifu", "analytical_performance", "per", "ssp"],
@@ -145,6 +153,7 @@ export const DOSSIER_CHECKS: readonly CheckDefinition[] = [
     label: "Clinical performance claims match reports",
     release: 2,
     frameworks: ["ivdr", "us"],
+    products: ["ivd"],
     method: "llm_extract_rule",
     needsExpert: false,
     documentSlots: ["ifu", "clinical_performance", "per", "ssp"],
@@ -195,6 +204,7 @@ export const DOSSIER_CHECKS: readonly CheckDefinition[] = [
     label: "Metrological traceability consistent",
     release: 2,
     frameworks: ["ivdr"],
+    products: ["ivd"],
     method: "llm_extract_rule",
     needsExpert: false,
     documentSlots: ["analytical_performance", "ifu", "ssp"],
@@ -215,6 +225,7 @@ export const DOSSIER_CHECKS: readonly CheckDefinition[] = [
     label: "Single-document completeness",
     release: 1,
     frameworks: ["ivdr", "us"],
+    products: ["ivd"],
     method: "llm_extract_rule",
     needsExpert: false,
     documentSlots: [],
@@ -266,6 +277,7 @@ export const DOSSIER_CHECKS: readonly CheckDefinition[] = [
     label: "Package insert has the 21 CFR 809.10(b) elements",
     release: 2,
     frameworks: ["us"],
+    products: ["ivd"],
     method: "rule",
     needsExpert: false,
     documentSlots: ["ifu"],
@@ -276,6 +288,7 @@ export const DOSSIER_CHECKS: readonly CheckDefinition[] = [
     label: "Performance claims match the study reports",
     release: 2,
     frameworks: ["us"],
+    products: ["ivd"],
     method: "rule",
     needsExpert: false,
     documentSlots: ["ifu", "us_510k_summary", "us_se_comparison", "clinical_performance", "analytical_performance"],

@@ -40,9 +40,9 @@ export const ESTAR_AREAS: readonly AreaDefinition[] = [
   { key: "estar_ifu", ref: "eSTAR", label: "Indications for use (Form 3881)", slots: ["us_indications_form", "intended_purpose"] },
   { key: "estar_se", ref: "eSTAR", label: "Predicates and substantial equivalence", slots: ["us_se_comparison"] },
   { key: "estar_labeling", ref: "eSTAR", label: "Labeling", slots: ["labels", "ifu"] },
-  { key: "estar_shelf_life", ref: "eSTAR", label: "Shelf life", slots: ["stability"] },
-  { key: "estar_software", ref: "eSTAR", label: "Software and cybersecurity", slots: ["us_software_cyber", "special_verification"] },
-  { key: "estar_performance", ref: "eSTAR", label: "Performance testing (analytical and clinical)", slots: ["analytical_performance", "clinical_performance", "risk_management"] },
+  { key: "estar_shelf_life", ref: "eSTAR", label: "Shelf life", slots: ["stability", "shelf_life"] },
+  { key: "estar_software", ref: "eSTAR", label: "Software and cybersecurity", slots: ["us_software_cyber", "special_verification", "software_lifecycle"] },
+  { key: "estar_performance", ref: "eSTAR", label: "Performance testing (bench, biocompatibility, sterility, analytical and clinical)", slots: ["analytical_performance", "clinical_performance", "risk_management", "preclinical_testing", "biological_evaluation", "sterilisation_validation", "usability", "measuring_accuracy", "cer"] },
   { key: "estar_admin", ref: "eSTAR", label: "Administrative documentation (510(k) summary, truthful and accurate)", slots: ["us_510k_summary", "us_truthful_accurate"] },
 ];
 

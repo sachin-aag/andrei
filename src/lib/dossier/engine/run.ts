@@ -159,9 +159,10 @@ function trackedLlm(base: LlmRunner): { llm: LlmRunner; failure(): string | null
  * refs for a shared check). Refs of a framework the dossier is not checked
  * against are dropped.
  */
-export function inFrameworks(finding: FindingDraft, checkFrameworks: readonly Framework[], active: readonly Framework[]): FindingDraft {
+export function inFrameworks(finding: FindingDraft, checkFrameworks: readonly Framework[], active: readonly Framework[], product: "ivd" | "md" = "ivd"): FindingDraft {
   const ivdrRefs = finding.catalogueRefs.filter((ref) => parseCatalogueRef(ref).framework === "ivdr");
-  const mappedInto = (f: Framework): string[] => (f === "ivdr" ? [] : crosswalkRefs(ivdrRefs, f));
+  // Only the target rows that fit the device type (809.10 for IVDs, 801 for other devices).
+  const mappedInto = (f: Framework): string[] => (f === "ivdr" ? [] : crosswalkRefs(ivdrRefs, f, product));
   /**
    * A framework applies when one of its requirements backs the finding: an
    * own ref, or a crosswalk ref. A finding with no refs applies to every
@@ -187,14 +188,16 @@ export async function runDossierChecks(ctx: CheckContext, runners: CheckRunner[]
   const runs: EngineResult["runs"] = [];
   const active = activeFrameworks(ctx.scope);
   for (const runner of runners) {
-    const checkFrameworks = getCheck(runner.checkId)?.frameworks ?? ["ivdr"];
-    // Checks of a framework the dossier is not checked against are not part of its run.
+    const check = getCheck(runner.checkId);
+    const checkFrameworks = check?.frameworks ?? ["ivdr"];
+    // Checks of a framework the dossier is not checked against, or of the other device type, are not part of its run.
     if (!checkFrameworks.some((f) => active.includes(f))) continue;
+    if (check?.products && !check.products.includes(ctx.scope.product)) continue;
     const tracked = ctx.llm ? trackedLlm(ctx.llm) : null;
     try {
       const result = await runner.run(tracked ? { ...ctx, llm: tracked.llm } : ctx);
       // A finding no active framework backs (an EU-only artefact in a US-only dossier) is not reported.
-      findings.push(...result.findings.map((f) => inFrameworks(f, checkFrameworks, active)).filter((f) => f.markets!.length > 0));
+      findings.push(...result.findings.map((f) => inFrameworks(f, checkFrameworks, active, ctx.scope.product)).filter((f) => f.markets!.length > 0));
       runs.push({
         checkId: runner.checkId,
         findings: result.findings.length,

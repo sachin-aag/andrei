@@ -1,4 +1,4 @@
-import { formatCatalogueRef, parseCatalogueRef, resolveCatalogueRef } from "@/lib/dossier/catalogue";
+import { formatCatalogueRef, getCatalogueRow, parseCatalogueRef, resolveCatalogueRef, rowFitsProduct } from "@/lib/dossier/catalogue";
 import type { Framework } from "@/lib/dossier/frameworks";
 
 /**
@@ -84,12 +84,14 @@ export const CROSSWALK: Partial<Record<Exclude<Framework, "ivdr">, Readonly<Reco
   },
   /**
    * IVDR → FDA (draft, RA review pending). [] is a reviewed "no US
-   * equivalent": a finding resting only on such rows is EU-only.
+   * equivalent": a finding resting only on such rows is EU-only. A list
+   * may hold the IVD row (809.10) and the device row (801); only the rows
+   * that fit the dossier's device type are cited (plan 2, P22).
    */
   us: {
     // Identity and names
     "T-1.1(a)": ["807.92(a)(2)", "809.10(b)(1)"],
-    "G-20.2(a)": ["809.10(a)(1)"],
+    "G-20.2(a)": ["809.10(a)(1)", "801.1"],
     "T-1.1(b)": [],
     "T-1.1(f)": [],
     "T-1.1(l)": ["830.310"],
@@ -103,7 +105,7 @@ export const CROSSWALK: Partial<Record<Exclude<Framework, "ivdr">, Readonly<Reco
     "LA-AIX4": [],
     "LA-AIX5.1": [],
     // Intended purpose, specimens, users
-    "G-20.4.1(c)": ["809.10(b)(2)", "IFU-3881"],
+    "G-20.4.1(c)": ["809.10(b)(2)", "IFU-3881", "801.109(c)"],
     "T-1.1(c)(i)": ["807.92(a)(5)", "IFU-3881"],
     "T-1.1(c)(ii)": ["807.92(a)(5)", "IFU-3881"],
     "T-1.1(c)(vi)": ["809.10(b)(2)", "IFU-3881"],
@@ -114,9 +116,9 @@ export const CROSSWALK: Partial<Record<Exclude<Framework, "ivdr">, Readonly<Reco
     "G-20.2(q)": ["809.10(a)(2)"],
     "G-20.4.1(e)": ["809.10(b)(2)"],
     // Warnings, interference, performance
-    "G-20.1(g)": ["809.10(b)(5)(ii)"],
-    "G-20.4.1(n)": ["809.10(b)(5)(ii)", "809.10(b)(10)"],
-    "G-4(c)": ["809.10(b)(5)(ii)"],
+    "G-20.1(g)": ["809.10(b)(5)(ii)", "801.109(c)"],
+    "G-20.4.1(n)": ["809.10(b)(5)(ii)", "809.10(b)(10)", "801.109(c)"],
+    "G-4(c)": ["809.10(b)(5)(ii)", "801.109(c)"],
     "G-20.4.1(ab)": ["809.10(b)(10)"],
     "T-6.1.2.3": ["807.92(b)(1)"],
     "G-20.4.1(w)": ["809.10(b)(12)"],
@@ -129,8 +131,8 @@ export const CROSSWALK: Partial<Record<Exclude<Framework, "ivdr">, Readonly<Reco
     "T-6.1.2.4": ["807.92(b)(1)"],
     "G-20.4.1(u)": ["809.10(b)(8)"],
     // Storage
-    "G-20.2(k)": ["809.10(a)(5)"],
-    "G-20.4.1(k)": ["809.10(b)(5)(iv)"],
+    "G-20.2(k)": ["809.10(a)(5)", "801.5"],
+    "G-20.4.1(k)": ["809.10(b)(5)(iv)", "801.5"],
     // Revisions and document control
     "G-20.4.1(ae)": ["809.10(b)(15)"],
     "T-0": [],
@@ -170,14 +172,18 @@ export function crosswalkHasRows(refs: readonly string[], framework: Exclude<Fra
 }
 
 /** Refs in `framework` for the IVDR refs a finding cites (formatted, deduplicated). */
-export function crosswalkRefs(refs: readonly string[], framework: Exclude<Framework, "ivdr">): string[] {
+export function crosswalkRefs(refs: readonly string[], framework: Exclude<Framework, "ivdr">, product: "ivd" | "md" = "ivd"): string[] {
   const table = CROSSWALK[framework];
   if (!table) return [];
   const out = new Set<string>();
   for (const ref of refs) {
     if (parseCatalogueRef(ref).framework !== "ivdr") continue;
     const row = resolveCatalogueRef(ref);
-    for (const id of (row && table[row.id]) ?? table[parseCatalogueRef(ref).id] ?? []) out.add(formatCatalogueRef(framework, id));
+    for (const id of (row && table[row.id]) ?? table[parseCatalogueRef(ref).id] ?? []) {
+      const target = getCatalogueRow(formatCatalogueRef(framework, id));
+      if (target && !rowFitsProduct(target, product)) continue;
+      out.add(formatCatalogueRef(framework, id));
+    }
   }
   return [...out];
 }

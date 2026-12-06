@@ -15,7 +15,7 @@ export function checkSlots(ctx: CheckContext): CheckRunResult {
   const fileCount = ctx.documents.length;
   for (const slot of ctx.slots) {
     if (slot.state !== "missing" && slot.state !== "missing_confirmed") continue;
-    const rows = catalogueRowsForSlot(slot.key, activeFrameworks(ctx.scope)).map((row) => formatCatalogueRef(row.framework, row.id));
+    const rows = catalogueRowsForSlot(slot.key, activeFrameworks(ctx.scope), ctx.scope.product).map((row) => formatCatalogueRef(row.framework, row.id));
     findings.push(
       finding({
         checkId: "SLOT",

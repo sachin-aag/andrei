@@ -304,7 +304,8 @@ export function checkClassification(ctx: CheckContext): CheckRunResult {
   const expectedRule = ruleOf(ctx.scope.classificationRule);
   if (!expectedClass) return { checkId: "C-04", findings: [], skipped: "The scope has no class." };
   const classPattern = ctx.scope.product === "md" ? /\bClass\s+(III|IIb|IIa|Is|Im|Ir|I)\b(?!\s+or\b)/g : /\bClass\s+([A-D])\b(?!\s+or\b)/g;
-  const classes = occurrences(ctx, (line) => [...line.matchAll(classPattern)].map((m) => m[1]!));
+  // FDA classes (I–III) in US submission documents are not the EU class.
+  const classes = occurrences(ctx, (line) => [...line.matchAll(classPattern)].map((m) => m[1]!)).filter((o) => !o.doc.slots.every((slot) => slot.startsWith("us_")));
   // Only rules tied to Annex VIII ("Annex VIII, Rule 3(a)"), not "Rule 1 and Rule 2 do not apply".
   const rules = occurrences(ctx, (line) =>
     [...line.matchAll(/Annex VIII[,;]?\s*(?:Rule|rule)\s+(\d+(?:\s*\([a-z]\))?)/g)].map((m) => m[1]!.replace(/\s+/g, ""))

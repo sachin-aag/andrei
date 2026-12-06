@@ -98,9 +98,15 @@ export function resolveCatalogueRef(ref: string): MappedCatalogueRow | undefined
   return [...rows.values()].find((row) => row.id.startsWith(`${written}(`));
 }
 
-/** Rows that expect a document in this slot, in every framework given (IVDR by default). */
-export function catalogueRowsForSlot(slotKey: string, frameworks: readonly Framework[] = ["ivdr"]): MappedCatalogueRow[] {
-  return frameworks.flatMap((f) => CATALOGUES[f]?.rows.filter((row) => row.slots.includes(slotKey)) ?? []);
+/** Whether a row holds for the device type: "IVD …" / "MD …" rows hold for one type only (plan 2, P22). */
+export function rowFitsProduct(row: Pick<CatalogueRow, "applicability">, product: "ivd" | "md" = "ivd"): boolean {
+  const typed = /^(IVD|MD)\b/i.exec(row.applicability.trim())?.[1]?.toUpperCase();
+  return !typed || (typed === "IVD") === (product === "ivd");
+}
+
+/** Rows that expect a document in this slot, in every framework given (IVDR by default), for the device type. */
+export function catalogueRowsForSlot(slotKey: string, frameworks: readonly Framework[] = ["ivdr"], product: "ivd" | "md" = "ivd"): MappedCatalogueRow[] {
+  return frameworks.flatMap((f) => CATALOGUES[f]?.rows.filter((row) => row.slots.includes(slotKey) && rowFitsProduct(row, product)) ?? []);
 }
 
 export type ApplicableCatalogueRow = MappedCatalogueRow & {

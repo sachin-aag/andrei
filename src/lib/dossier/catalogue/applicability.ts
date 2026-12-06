@@ -83,6 +83,15 @@ export function evaluateRowApplicability(
 
   if (!text) return { status: "applies", reason: "No condition" };
 
+  // Device-type rows (plan 2, P22): "IVD" (21 CFR 809.10) or "MD" (21 CFR 801), optionally followed by a condition.
+  const typed = /^(IVD|MD)\b[;,]?\s*/.exec(upper);
+  if (typed) {
+    const wanted = typed[1] === "IVD" ? "ivd" : "md";
+    if ((scope.product ?? "ivd") !== wanted) return { status: "not_applicable", reason: wanted === "ivd" ? "IVDs only" : "Medical devices other than IVDs only" };
+    const rest = text.slice(typed[0].length);
+    return rest ? evaluateRowApplicability(rest, scope) : { status: "applies", reason: wanted === "ivd" ? "IVD" : "Medical device" };
+  }
+
   // Professional-use rows that exclude lay / near-patient devices.
   if (
     /EXCLUDED FOR SELF-TEST|NOT NPT|NOT SELF-TEST|NOT FOR SELF-TEST/.test(upper)
