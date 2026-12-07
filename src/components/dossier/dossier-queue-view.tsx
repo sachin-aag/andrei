@@ -18,7 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { DOSSIER_SLOTS, getSlot, SLOT_GROUP_LABELS, type SlotGroup } from "@/lib/dossier/catalogue/slots";
+import { DOSSIER_SLOTS, getSlot, SLOT_GROUP_LABELS, SLOT_GROUPS, slotDisplayLabel, type SlotGroup } from "@/lib/dossier/catalogue/slots";
 import {
   dossierHref,
   type DossierAssignmentDto,
@@ -271,17 +271,29 @@ export function DossierQueueView({
   );
 }
 
+/** A slot's catalogue group, or `unrecognised` for a key this build does not know. */
+type RowGroup = SlotGroup | "unrecognised";
+
+const ROW_GROUP_LABELS: Record<RowGroup, string> = {
+  ...SLOT_GROUP_LABELS,
+  unrecognised: "Not in this checklist",
+};
+
+
 type SlotRow = {
   key: string;
   label: string;
-  group: SlotGroup;
+  group: RowGroup;
   /** Null for a slot the scope does not require that a file was still put in. */
   slot: DossierSlotStateDto | null;
   entries: { file: DossierQueueFileDto; assignment: DossierAssignmentDto; conflicts: DossierQueueConflictDto[] }[];
   needsDecision: boolean;
 };
 
+const GROUP_ORDER = new Map<RowGroup, number>([...SLOT_GROUPS, "unrecognised" as const].map((group, index) => [group, index]));
+/** Slot index in the catalogue; groups are contiguous only after sorting by group first. */
 const SLOT_ORDER = new Map(DOSSIER_SLOTS.map((slot, index) => [slot.key, index]));
+const rowGroupOf = (key: string): RowGroup => getSlot(key)?.group ?? "unrecognised";
 
 /**
  * One row per slot in Annex II / III order, each file that fills it with its
@@ -302,7 +314,7 @@ function buildRows(queue: DossierQueueDto, live: DossierQueueFileDto[], unclassi
   const extraKeys = [...bySlot.keys()].filter((key) => !knownSlots.has(key));
   const base = [
     ...queue.slots.map((slot) => ({ key: slot.key, label: slot.label, slot })),
-    ...extraKeys.map((key) => ({ key, label: getSlot(key)?.label ?? key, slot: null })),
+    ...extraKeys.map((key) => ({ key, label: slotDisplayLabel(key), slot: null })),
   ];
 
   const hosted = new Set<string>();
@@ -313,7 +325,12 @@ function buildRows(queue: DossierQueueDto, live: DossierQueueFileDto[], unclassi
       return true;
     });
 
-  base.sort((a, b) => (SLOT_ORDER.get(a.key) ?? 99) - (SLOT_ORDER.get(b.key) ?? 99));
+  base.sort(
+    (a, b) =>
+      GROUP_ORDER.get(rowGroupOf(a.key))! - GROUP_ORDER.get(rowGroupOf(b.key))! ||
+      (SLOT_ORDER.get(a.key) ?? 999) - (SLOT_ORDER.get(b.key) ?? 999) ||
+      a.key.localeCompare(b.key)
+  );
   const table: SlotRow[] = base.map(({ key, label, slot }) => {
     const entries = (bySlot.get(key) ?? [])
       .sort((a, b) => Number(a.assignment.sectionAnchor != null) - Number(b.assignment.sectionAnchor != null))
@@ -322,11 +339,19 @@ function buildRows(queue: DossierQueueDto, live: DossierQueueFileDto[], unclassi
       entries.some((entry) => entry.assignment.state === "queued" || entry.conflicts.length > 0) ||
       slot?.state === "missing" ||
       slot?.state === "queued";
-    return { key, label, group: getSlot(key)?.group ?? "other", slot, entries, needsDecision };
+    return { key, label, group: rowGroupOf(key), slot, entries, needsDecision };
   });
   const unclassifiedConflicts = new Map(unclassified.map((file) => [file.versionId, take(file.versionId)]));
   const unhosted = queue.conflicts.filter((conflict) => !hosted.has(conflict.key));
   return { table, unclassifiedConflicts, unhosted };
+}
+
+/** "2 of 5 present"; a group with nothing the scope requires says so instead of "0 of 0". */
+function groupSummary(group: RowGroup, rows: SlotRow[]): string {
+  if (group === "unrecognised") return "filed under a slot this checklist does not have";
+  const counted = rows.filter((row) => row.slot && row.slot.state !== "not_applicable");
+  if (counted.length === 0) return "not required for this scope";
+  return `${counted.filter((row) => row.slot!.state === "present").length} of ${counted.length} present`;
 }
 
 type ActFn = (key: string, action: Action, success?: string) => Promise<boolean>;
@@ -553,7 +578,7 @@ function SlotTable({
   const [onlyDecisions, setOnlyDecisions] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
   const visible = onlyDecisions ? rows.filter((row) => row.needsDecision) : rows;
-  const groups: { group: SlotGroup; rows: SlotRow[] }[] = [];
+  const groups: { group: RowGroup; rows: SlotRow[] }[] = [];
   for (const row of visible) {
     const last = groups.at(-1);
     if (last?.group === row.group) last.rows.push(row);
@@ -682,10 +707,9 @@ function SlotTable({
               <tbody>
                 <tr className="border-b border-[var(--border)] bg-[var(--muted)]/50">
                   <th colSpan={5} scope="rowgroup" className="px-3 py-1.5 text-left text-xs font-semibold text-[var(--foreground)]">
-                    {SLOT_GROUP_LABELS[group]}
+                    {ROW_GROUP_LABELS[group]}
                     <span className="ml-2 font-normal text-[var(--muted-foreground)]">
-                      {groupRows.filter((row) => row.slot?.state === "present").length} of{" "}
-                      {groupRows.filter((row) => row.slot && row.slot.state !== "not_applicable").length} present
+                      {groupSummary(group, groupRows)}
                     </span>
                   </th>
                 </tr>
@@ -900,7 +924,7 @@ function SlotStateBadge({ slot }: { slot: DossierSlotStateDto | null }) {
  * area, coloured by state. Clicking a segment scrolls to its row.
  */
 function CoverageStrip({ rows, onJump }: { rows: SlotRow[]; onJump: (key: string) => void }) {
-  const groups: { group: SlotGroup; rows: SlotRow[] }[] = [];
+  const groups: { group: RowGroup; rows: SlotRow[] }[] = [];
   for (const row of rows) {
     const last = groups.at(-1);
     if (last?.group === row.group) last.rows.push(row);
@@ -932,8 +956,8 @@ function CoverageStrip({ rows, onJump }: { rows: SlotRow[]; onJump: (key: string
                 );
               })}
             </div>
-            <p className="mt-1.5 truncate text-[11px] text-[var(--muted-foreground)]" title={SLOT_GROUP_LABELS[group]}>
-              {SLOT_GROUP_LABELS[group]}
+            <p className="mt-1.5 truncate text-[11px] text-[var(--muted-foreground)]" title={ROW_GROUP_LABELS[group]}>
+              {ROW_GROUP_LABELS[group]}
             </p>
           </div>
         ))}
