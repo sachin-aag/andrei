@@ -141,6 +141,8 @@ function ifuRevisionInfo(ifu: CheckDocument): FindingDraft[] {
       referenceValue: null,
       citations: [citeLine(ifu, 0, "deviation", { quote: ifu.text.headers.split("\n").pop() || view.lines[0] || ifu.filename })],
       catalogueRefs: ["G-20.4.1(ae)"],
+      // 21 CFR 809.10(b)(15) asks for the date of issuance only; the indication of changes is an IVDR element.
+      ...(hasDate ? { markets: ["eu" as const] } : {}),
     }),
   ];
 }

@@ -5,6 +5,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { loginAsEngineer } from "./helpers/auth";
 import { E2E_SIGNING_PASSWORD } from "./helpers/signing";
 import { expandPrimaryNav, primaryNav } from "./helpers/workspace";
+import { TOY_DOSSIER_SPEC } from "@/lib/dossier/__fixtures__/toy-dossier/spec";
+import { US_MOCK_SPEC } from "@/lib/dossier/__fixtures__/mock-us/spec";
+import { renderMockDocx, type MockSpec } from "@/lib/dossier/eval/mock-spec";
 
 /**
  * Dossier gap checker CP1 (docs/dossier-gap-checker-plan.md §6): create a
@@ -64,6 +67,28 @@ async function saveScopeViaApi(page: Page, dossierId: string, deviceClass: "B" |
     },
   });
   expect(response.ok(), await response.text()).toBeTruthy();
+}
+
+/** A generated mock (plan 2, P6) as the zip a customer would upload. */
+function buildSpecZip(spec: MockSpec): Buffer {
+  const zip = new PizZip();
+  for (const doc of spec.documents) zip.file(`${spec.name}/${doc.file}`, renderMockDocx(doc));
+  return zip.generate({ type: "nodebuffer", compression: "DEFLATE" });
+}
+
+/** Scope, upload and S1 for a generated mock; returns the dossier id. */
+async function freezeSpecDossier(page: Page, spec: MockSpec, name: string): Promise<string> {
+  const id = await createDossierViaUi(page, name);
+  const scope = await page.request.put(`/api/dossiers/${id}/scope`, { data: { confirm: true, scope: spec.scope } });
+  expect(scope.ok(), await scope.text()).toBeTruthy();
+  await dossierTab(page, "Documents").click();
+  await page.getByTestId("dossier-file-input").setInputFiles({ name: `${spec.name}.zip`, mimeType: "application/zip", buffer: buildSpecZip(spec) });
+  await expect(page.getByTestId("dossier-register")).toContainText(spec.documents.at(-1)!.docNumber, { timeout: 90_000 });
+  const s1 = await page.request.post(`/api/dossiers/${id}/snapshots`, { data: { label: "Generated mock" }, timeout: 120_000 });
+  expect(s1.ok(), await s1.text()).toBeTruthy();
+  await dossierTab(page, "Findings").click();
+  await expect(page.getByTestId("snapshot-banner")).toContainText("S1", { timeout: 30_000 });
+  return id;
 }
 
 function dossierTab(page: Page, name: string) {
@@ -206,6 +231,50 @@ test.describe("dossiers", () => {
     await expect(page.getByTestId("dossier-scope-status")).toContainText("Not confirmed", { timeout: 30_000 });
   });
 
+  test("scope form: the US market opens the FDA fields; values persist; EU-only sections hide", async ({ page }) => {
+    dossierId = await createDossierViaUi(page, uniqueDossierName("US scope"));
+    await dossierTab(page, "Scope").click();
+    const form = page.getByTestId("dossier-scope-form");
+    await expect(form.getByTestId("dossier-scope-us")).toHaveCount(0);
+
+    await form.getByLabel("US (FDA: 510(k), De Novo, PMA)").check();
+    await form.getByLabel("EU (IVDR)").uncheck();
+    const us = form.getByTestId("dossier-scope-us");
+    await expect(us).toBeVisible();
+    await expect(form.getByText("EU classification (IVDR)")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Confirm scope" }).click();
+    await expect(page.getByTestId("dossier-scope-missing")).toContainText("FDA class, FDA pathway, Product code, Regulation number");
+
+    await form.getByLabel("Manufacturer name").fill("Neckar Diagnostics GmbH");
+    await form.getByLabel("Trade name").fill("NeckarAmp CT/NG Real-Time PCR Kit");
+    await us.getByRole("radio", { name: "II", exact: true }).click();
+    await us.getByLabel("Pathway").click();
+    await page.getByRole("option", { name: "510(k) premarket notification" }).click();
+    await us.getByLabel("Product code").fill("mkz");
+    await expect(us.getByLabel("Product code")).toHaveValue("MKZ");
+    await us.getByLabel("Regulation number").fill("21 CFR 866.3390");
+    await expect(page.getByTestId("dossier-scope-missing")).toContainText("Predicate device");
+    await us.getByLabel("Predicate 510(k) number").fill("k201234");
+    await expect(page.getByTestId("dossier-scope-save-status")).toContainText("Draft saved", { timeout: 15_000 });
+
+    await page.reload();
+    await expect(us.getByLabel("Product code")).toHaveValue("MKZ", { timeout: 30_000 });
+    await expect(page.locator(`form[data-testid="dossier-scope-form"][data-hydrated="true"]`)).toHaveCount(1);
+    await expect(us.getByLabel("Regulation number")).toHaveValue("866.3390");
+    await expect(us.getByLabel("Predicate 510(k) number")).toHaveValue("K201234");
+    await page.getByRole("button", { name: "Confirm scope" }).click();
+    await expect(page).toHaveURL(/\/documents$/, { timeout: 30_000 });
+
+    // Unticking the US keeps the typed values for when it is ticked again.
+    await dossierTab(page, "Scope").click();
+    await form.getByLabel("EU (IVDR)").check();
+    await form.getByLabel("US (FDA: 510(k), De Novo, PMA)").uncheck();
+    await expect(us).toHaveCount(0);
+    await form.getByLabel("US (FDA: 510(k), De Novo, PMA)").check();
+    await expect(us.getByLabel("Product code")).toHaveValue("MKZ");
+  });
+
   test("scope drafts autosave, including when the user leaves right after typing", async ({ page }) => {
     dossierId = await createDossierViaUi(page, uniqueDossierName("Autosave"));
     await dossierTab(page, "Scope").click();
@@ -215,6 +284,8 @@ test.describe("dossiers", () => {
     await expect(page.getByTestId("dossier-scope-save-status")).toContainText("Draft saved", { timeout: 15_000 });
     await page.reload();
     await expect(form.getByLabel("Manufacturer name")).toHaveValue("Neckar Diagnostics GmbH", { timeout: 30_000 });
+    // The server-rendered value shows before hydration; typing before then is lost.
+    await expect(page.locator(`form[data-testid="dossier-scope-form"][data-hydrated="true"]`)).toHaveCount(1);
 
     // Leave before the 1.5 s debounce fires: the keepalive save still lands.
     await form.getByLabel("Trade name").fill("NeckarAmp CT/NG");
@@ -366,6 +437,66 @@ test.describe("dossiers", () => {
     await expect(history).toContainText("Superseded versions (4)");
     await expect(history).toContainText("ND-LB-201 rev C");
     await expect(history).toContainText("ND-QA-901 rev 0.3");
+  });
+
+  test("generated toy dossier: sorts into slots and both planted issues are found", async ({ page }) => {
+    test.setTimeout(180_000);
+    dossierId = await freezeSpecDossier(page, TOY_DOSSIER_SPEC, uniqueDossierName("Toy"));
+    const cards = page.getByTestId("finding-card");
+    await expect(cards.filter({ hasText: "TX-LB-202 shows storage 2 °C to 30 °C" })).toHaveCount(1);
+    await expect(cards.filter({ hasText: "TX-LB-201 claims near-patient testing" })).toHaveCount(1);
+    // One market: no market tag.
+    await expect(page.getByTestId("finding-market")).toHaveCount(0);
+  });
+
+  test("US mock 510(k): US checks find the planted issues and cite 21 CFR", async ({ page }) => {
+    test.setTimeout(180_000);
+    dossierId = await freezeSpecDossier(page, US_MOCK_SPEC, uniqueDossierName("US"));
+    const cards = page.getByTestId("finding-card");
+    const predicate = cards.filter({ hasText: "ND-US-004 names predicate K210234; the scope gives K201234" });
+    await expect(predicate).toHaveCount(1);
+    await expect(predicate.getByTestId("requirement-framework")).toHaveText("FDA");
+    await expect(predicate.getByRole("link", { name: /807\.92\(a\)\(3\)/ })).toHaveAttribute("href", /ecfr\.gov/);
+    await expect(cards.filter({ hasText: "ND-US-001 gives product code MZK" })).toHaveCount(1);
+    await expect(cards.filter({ hasText: 'ND-US-202 has no "Rx only" statement' })).toHaveCount(1);
+    await expect(cards.filter({ hasText: "ND-US-201 has no expected values section" })).toHaveCount(1);
+    // IVDR-only checks are not part of a US-only dossier.
+    await expect(page.getByText("Basic UDI-DI identical everywhere")).toHaveCount(0);
+    await expect(page.getByTestId("finding-market")).toHaveCount(0);
+
+    // Overview: the eSTAR view, sections with gaps first.
+    await dossierTab(page, "Overview").click();
+    const estar = page.getByTestId("readiness-us");
+    await expect(estar).toContainText("Predicates and substantial equivalence");
+    await expect(estar.locator("li").first()).toHaveAttribute("data-status", "gaps");
+    await expect(page.getByTestId("readiness-eu")).toHaveCount(0);
+  });
+
+  test("EU + US: findings that apply to one market are tagged and can be filtered", async ({ page }) => {
+    test.setTimeout(180_000);
+    const both: typeof US_MOCK_SPEC = {
+      ...US_MOCK_SPEC,
+      scope: { ...US_MOCK_SPEC.scope, marketsEu: true, basicUdiDis: ["TEST-BUDI-NDX-CTNG-01"], deviceClass: "C", classificationRule: "Annex VIII, Rule 3(a)", nbNumber: "9999" },
+    };
+    dossierId = await freezeSpecDossier(page, both, uniqueDossierName("EU+US"));
+    const cards = page.getByTestId("finding-card");
+    const usOnly = cards.filter({ hasText: "ND-US-004 names predicate K210234" });
+    await expect(usOnly.getByTestId("finding-market")).toHaveText("US only");
+    const euOnly = cards.filter({ hasText: "EU declaration of conformity: no document" });
+    await expect(euOnly.getByTestId("finding-market")).toHaveText("EU only");
+    // A shared check citing both catalogues carries no tag.
+    const storage = cards.filter({ hasText: "ND-US-202 shows storage 2 °C to 25 °C" });
+    await expect(storage.getByTestId("finding-market")).toHaveCount(0);
+    await expect(storage.getByTestId("requirement-framework")).toHaveText(["IVDR", "FDA"]);
+
+    const filter = page.getByTestId("market-filter");
+    await filter.getByRole("button", { name: "US", exact: true }).click();
+    await expect(euOnly).toHaveCount(0);
+    await expect(usOnly).toHaveCount(1);
+    await expect(storage).toHaveCount(1);
+    await filter.getByRole("button", { name: "EU", exact: true }).click();
+    await expect(usOnly).toHaveCount(0);
+    await expect(euOnly).toHaveCount(1);
   });
 
   test("checks: freeze a snapshot, read cited findings, review them; decisions carry to the next snapshot", async ({ page }) => {
@@ -526,6 +657,9 @@ test.describe("dossiers", () => {
     await expect(page.getByTestId("diff-new")).toContainText("100 IFU/mL");
     await expect(page.getByTestId("diff-new")).toContainText("ND-LB-201 rev D");
     await expect(page.getByTestId("diff-counts").locator('[data-count="Reopened"]')).toContainText("0");
+    // "What changed": a plain-language summary (rule-written here: the E2E model stub has no summary recording).
+    await expect(page.getByTestId("diff-summary-headline")).toContainText("revised", { timeout: 30_000 });
+    await expect(page.getByTestId("diff-summary")).toContainText("ND-LB-201");
 
     // P8: readiness on the overview, reports, attestation, audit trail.
     await dossierTab(page, "Overview").click();
@@ -589,8 +723,11 @@ test.describe("dossiers", () => {
     await page.getByRole("button", { name: /^Reviewed/ }).click();
     await card.getByTestId("patch-open").click();
     const dialog = page.getByTestId("patch-dialog");
-    await expect(dialog).toContainText("Change ND-LB-201");
-    await expect(page.getByTestId("patch-inverse")).toContainText("needs evidence, not an edit");
+    // The reviewer picks the side: removing the claim is the check's own assumption.
+    await expect(dialog.getByTestId("patch-choice")).toHaveCount(2);
+    await expect(dialog.locator('[data-choice="remove_claim"] input')).toBeChecked();
+    await expect(dialog.locator('[data-choice="keep_claim"]')).toContainText("it needs evidence");
+    await expect(dialog.getByTestId("patch-target")).toContainText("ND-LB-201");
     await page.getByTestId("patch-draft").click();
     const preview = page.getByTestId("patch-preview");
     await expect(preview).toContainText("3 tracked changes", { timeout: 60_000 });
@@ -599,7 +736,9 @@ test.describe("dossiers", () => {
     await expect(preview.locator("del").first()).toContainText("rectal");
     // Applying stages the fix on the working copy; nothing downloads yet.
     await page.getByTestId("patch-apply").click();
-    await expect(page.getByTestId("patch-dialog")).toHaveCount(0);
+    await expect(dialog.getByTestId("patch-staged")).toBeVisible({ timeout: 30_000 });
+    await page.getByRole("button", { name: "Close" }).first().click();
+    await expect(card.getByTestId("finding-resolution")).toContainText("Remove the claim from ND-LB-201");
     await card.getByTestId("finding-fix-applied").click();
 
     // The Viewer opens the IFU with the fix as tracked changes, and downloads it.
@@ -649,6 +788,57 @@ test.describe("dossiers", () => {
     await expect(verified).toContainText("The IFU claims rectal swabs");
     await expect(page.getByTestId("diff-counts").locator('[data-count="New"]')).toContainText("0");
     await expect(page.getByTestId("diff-counts").locator('[data-count="Reopened"]')).toContainText("0");
+  });
+
+  test("choose & fix: the reviewer takes the flagged document's side and the other document is fixed instead", async ({ page }) => {
+    test.setTimeout(180_000);
+    dossierId = await createDossierViaUi(page, uniqueDossierName("Choose side"));
+    await saveScopeViaApi(page, dossierId, "C");
+    await dossierTab(page, "Documents").click();
+    await page.getByTestId("dossier-file-input").setInputFiles({
+      name: "v1.zip",
+      mimeType: "application/zip",
+      buffer: buildMockDossierZip({ versions: ["v1"], extras: false }),
+    });
+    await expect(page.getByTestId("dossier-register")).toContainText("ND-LB-201", { timeout: 90_000 });
+    const s1 = await page.request.post(`/api/dossiers/${dossierId}/snapshots`, { data: { label: "" }, timeout: 120_000 });
+    expect(s1.ok(), await s1.text()).toBeTruthy();
+
+    await dossierTab(page, "Findings").click();
+    // MD-005: the DoC names the device differently from the device description (C-03, fixed by rule).
+    const card = page.getByTestId("finding-card").filter({ hasText: "ND-QA-901 names the device" });
+    await expect(card.getByTestId("finding-kind")).toHaveText("Inconsistency");
+    await card.getByRole("button", { name: "Confirm" }).click();
+    await page.getByRole("button", { name: /^Reviewed/ }).click();
+    await card.getByTestId("patch-open").click();
+    const dialog = page.getByTestId("patch-dialog");
+    const choices = dialog.getByTestId("patch-choice");
+    await expect(choices).toHaveCount(2);
+    await expect(choices.first()).toContainText("the check's assumption");
+    await expect(choices.first().locator("input")).toBeChecked();
+    await expect(dialog.getByTestId("patch-target")).toContainText("ND-QA-901");
+
+    // Take the DoC's side: the device description is the document to change, and the scope must follow.
+    await choices.nth(1).click();
+    await expect(choices.nth(1)).toContainText("Scope tab");
+    const target = dialog.getByTestId("patch-target");
+    await expect(target).toHaveCount(1);
+    await expect(target).toContainText("ND-TD-101");
+    await target.getByTestId("patch-draft").click();
+    await expect(target.getByTestId("patch-preview")).toContainText("replaced by rule", { timeout: 60_000 });
+    await target.getByTestId("patch-apply").click();
+    await expect(target.getByTestId("patch-staged")).toBeVisible({ timeout: 30_000 });
+    await expect(choices.nth(1)).toContainText("saved decision");
+
+    // Going back to the check's side discards the fix made for the other side.
+    await choices.first().click();
+    await expect(page.getByTestId("patch-discard-warning")).toContainText("ND-TD-101");
+    await page.getByTestId("patch-save-choice").click();
+    await expect(choices.first()).toContainText("saved decision", { timeout: 30_000 });
+    await expect(dialog.getByTestId("patch-staged")).toHaveCount(0);
+    await page.getByRole("button", { name: "Close" }).first().click();
+    await expect(card.getByTestId("finding-resolution")).toContainText("is correct");
+    await expect(card.getByTestId("finding-fix-applied")).toHaveCount(0);
   });
 
   test("keeps dossier holder reports out of the reports list", async ({ page }) => {

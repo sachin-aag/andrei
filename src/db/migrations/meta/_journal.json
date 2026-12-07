@@ -575,6 +575,20 @@
       "when": 1789591200008,
       "tag": "0078_dossier_staged_fixes",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1789591200009,
+      "tag": "0079_dossier_finding_resolution",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1789591200010,
+      "tag": "0080_dossier_finding_markets",
+      "breakpoints": true
     }
   ]
 }

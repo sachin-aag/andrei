@@ -78,6 +78,19 @@ const SCOPE_LABELS: Partial<Record<keyof DossierScope, string>> = {
   certificateExpiry: "Certificate expiry",
   legacyStatus: "Legacy status",
   legacyCertificateOrDocDate: "Legacy certificate / DoC date",
+  marketsEu: "EU market",
+  marketsUs: "US market",
+};
+
+const US_SCOPE_LABELS: Partial<Record<keyof DossierScope["us"], string>> = {
+  deviceClass: "FDA class",
+  pathway: "FDA pathway",
+  productCode: "Product code",
+  regulationNumber: "Regulation number",
+  submissionNumber: "Submission number",
+  predicates: "Predicate devices",
+  indicationsForUse: "Indications for use",
+  useType: "Rx / OTC",
 };
 
 /** Slots whose revision can change the design or intended purpose of a legacy device. */
@@ -89,7 +102,7 @@ const SIGNIFICANT_SLOTS: Record<string, string> = {
   design: "design information",
 };
 
-const documentKey = (version: DiffVersion) => version.docNumber ?? `file:${version.filename}`;
+export const documentKey = (version: DiffVersion) => version.docNumber ?? `file:${version.filename}`;
 
 const show = (value: unknown): string => {
   if (value == null || value === "") return "—";
@@ -139,8 +152,15 @@ export function diffSnapshots(previous: DiffSide, current: DiffSide, earlierFing
   const scopeChanges = (Object.keys(SCOPE_LABELS) as (keyof DossierScope)[]).flatMap((field) => {
     const from = show(previous.scope[field]);
     const to = show(current.scope[field]);
-    return from === to ? [] : [{ field, label: SCOPE_LABELS[field]!, from, to }];
+    return from === to ? [] : [{ field: field as string, label: SCOPE_LABELS[field]!, from, to }];
   });
+  if (current.scope.marketsUs || previous.scope.marketsUs) {
+    for (const field of Object.keys(US_SCOPE_LABELS) as (keyof DossierScope["us"])[]) {
+      const from = show(previous.scope.us?.[field]);
+      const to = show(current.scope.us?.[field]);
+      if (from !== to) scopeChanges.push({ field: `us.${field}`, label: US_SCOPE_LABELS[field]!, from, to });
+    }
+  }
 
   const significantChange =
     current.scope.legacyStatus && current.scope.legacyStatus !== "none"

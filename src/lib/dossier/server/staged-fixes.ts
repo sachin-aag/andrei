@@ -72,11 +72,14 @@ export async function stageFix(input: {
   targetLabel: string;
 }): Promise<{ id: string }> {
   const id = await db.transaction(async (tx) => {
-    // One fix per finding and document: applying again replaces it.
+    // One fix per finding and document: applying again replaces it. A choice may
+    // change several documents, so the finding's fixes in other documents stay.
     await tx
       .delete(dossierStagedFixes)
       .where(and(eq(dossierStagedFixes.versionId, input.versionId), eq(dossierStagedFixes.fingerprint, input.finding.fingerprint)));
-    await tx.delete(dossierStagedFixes).where(eq(dossierStagedFixes.findingId, input.finding.id));
+    await tx
+      .delete(dossierStagedFixes)
+      .where(and(eq(dossierStagedFixes.versionId, input.versionId), eq(dossierStagedFixes.findingId, input.finding.id)));
     const [row] = await tx
       .insert(dossierStagedFixes)
       .values({

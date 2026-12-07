@@ -1,5 +1,6 @@
 "use client";
 
+import { FRAMEWORK_LABEL } from "@/lib/dossier/frameworks";
 import { useState } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -102,10 +103,13 @@ export function DossierMatrixView({ dossierId, data }: { dossierId: string; data
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.id} data-row={row.id} className="group">
+              <tr key={`${row.framework}:${row.id}`} data-row={row.id} data-framework={row.framework} className="group">
                 <th className="sticky left-0 z-[5] border-b border-[var(--border)] bg-[var(--card)] px-3 py-1.5 text-left font-normal group-hover:bg-[var(--muted)]">
                   <span className="flex items-baseline gap-2">
-                    <span className="w-24 shrink-0 font-mono text-xs text-[var(--muted-foreground)]">{row.id}</span>
+                    <span className="w-24 shrink-0 font-mono text-xs text-[var(--muted-foreground)]">
+                      {row.framework !== "ivdr" && <span className="mr-1 font-sans font-semibold">{FRAMEWORK_LABEL[row.framework]}</span>}
+                      {row.id}
+                    </span>
                     <span className="line-clamp-2 text-xs" title={`${row.sourceRef}: ${row.requirement}`}>
                       {row.requirement}
                     </span>

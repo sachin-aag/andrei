@@ -21,6 +21,8 @@ export type PatchFinding = {
   message: string;
   referenceValue: string | null;
   citations: Citation[];
+  /** Set when the reviewer chose the other side from the finding's own assumption (patch/choices.ts). */
+  reviewerChoice?: string;
 };
 
 export type PatchTargetDoc = { docNumber: string | null; filename: string; paragraphs: DocxParagraph[] };
@@ -93,6 +95,8 @@ export function patchPrompt(finding: PatchFinding, target: PatchTargetDoc, refer
   const input = [
     `Finding ${finding.checkId} (${finding.kind}): ${finding.title}`,
     finding.message,
+    // Absent for the engine's own direction, so its cached drafts keep their key.
+    ...(finding.reviewerChoice ? [`Reviewer's decision: ${finding.reviewerChoice}`] : []),
     finding.referenceValue ? `Reference value: ${finding.referenceValue}` : "",
     "",
     `Passages in ${label({ docNumber: target.docNumber, filename: target.filename })} that the finding is about:`,

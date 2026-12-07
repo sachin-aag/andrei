@@ -1,5 +1,7 @@
 import ExcelJS from "exceljs";
-import { snapshotName } from "@/lib/dossier/dto";
+import { findingKindLabel, formatRequirementRefs, snapshotName } from "@/lib/dossier/dto";
+import { MARKET_LABEL } from "@/lib/dossier/frameworks";
+import { areaOfFinding, ESTAR_AREAS } from "@/lib/dossier/readiness";
 import type { DossierReportData } from "@/lib/dossier/server/report";
 import { reportFileStem, REPORT_DISCLAIMER, SEVERITY_LABEL, STATE_LABEL, scopeRows } from "@/lib/dossier/export/shared";
 
@@ -76,9 +78,19 @@ export async function buildDossierXlsx(report: DossierReportData): Promise<{ buf
   add("Note", REPORT_DISCLAIMER);
 
   // Findings
+  // US market: each finding's eSTAR section (plan 2, P14).
+  const usOn = report.readinessViews.some((v) => v.market === "us");
+  const docSlots = new Map(report.documents.filter((d) => d.docNumber).map((d) => [d.docNumber!, d.slots]));
+  const estarLabel = (f: DossierReportData["findings"][number]) => {
+    const key = areaOfFinding({ checkId: f.checkId, subjectKey: f.subjectKey, severity: f.severity, state: f.state, docNumbers: f.docNumbers }, docSlots, ESTAR_AREAS);
+    return ESTAR_AREAS.find((a) => a.key === key)?.label ?? "";
+  };
   const findings = sheet(workbook, "Findings", [
     { header: "Check", key: "check", width: 9 },
     { header: "Severity", key: "severity", width: 10 },
+    { header: "Kind", key: "kind", width: 18 },
+    { header: "Market", key: "market", width: 10 },
+    ...(usOn ? [{ header: "eSTAR section", key: "estar", width: 30 }] : []),
     { header: "Finding", key: "title", width: 60 },
     { header: "Detail", key: "message", width: 70 },
     { header: "Reference value", key: "reference", width: 26 },
@@ -96,23 +108,27 @@ export async function buildDossierXlsx(report: DossierReportData): Promise<{ buf
     findings.addRow({
       check: f.checkId,
       severity: SEVERITY_LABEL[f.severity],
+      kind: findingKindLabel(f.kind),
+      market: f.markets.map((m) => MARKET_LABEL[m]).join(" + "),
+      ...(usOn ? { estar: f.markets.includes("us") ? estarLabel(f) : "" } : {}),
       title: safe(f.title),
       message: safe(f.message),
       reference: safe(f.referenceValue),
       deviation: safe(f.citations.filter((c) => c.role === "deviation").map(quote).join("\n")),
       comparison: safe(f.citations.filter((c) => c.role !== "deviation").map(quote).join("\n")),
-      refs: f.catalogueRefs.map((r) => r.id).join(", "),
+      refs: formatRequirementRefs(f.catalogueRefs),
       method: f.method === "llm" ? "AI-assisted" : "Rule",
       change: f.change ? { new: "New", reopened: "Reopened", still_open: "Still open" }[f.change] : "",
       state: STATE_LABEL[f.state],
       review: safe([f.reviewerName, f.reviewNote].filter(Boolean).join(": ")),
     });
   }
-  findings.autoFilter = { from: "A1", to: "L1" };
+  findings.autoFilter = { from: "A1", to: { row: 1, column: findings.columnCount } };
   wrap(findings);
 
   // Readiness
   const readiness = sheet(workbook, "Readiness", [
+    { header: "View", key: "view", width: 24 },
     { header: "Area", key: "area", width: 16 },
     { header: "", key: "label", width: 50 },
     { header: "Slots present", key: "present", width: 13 },
@@ -123,8 +139,9 @@ export async function buildDossierXlsx(report: DossierReportData): Promise<{ buf
     { header: "Open low", key: "low", width: 10 },
     { header: "Status", key: "status", width: 14 },
   ]);
-  for (const area of report.readiness) {
+  for (const view of report.readinessViews) for (const area of view.areas) {
     readiness.addRow({
+      view: view.title,
       area: area.ref,
       label: area.label,
       present: area.slots.present,

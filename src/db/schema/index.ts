@@ -198,6 +198,7 @@ export const auditActionEnum = pgEnum("audit_action", [
   "dossier_patch_generated",
   "dossier_fix_staged",
   "dossier_fix_removed",
+  "dossier_finding_resolved",
 ]);
 
 export const auditEntityEnum = pgEnum("audit_entity", [

@@ -572,6 +572,31 @@ CP3 and CP4 were combined into one checkpoint at the user's request.
   proposed text, no edit of the controlled PDF). Not built.
 - **Findings default to All**, not To review.
 
+### Finding kinds and reviewer choice (2026-12-06)
+
+- **Kind tag.** Each finding card shows its kind next to severity
+  (Inconsistency, Missing, Incomplete, Unsupported claim, Outdated reference,
+  N/A without reason, Format), with a one-line hint; also in the PDF report and a
+  Kind column in the XLSX. (`format` was removed in plan 2: no check produced it.)
+- **The reviewer chooses which side is right** (`patch/choices.ts`). Draft a fix
+  became **Choose & fix**; the check's own assumption is preselected.
+  - Inconsistency: one option per value, with the documents that say it. Taking
+    the flagged document's value drafts a fix in every *cited* document that
+    disagrees (one staged fix per finding and document). C-01 / C-03 / C-04 also
+    say to correct the scope.
+  - Unsupported claim: remove the claim (fix), or keep it pending evidence (no edit).
+  - Outdated reference: update the citation, or keep the older one on purpose. A
+    file's own revision vs the index: upload the indexed revision, or correct the
+    index. Andrei never rewrites a document's own revision number.
+  - The decision is kept on the finding (`dossier_findings.resolution`, migration
+    0079), audited (`dossier_finding_resolved`), carried across snapshots, and
+    shown on the card. Switching choice removes fixes made for the other side.
+- **Known limits.** A check cites one or two reference documents, so a flip
+  fixes only those; uncited documents holding the old value surface as findings
+  on the next run. A flipped AI-drafted fix needs a live model (the recording
+  covers the check's own direction only; rule fields such as UDI-DI and trade
+  name work anywhere).
+
 ### CP3 — Close the loop, share the report (P7–P8)
 
 | Commit | Scope |
@@ -621,11 +646,12 @@ verified, end to end.
 **Your decision at CP4:** Patch quality acceptable for labelling documents? What's
 next from the Later list?
 
-### Later (R2/R3, out of scope for this plan's execution)
-R2 checks (C-08..C-10, C-12, C-16, C-17), NB/FDA finding object and response
-pack, N/A justification drafting, format repackaging, read-only
-SharePoint/Drive connectors, validation pack, lifecycle calendar, multi-client
-workspace, MDR catalogue, NB-sampling view, family UI.
+### Later
+
+Moved to [plan 2](dossier-gap-checker-plan-2.md): US (FDA), MDR, and every item
+not built here (connectors, family UI, NB / FDA response pack, compliance
+prerequisites, quality gaps, open decisions). R2 checks (C-08..C-10, C-12,
+C-16, C-17) were built in P6b.
 
 ## 7. Testing
 

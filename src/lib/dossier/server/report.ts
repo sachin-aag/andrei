@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { dossierDocumentVersions, type DossierRow } from "@/db/schema";
+import { activeFrameworks, activeMarkets, type Market } from "@/lib/dossier/frameworks";
 import { applicabilityScopeOf, parseStoredScope, type DossierScope } from "@/lib/dossier/scope";
 import type {
   DossierAttestationDto,
@@ -11,7 +12,7 @@ import type {
 } from "@/lib/dossier/dto";
 import { parseGsprRows } from "@/lib/dossier/engine/extract/gspr";
 import { buildMatrix, type DossierMatrix } from "@/lib/dossier/matrix";
-import { computeReadiness, type ReadinessArea } from "@/lib/dossier/readiness";
+import { computeReadiness, READINESS_SCHEMES, sortGapsFirst, type ReadinessArea } from "@/lib/dossier/readiness";
 import { loadAttestations } from "@/lib/dossier/server/attestations";
 import { loadDossierFindings } from "@/lib/dossier/server/findings";
 import { loadDossierQueue } from "@/lib/dossier/server/queue";
@@ -37,7 +38,9 @@ export type DossierReportData = {
   findings: DossierFindingDto[];
   checks: DossierCheckSummaryDto[];
   slots: DossierSlotStateDto[];
+  /** The first market's areas (EU when on), kept for the exports. */
   readiness: ReadinessArea[];
+  readinessViews: { market: Market; title: string; areas: ReadinessArea[] }[];
   documents: DiffVersion[];
   diff: SnapshotDiffView;
   attestations: DossierAttestationDto[];
@@ -64,11 +67,14 @@ export async function loadDossierReport(
     loadSnapshotDiff(dossier, { to: snapshot.id }),
     loadAttestations(snapshot.id),
   ]);
-  const readiness = computeReadiness(
-    queue.slots,
-    findingsView.findings.map((f) => ({ checkId: f.checkId, subjectKey: f.subjectKey, severity: f.severity, state: f.state, docNumbers: f.docNumbers })),
-    docSlotMap(documents)
-  );
+  const readinessFindings = findingsView.findings.map((f) => ({ checkId: f.checkId, subjectKey: f.subjectKey, severity: f.severity, state: f.state, docNumbers: f.docNumbers, markets: f.markets }));
+  // One view per market the snapshot covers: IVDR Annex II / III, FDA eSTAR (gaps first).
+  const readinessViews = activeMarkets(parseStoredScope(snapshot.scope)).map((market) => {
+    const scheme = READINESS_SCHEMES[market];
+    const areas = computeReadiness(queue.slots, readinessFindings, docSlotMap(documents), scheme);
+    return { market, title: scheme.title, areas: market === "us" ? sortGapsFirst(areas) : areas };
+  });
+  const readiness = readinessViews[0]?.areas ?? [];
   return {
     dossier: { id: dossier.id, name: dossier.name },
     scope: parseStoredScope(snapshot.scope),
@@ -79,6 +85,7 @@ export async function loadDossierReport(
     checks: findingsView.checks,
     slots: queue.slots,
     readiness,
+    readinessViews,
     documents,
     diff,
     attestations,
@@ -131,11 +138,13 @@ export async function loadDossierMatrix(dossier: DossierRow, snapshotId?: string
     .filter((v) => v.slots.length > 0)
     .sort((a, b) => (a.docNumber ?? a.filename).localeCompare(b.docNumber ?? b.filename, undefined, { numeric: true }))
     .map((v) => ({ key: v.versionId, docNumber: v.docNumber, title: v.title, slots: v.slots }));
-  const scope = applicabilityScopeOf(parseStoredScope(snapshot.scope));
+  const storedScope = parseStoredScope(snapshot.scope);
+  const scope = applicabilityScopeOf(storedScope);
   return {
     snapshot,
     matrix: buildMatrix(
       scope,
+      activeFrameworks(storedScope),
       documents,
       findingsView.findings.map((f) => ({
         id: f.id,
@@ -144,7 +153,7 @@ export async function loadDossierMatrix(dossier: DossierRow, snapshotId?: string
         severity: f.severity,
         state: f.state,
         docNumbers: f.docNumbers,
-        catalogueRefs: f.catalogueRefs.map((r) => r.id),
+        catalogueRefs: f.catalogueRefs.map((r) => r.ref),
       }))
     ),
   };

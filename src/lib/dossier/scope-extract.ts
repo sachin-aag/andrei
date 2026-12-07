@@ -18,7 +18,13 @@ export type ScopeCandidateField =
   | "nbName"
   | "nbNumber"
   | "certificateNumber"
-  | "conformityRoute";
+  | "conformityRoute"
+  // US (FDA), from a 510(k) summary, Form 3881 or cover letter (plan 2, P8)
+  | "usClass"
+  | "usProductCode"
+  | "usRegulationNumber"
+  | "usPredicate"
+  | "usSubmissionNumber";
 
 export type ScopeCandidate = { value: string; quote: string };
 
@@ -138,9 +144,35 @@ export function extractScopeCandidates(text: string): ScopeCandidates {
     out.conformityRoute = { value: (route?.[0] ?? routeLine.value).trim(), quote: routeLine.quote };
   }
 
+  extractUsCandidates(lines, out);
+
   const variants = extractVariants(lines);
   if (variants.length > 0) out.variants = variants;
   return out;
+}
+
+const FDA_NUMBER = /\b((?:K|DEN|P)\d{6})\b/;
+
+function extractUsCandidates(lines: string[], out: ScopeCandidates) {
+  const code = valueAfter(lines, /^(FDA )?product code[s]?:?$/i) ?? inlineValue(lines, /product code[s]?[:\s]+([A-Z]{3})\b/i);
+  const codeValue = code && /^[A-Z]{3}\b/.exec(code.value)?.[0];
+  if (code && codeValue) out.usProductCode = { value: codeValue, quote: code.quote };
+
+  const regulation = valueAfter(lines, /^(classification )?regulation( number)?:?$/i) ?? inlineValue(lines, /regulation(?: number)?[:\s]+(21\s*CFR\s*\d{3}\.\d{1,4})/i);
+  const regulationValue = regulation && /(\d{3}\.\d{1,4})/.exec(regulation.value)?.[1];
+  if (regulation && regulationValue) out.usRegulationNumber = { value: regulationValue, quote: regulation.quote };
+
+  const usClass = valueAfter(lines, /^(device|regulatory) class:?$/i) ?? inlineValue(lines, /(?:device|regulatory) class[:\s]+(Class\s+I{1,3}\b|I{1,3}\b)/i);
+  const classValue = usClass && /\b(I{1,3})\b/.exec(usClass.value.replace(/^Class\s+/i, ""))?.[1];
+  if (usClass && classValue) out.usClass = { value: classValue, quote: usClass.quote };
+
+  const predicate = valueAfter(lines, /^(legally marketed )?predicate( device)?s?:?$/i) ?? inlineValue(lines, /predicate(?: device)?[^:]*:\s*(.*\b(?:K|DEN|P)\d{6}\b.*)/i);
+  const predicateValue = predicate && FDA_NUMBER.exec(predicate.value)?.[1];
+  if (predicate && predicateValue) out.usPredicate = { value: predicateValue, quote: predicate.quote };
+
+  const submission = valueAfter(lines, /^(510\(k\)|submission) number:?$/i) ?? inlineValue(lines, /(?:510\(k\)|submission) number[:\s]+((?:K|DEN|P)\d{6})\b/i);
+  const submissionValue = submission && FDA_NUMBER.exec(submission.value)?.[1];
+  if (submission && submissionValue) out.usSubmissionNumber = { value: submissionValue, quote: submission.quote };
 }
 
 export type ScopeSuggestion = {
@@ -177,6 +209,11 @@ export function mergeScopeCandidates(
     "nbNumber",
     "certificateNumber",
     "conformityRoute",
+    "usClass",
+    "usProductCode",
+    "usRegulationNumber",
+    "usPredicate",
+    "usSubmissionNumber",
   ];
   const out: ScopeSuggestions = {};
   for (const field of fields) {

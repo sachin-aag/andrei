@@ -22,7 +22,7 @@ export function DossierReadiness({ report, attestationCurrent }: { report: Dossi
     <section className="rounded-lg border border-[var(--border)] bg-[var(--card)]" data-testid="dossier-readiness">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border)] px-4 py-3">
         <div>
-          <h2 className="text-base font-semibold">Notified body readiness</h2>
+          <h2 className="text-base font-semibold">{report.readinessViews.map((v) => v.title).join(" · ") || "Readiness"}</h2>
           <p className="mt-0.5 text-sm text-[var(--muted-foreground)]">
             From {snapshotName(snapshot)} ({snapshot.fileCount} readable files). Per area of the technical documentation, no single
             score.
@@ -56,14 +56,19 @@ export function DossierReadiness({ report, attestationCurrent }: { report: Dossi
           </a>
         </div>
       </header>
+      {report.readinessViews.map((view) => (
+      <div key={view.market} data-testid={`readiness-${view.market}`}>
+      {report.readinessViews.length > 1 && (
+        <h3 className="border-b border-[var(--border)] bg-[var(--muted)]/30 px-4 py-2 text-sm font-semibold">{view.title}</h3>
+      )}
       <ul className="divide-y divide-[var(--border)]">
-        {report.readiness
+        {view.areas
           .filter((area) => area.status !== "empty")
           .map((area) => {
             const status = STATUS[area.status];
             const slotTotal = area.slots.present + area.slots.missing + area.slots.queued;
             return (
-              <li key={area.key} className="grid gap-x-4 gap-y-1 px-4 py-3 sm:grid-cols-[6.5rem_1fr_auto]" data-area={area.key}>
+              <li key={area.key} className="grid gap-x-4 gap-y-1 px-4 py-3 sm:grid-cols-[6.5rem_1fr_auto]" data-area={area.key} data-status={area.status}>
                 <span className="text-xs font-medium text-[var(--muted-foreground)] sm:pt-0.5">{area.ref}</span>
                 <div className="min-w-0">
                   <p className="text-sm font-medium">{area.label}</p>
@@ -111,6 +116,8 @@ export function DossierReadiness({ report, attestationCurrent }: { report: Dossi
             );
           })}
       </ul>
+      </div>
+      ))}
     </section>
   );
 }
