@@ -201,7 +201,7 @@
       "fieldType": "gspr_na_reason",
       "subjectKey": "row:12:contradicted",
       "title": "GSPR 12 is N/A because \"The device contains no material of biological origin\", but ND-TD-101 says otherwise",
-      "message": "ND-TD-401 (General safety and performance requirements (GSPR) checklist) marks GSPR 12 not applicable: \"The device contains no material of biological origin.\". ND-TD-101 (Device description and specification) states \"Heat-inactivated cultured C. trachomatis (serovar D) and N. gonorrhoeae in buffer\". The justification claims the device contains no material of biological origin, but the kit components include heat-inactivated cultured bacteria and human genomic DNA. If the requirement applies, the checklist needs the method and evidence instead of an N/A.",
+      "message": "ND-TD-401 (General safety and performance requirements (GSPR) checklist) marks GSPR 12 not applicable: \"The device contains no material of biological origin.\". ND-TD-101 (Device description and specification) states \"Heat-inactivated cultured C. trachomatis (serovar D) and N. gonorrhoeae in buffer\". The justification claims the device contains no material of biological origin, but the device components include heat-inactivated cultured bacterial pathogens and human genomic DNA. If the requirement applies, the checklist needs the method and evidence instead of an N/A.",
       "referenceValue": null,
       "catalogueRefs": [
         "T-4(a)",
@@ -707,7 +707,7 @@
           "role": "reference",
           "section": "2 Intended purpose",
           "value": "aid in the diagnosis",
-          "quote": "intended as an aid in the diagnosis"
+          "quote": "aid in the diagnosis"
         },
         {
           "docNumber": "ND-LB-201",
@@ -715,7 +715,7 @@
           "role": "reference",
           "section": "1 Intended purpose",
           "value": "aid in the diagnosis",
-          "quote": "aid in the diagnosis"
+          "quote": "intended as an aid in the diagnosis"
         }
       ]
     },
@@ -858,7 +858,7 @@
           "role": "context",
           "section": "2 General methods (5.2(a))",
           "value": "5.2(a)",
-          "quote": "User feedback survey of customer laboratories (annual)."
+          "quote": "- User feedback survey of customer laboratories (annual).\n- Literature screening (semi-annual).\n- Review of EQA results."
         },
         {
           "docNumber": "ND-PM-702",
@@ -866,7 +866,7 @@
           "role": "context",
           "section": "3 Specific methods (5.2(b))",
           "value": "5.2(b)",
-          "quote": "Participation in 2 EQA schemes per year."
+          "quote": "- Participation in 2 EQA schemes per year.\n- Sequence surveillance of NG porA/opa targets in public databases (quarterly).\n- Retrospective review of 500 routine results from 2 customer labs aged 16–17 (one-off, 2027)."
         }
       ]
     },
@@ -971,7 +971,7 @@
           "role": "deviation",
           "section": "6 Specimen collection, transport and storage",
           "value": "vaginal swab: 14 days at 2–8 °C",
-          "quote": "14 days at 2–8 °C"
+          "quote": "Vaginal swab (collected by a healthcare professional)"
         },
         {
           "docNumber": "ND-AP-611",
