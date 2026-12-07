@@ -10,6 +10,7 @@
 import type { JSONContent } from "@tiptap/core";
 import { diffWords } from "diff";
 import { stripPendingSuggestionsExcept } from "@/lib/tiptap/suggestion-inject";
+import { liveView } from "@/lib/tiptap/live-view";
 import {
   stripTrailingCitationBlockFromDoc,
   stripTrailingCitationBlockFromText,
@@ -157,8 +158,9 @@ function blockWeight(text: string, atoms: number): number {
 }
 
 /**
- * Strip pending suggestion marks (keep accepted / human track-changes) and
- * drop a generated trailing Citations block so it is not part of the diff.
+ * Strip pending AI suggestion marks, hide accepted deletions (revision
+ * history, not text), and drop a generated trailing Citations block so it is
+ * not part of the diff. Accepted inserts and human track-changes stay.
  */
 export function normalizeFieldForPlan(
   field: FieldContent,
@@ -168,7 +170,7 @@ export function normalizeFieldForPlan(
   if (typeof field === "string") {
     return excludeCitations ? stripTrailingCitationBlockFromText(field) : field;
   }
-  let doc = stripPendingSuggestionsExcept(cloneJson(field), null);
+  let doc = liveView(stripPendingSuggestionsExcept(cloneJson(field), null));
   if (excludeCitations) {
     doc = stripTrailingCitationBlockFromDoc(doc);
   }

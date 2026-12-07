@@ -1,4 +1,5 @@
 import type { JSONContent } from "@tiptap/core";
+import { isAcceptedDeletion } from "@/lib/tiptap/live-view";
 import {
   isCitationAppendInsert,
   isCitationListHeading,
@@ -439,6 +440,8 @@ export function flattenForAnchor(doc: JSONContent): AnchorIndex {
     listIndex: number,
     itemIndex: number
   ) {
+    // Accepted deletions are revision history: never anchorable text.
+    if (isAcceptedDeletion(node)) return;
     if (node.type === "hardBreak") {
       flat += "\n";
       return;

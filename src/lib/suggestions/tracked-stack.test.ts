@@ -213,7 +213,7 @@ describe("tracked Apply on a field with accepted revisions", () => {
     expect(Math.max(...growth)).toBeLessThan(Math.min(...growth) * 1.2);
   });
 
-  it.fails("anchors ignore struck text", () => {
+  it("anchors ignore struck text", () => {
     // The headers only survive as deleted text; a reader must not see them,
     // so an anchor on them is not found rather than ambiguous or matched.
     const field = doc(
