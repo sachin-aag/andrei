@@ -16,6 +16,15 @@ export type Framework = (typeof FRAMEWORKS)[number];
 
 export const FRAMEWORK_LABEL: Record<Framework, string> = { ivdr: "IVDR", mdr: "MDR", us: "FDA" };
 
+/** The requirement catalogue each framework is checked against (all drafts pending RA review). */
+export const FRAMEWORK_CATALOGUE: Record<Framework, string> = { ivdr: "IVDR Catalogue v1", mdr: "MDR Catalogue v1", us: "FDA Catalogue v1" };
+
+/** "IVDR Catalogue v1", "MDR Catalogue v1 and FDA Catalogue v1". */
+export function catalogueNames(frameworks: readonly Framework[]): string {
+  const names = frameworks.map((f) => FRAMEWORK_CATALOGUE[f]);
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : (names[0] ?? FRAMEWORK_CATALOGUE.ivdr);
+}
+
 export const FRAMEWORK_MARKET: Record<Framework, Market> = { ivdr: "eu", mdr: "eu", us: "us" };
 
 export type DeviceType = "ivd" | "md";

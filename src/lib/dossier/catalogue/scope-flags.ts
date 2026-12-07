@@ -79,6 +79,19 @@ export const DEVICE_FLAG_LABELS: Record<DeviceFlag, string> = {
   cmr_ed: "Contains CMR / endocrine-disrupting substances > 0.1 % w/w",
 };
 
+/** Medical-device wording where the IVD label does not fit (MDR Annex VIII / Annex I terms). */
+const MD_FLAG_LABELS: Partial<Record<DeviceFlag, string>> = {
+  measuring: "Has a measuring function (class Im)",
+  sterile: "Placed on the market sterile",
+  biological_origin: "Uses tissues or cells of human or animal origin",
+  combination: "Used with other devices or accessories",
+  software: "Includes or is software (MDSW)",
+};
+
+export function deviceFlagLabel(flag: DeviceFlag, product: "ivd" | "md"): string {
+  return (product === "md" ? MD_FLAG_LABELS[flag] : undefined) ?? DEVICE_FLAG_LABELS[flag];
+}
+
 const SHARED_FLAGS: readonly DeviceFlag[] = ["software", "measuring", "combination", "sterile", "biological_origin", "single_use"];
 /** Flags offered per device type: IVD flags follow the IVDR catalogue tags, MD flags the MDR annexes. */
 export const FLAGS_BY_PRODUCT: Record<"ivd" | "md", readonly DeviceFlag[]> = {

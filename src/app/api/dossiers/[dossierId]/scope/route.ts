@@ -5,6 +5,7 @@ import { dossierScopeSchema, parseStoredScope } from "@/lib/dossier/scope";
 import { requireDossierAccess } from "@/lib/dossier/server/dossiers";
 import { dossiersDisabledResponse, jsonError } from "@/lib/dossier/server/route-helpers";
 import { saveDossierScope } from "@/lib/dossier/server/scope";
+import { scopeFieldLabel } from "@/lib/dossier/snapshot-diff";
 
 export const runtime = "nodejs";
 
@@ -34,7 +35,10 @@ export async function PUT(req: Request, { params }: Params) {
   const parsed = putSchema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
-    return jsonError(400, issue ? `${issue.path.join(".")}: ${issue.message}` : "Invalid scope");
+    if (!issue) return jsonError(400, "The scope could not be saved.");
+    // Name the field as the form does, never the internal path ("scope.nbNumber").
+    const label = scopeFieldLabel(issue.path);
+    return jsonError(400, label ? `${label}: ${issue.message}` : issue.message);
   }
   const result = await saveDossierScope({
     user: access.user,

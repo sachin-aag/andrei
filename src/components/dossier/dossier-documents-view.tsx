@@ -57,6 +57,14 @@ export function DossierDocumentsView({
   const [files, setFiles] = useState(initialFiles);
   const [folders, setFolders] = useState(initialFolders);
   const [register, setRegister] = useState(initialRegister);
+  // Take newer server data after a refresh (a new revision uploaded elsewhere, re-sorting) instead of the first render's.
+  const [seenInitial, setSeenInitial] = useState({ initialFiles, initialFolders, initialRegister });
+  if (seenInitial.initialFiles !== initialFiles || seenInitial.initialFolders !== initialFolders || seenInitial.initialRegister !== initialRegister) {
+    setSeenInitial({ initialFiles, initialFolders, initialRegister });
+    setFiles(initialFiles);
+    setFolders(initialFolders);
+    setRegister(initialRegister);
+  }
   const [classifying, setClassifying] = useState(false);
   const [progress, setProgress] = useState<DossierUploadProgress | null>(null);
   const [preparing, setPreparing] = useState(false);

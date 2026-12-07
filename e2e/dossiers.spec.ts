@@ -260,10 +260,14 @@ test.describe("dossiers", () => {
     await expect(page.getByTestId("dossier-scope-save-status")).toContainText("Draft saved", { timeout: 15_000 });
 
     await page.reload();
-    await expect(us.getByLabel("Product code")).toHaveValue("MKZ", { timeout: 30_000 });
-    await expect(page.locator(`form[data-testid="dossier-scope-form"][data-hydrated="true"]`)).toHaveCount(1);
-    await expect(us.getByLabel("Regulation number")).toHaveValue("866.3390");
-    await expect(us.getByLabel("Predicate 510(k) number")).toHaveValue("K201234");
+    // During a reload the server-rendered form and the hydrated one can both be in the
+    // page for a moment: read from the hydrated one only.
+    const reloaded = page.locator(`form[data-testid="dossier-scope-form"][data-hydrated="true"]`);
+    await expect(reloaded).toHaveCount(1, { timeout: 30_000 });
+    const usReloaded = reloaded.getByTestId("dossier-scope-us");
+    await expect(usReloaded.getByLabel("Product code")).toHaveValue("MKZ");
+    await expect(usReloaded.getByLabel("Regulation number")).toHaveValue("866.3390");
+    await expect(usReloaded.getByLabel("Predicate 510(k) number")).toHaveValue("K201234");
     await page.getByRole("button", { name: "Confirm scope" }).click();
     await expect(page).toHaveURL(/\/documents$/, { timeout: 30_000 });
 
@@ -284,12 +288,14 @@ test.describe("dossiers", () => {
     await form.getByLabel("Manufacturer name").fill("Neckar Diagnostics GmbH");
     await expect(page.getByTestId("dossier-scope-save-status")).toContainText("Draft saved", { timeout: 15_000 });
     await page.reload();
-    await expect(form.getByLabel("Manufacturer name")).toHaveValue("Neckar Diagnostics GmbH", { timeout: 30_000 });
-    // The server-rendered value shows before hydration; typing before then is lost.
-    await expect(page.locator(`form[data-testid="dossier-scope-form"][data-hydrated="true"]`)).toHaveCount(1);
+    // The server-rendered value shows before hydration and typing before then is lost;
+    // both forms can be in the page for a moment, so use the hydrated one.
+    const reloaded = page.locator(`form[data-testid="dossier-scope-form"][data-hydrated="true"]`);
+    await expect(reloaded).toHaveCount(1, { timeout: 30_000 });
+    await expect(reloaded.getByLabel("Manufacturer name")).toHaveValue("Neckar Diagnostics GmbH");
 
     // Leave before the 1.5 s debounce fires: the keepalive save still lands.
-    await form.getByLabel("Trade name").fill("NeckarAmp CT/NG");
+    await reloaded.getByLabel("Trade name").fill("NeckarAmp CT/NG");
     await page.goto("/dossiers");
     await expect(async () => {
       const response = await page.request.get(`/api/dossiers/${dossierId}/scope`);

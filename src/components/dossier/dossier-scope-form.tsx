@@ -22,7 +22,7 @@ import {
 import { useAutoSave, type AutoSaveContext } from "@/hooks/use-auto-save";
 import { cn } from "@/lib/utils";
 import {
-  DEVICE_FLAG_LABELS,
+  deviceFlagLabel,
   CLASSES_BY_PRODUCT,
   FLAGS_BY_PRODUCT,
   SELF_CERTIFIED_CLASSES,
@@ -159,6 +159,9 @@ export function DossierScopeForm({
   const router = useRouter();
   const [scope, setScope] = useState(initialScope);
   const [confirmedAt, setConfirmedAt] = useState(initialConfirmedAt);
+  // Once confirmed, an edit clears the confirmation; say so where the user is
+  // typing, or Run checks is refused later with no visible reason.
+  const [wasConfirmed, setWasConfirmed] = useState(initialConfirmedAt != null);
   const [hints, setHints] = useState<Hints>({});
   const [usHints, setUsHints] = useState<UsHints>({});
   const [confirming, setConfirming] = useState(false);
@@ -273,6 +276,7 @@ export function DossierScopeForm({
         return;
       }
       setConfirmedAt(data.confirmedAt ?? null);
+      if (data.confirmedAt) setWasConfirmed(true);
       toast.success("Scope confirmed");
       // Navigate first, then refresh so the shared layout header (class badge) re-renders.
       if (fileCount === 0) router.push(dossierHref(dossierId, "documents"));
@@ -421,6 +425,12 @@ export function DossierScopeForm({
             </div>
           </div>
         </div>
+
+        {canEdit && wasConfirmed && !confirmedAt && (
+          <p className="rounded-md bg-amber-50 p-2 text-sm text-amber-900" data-testid="dossier-scope-unconfirmed">
+            You changed the scope after it was confirmed, so it needs confirming again before the checks can run.
+          </p>
+        )}
 
         {canEdit && fileCount > 0 && (
           <div className="flex items-center justify-between gap-3 rounded-lg border border-[var(--border)] bg-[var(--muted)]/30 p-3 text-sm">
@@ -594,7 +604,7 @@ export function DossierScopeForm({
                       )
                     }
                   />
-                  {DEVICE_FLAG_LABELS[flag]}
+                  {deviceFlagLabel(flag, scope.product)}
                 </label>
               ))}
             </div>

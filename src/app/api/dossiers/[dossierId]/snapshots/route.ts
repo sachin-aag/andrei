@@ -24,6 +24,8 @@ export async function POST(req: Request, { params }: Params) {
   const parsed = bodySchema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return jsonError(400, "Invalid snapshot label");
   const result = await freezeSnapshot({ user: access.user, dossier: access.dossier, label: parsed.data.label });
-  if (!result.ok) return jsonError(result.status, result.error);
+  if (!result.ok) {
+    return result.code ? NextResponse.json({ error: result.error, code: result.code }, { status: result.status }) : jsonError(result.status, result.error);
+  }
   return NextResponse.json(await loadDossierFindings(access.dossier, result.snapshotId));
 }

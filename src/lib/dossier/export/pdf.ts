@@ -2,7 +2,7 @@ import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from "pdf
 import { findingKindLabel, formatRequirementRefs, snapshotName } from "@/lib/dossier/dto";
 import { activeMarkets, MARKET_LABEL } from "@/lib/dossier/frameworks";
 import type { DossierReportData } from "@/lib/dossier/server/report";
-import { reportFileStem, REPORT_DISCLAIMER, SEVERITY_LABEL, STATE_LABEL, scopeRows } from "@/lib/dossier/export/shared";
+import { reportFileStem, reportDisclaimer, SEVERITY_LABEL, STATE_LABEL, scopeRows } from "@/lib/dossier/export/shared";
 
 /**
  * PDF gap report (P8): the same content as the workbook, for reading and
@@ -169,7 +169,7 @@ export async function buildDossierPdf(report: DossierReportData): Promise<{ buff
     ],
   ]);
   w.y -= 4;
-  w.text(REPORT_DISCLAIMER, { size: 8, color: MUTED, gap: 6 });
+  w.text(reportDisclaimer(report.scope), { size: 8, color: MUTED, gap: 6 });
 
   w.heading("Scope");
   w.pairs(scopeRows(report.scope));
