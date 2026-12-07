@@ -14,7 +14,7 @@ import {
   GENERIC_DOCUMENT_SECTION_LABEL,
 } from "./generic/sections";
 
-const GENERIC_PROMPT_VERSION = "generic-document-v4";
+const GENERIC_PROMPT_VERSION = "generic-document-v5";
 
 const GENERIC_DRAFTING_GUIDANCE = `## Document structure (required)
 Gallery templates with titled sections (one TipTap box each, like an investigation report):
