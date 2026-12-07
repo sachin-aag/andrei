@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { JSONContent } from "@tiptap/core";
-import { buildRedraftPreviewDoc } from "./redraft-preview";
+import { buildTrackedDiffDoc } from "@/lib/suggestions/tracked-diff";
 import {
   acceptSuggestionMarksById,
   stripSuggestionMarksById,
-} from "./suggestion-inject";
-import { markdownToDoc } from "./markdown-to-doc";
-import { richJsonToPlainText } from "./rich-text";
+} from "@/lib/tiptap/suggestion-inject";
+import { markdownToDoc } from "@/lib/tiptap/markdown-to-doc";
+import { richJsonToPlainText } from "@/lib/tiptap/rich-text";
 
 const ATTRS = {
   id: "redraft-1",
@@ -30,16 +30,28 @@ const currentDoc: JSONContent = {
   ],
 };
 
-describe("buildRedraftPreviewDoc", () => {
-  it("marks current content as delete and replacement as insert", () => {
-    const replacement = markdownToDoc("New purpose.\n\nWith details.");
-    const preview = buildRedraftPreviewDoc(currentDoc, replacement, ATTRS);
+function joined(doc: JSONContent): JSONContent {
+  const visit = (n: JSONContent): JSONContent => {
+    if (!n.content) return n;
+    const out: JSONContent[] = [];
+    for (const child of n.content.map(visit)) {
+      const last = out[out.length - 1];
+      if (child.type === "text" && last?.type === "text" && !last.marks && !child.marks) {
+        out[out.length - 1] = { ...last, text: `${last.text ?? ""}${child.text ?? ""}` };
+      } else {
+        out.push(child);
+      }
+    }
+    return { ...n, content: out };
+  };
+  return visit(doc);
+}
 
-    const text = richJsonToPlainText(preview);
-    expect(text).toContain("Old purpose statement.");
-    expect(text).toContain("New purpose.");
+describe("buildTrackedDiffDoc (redraft preview)", () => {
+  it("strikes and inserts only the changed words", () => {
+    const replacement = markdownToDoc("New purpose statement.\n\nSecond old paragraph.");
+    const preview = buildTrackedDiffDoc(currentDoc, replacement, ATTRS);
 
-    // Old text carries delete marks, new text carries insert marks.
     const marksByText = new Map<string, string[]>();
     const walk = (n: JSONContent) => {
       if (n.type === "text") {
@@ -48,13 +60,15 @@ describe("buildRedraftPreviewDoc", () => {
       n.content?.forEach(walk);
     };
     walk(preview);
-    expect(marksByText.get("Old purpose statement.")).toEqual(["suggestionDelete"]);
-    expect(marksByText.get("New purpose.")).toEqual(["suggestionInsert"]);
+    expect(marksByText.get("Old")).toEqual(["suggestionDelete"]);
+    expect(marksByText.get("New")).toEqual(["suggestionInsert"]);
+    expect(marksByText.get(" purpose statement.")).toEqual([]);
+    expect(marksByText.get("Second old paragraph.")).toEqual([]);
   });
 
   it("shows only the replacement when the field is empty", () => {
     const empty: JSONContent = { type: "doc", content: [{ type: "paragraph" }] };
-    const preview = buildRedraftPreviewDoc(empty, markdownToDoc("Fresh draft."), ATTRS);
+    const preview = buildTrackedDiffDoc(empty, markdownToDoc("Fresh draft."), ATTRS);
     expect(richJsonToPlainText(preview).trim()).toBe("Fresh draft.");
   });
 
@@ -62,14 +76,15 @@ describe("buildRedraftPreviewDoc", () => {
     const replacement = markdownToDoc(
       "New purpose.\n\n| Batch | Result |\n| --- | --- |\n| B-1 | Pass |"
     );
-    const preview = buildRedraftPreviewDoc(currentDoc, replacement, ATTRS);
+    const preview = buildTrackedDiffDoc(currentDoc, replacement, ATTRS);
     const restored = stripSuggestionMarksById(preview, ATTRS.id);
-    expect(restored).toEqual(currentDoc);
+    // Same text and blocks; the editor re-joins the split text nodes.
+    expect(joined(restored)).toEqual(currentDoc);
   });
 
   it("accept yields the replacement content (old blocks fully removed)", () => {
     const replacement = markdownToDoc("New purpose.\n\n- item one\n- item two");
-    const preview = buildRedraftPreviewDoc(currentDoc, replacement, ATTRS);
+    const preview = buildTrackedDiffDoc(currentDoc, replacement, ATTRS);
     const accepted = acceptSuggestionMarksById(preview, ATTRS.id);
 
     const text = richJsonToPlainText(accepted);
@@ -87,7 +102,7 @@ describe("buildRedraftPreviewDoc", () => {
     const replacement = markdownToDoc(
       "| Batch | Result |\n| --- | --- |\n| B-1 | Pass |"
     );
-    const preview = buildRedraftPreviewDoc(currentDoc, replacement, ATTRS);
+    const preview = buildTrackedDiffDoc(currentDoc, replacement, ATTRS);
     const accepted = acceptSuggestionMarksById(preview, ATTRS.id);
     expect((accepted.content ?? []).map((b) => b.type)).toEqual(["table"]);
   });
@@ -106,7 +121,7 @@ describe("buildRedraftPreviewDoc", () => {
     const replacement = markdownToDoc(
       "| Test | Result |\n| --- | --- |\n| T-1 | Pass |"
     );
-    const preview = buildRedraftPreviewDoc(originalTable, replacement, ATTRS);
+    const preview = buildTrackedDiffDoc(originalTable, replacement, ATTRS);
 
     const accepted = acceptSuggestionMarksById(preview, ATTRS.id);
     expect((accepted.content ?? []).map((b) => b.type)).toEqual(["table"]);
@@ -190,7 +205,7 @@ describe("stripSuggestionMarksById — appended paragraph cleanup", () => {
       ],
     };
     const replacement = markdownToDoc("See the attached table.");
-    const preview = buildRedraftPreviewDoc(current, replacement, ATTRS);
+    const preview = buildTrackedDiffDoc(current, replacement, ATTRS);
     const ref = preview.content![0]!.content!.find((n) => n.type === "tableRef");
     expect(ref?.marks?.map((m) => m.type)).toEqual(["suggestionDelete"]);
     const accepted = acceptSuggestionMarksById(preview, ATTRS.id);

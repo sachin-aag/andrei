@@ -26,7 +26,6 @@ import {
 import { resolveSuggestionFieldPath } from "@/lib/suggestions/resolve-suggestion-field-path";
 import { setPlainTextFieldValue } from "@/lib/suggestions/plain-text-field-value";
 import { setRichFieldValue } from "@/lib/suggestions/rich-field-value";
-import { buildRedraftPreviewDoc } from "@/lib/tiptap/redraft-preview";
 import { buildTrackedDiffDoc } from "@/lib/suggestions/tracked-diff";
 import type { SuggestionKind } from "@/lib/tiptap/suggestion-marks";
 import {
@@ -128,7 +127,7 @@ export function injectMergePreview(args: {
     args.wholeField ||
     args.operations.some((op) => op.classification === "rewrite");
   if (rewrite || args.operations.length === 0) {
-    return buildRedraftPreviewDoc(args.current, args.intent, args.attrs);
+    return buildTrackedDiffDoc(args.current, args.intent, args.attrs);
   }
   let doc = args.current;
   for (const op of args.operations) {
@@ -160,7 +159,7 @@ export function injectMergePreview(args: {
       args.attrs.id
     )
   ) {
-    return buildRedraftPreviewDoc(args.current, args.intent, args.attrs);
+    return buildTrackedDiffDoc(args.current, args.intent, args.attrs);
   }
   return doc;
 }
