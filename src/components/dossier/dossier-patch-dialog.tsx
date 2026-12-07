@@ -125,7 +125,19 @@ export function DossierPatchButton({
   }
 
   async function post(body: Record<string, unknown>) {
-    const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const send = () => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    let response: Response;
+    try {
+      response = await send();
+    } catch (error) {
+      // A network failure ("Failed to fetch") gets no response at all. A preview changes nothing, so retry it once.
+      if (body.format !== "preview") throw new Error("The connection dropped before the server answered. Check the working copy, then try again.", { cause: error });
+      try {
+        response = await send();
+      } catch (retryError) {
+        throw new Error("The connection dropped twice before the server answered. Try again.", { cause: retryError });
+      }
+    }
     const json = (await response.json().catch(() => ({}))) as { plan?: Plan; error?: string; removedFixes?: number };
     if (!response.ok) throw new Error(json.error ?? "Request failed");
     return json;
