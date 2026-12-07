@@ -160,6 +160,7 @@ describe("ReportBulkSuggestionActions leftover suggestions", () => {
     mockState.acceptAll.mockResolvedValue({
       appliedIds: ["acro"],
       skippedIds: [],
+      conflictedIds: [],
       failedIds: [],
       dismissedIds: [],
       changedSections: ["qsr_acronyms"],
@@ -172,27 +173,31 @@ describe("ReportBulkSuggestionActions leftover suggestions", () => {
     });
   });
 
-  it("releases leftovers Apply all skipped so they can reappear", async () => {
+  it("releases leftovers Apply all skipped or found conflicted so they can reappear", async () => {
     mockState.comments = [
       aiComment({ id: "applied", section: "qsr_objective", contentPath: "narrative" }),
       aiComment({ id: "skipped", section: "qsr_acronyms" }),
+      aiComment({ id: "conflicted", section: "qsr_objective", contentPath: "narrative" }),
     ];
     mockState.acceptAll.mockResolvedValue({
       appliedIds: ["applied"],
       skippedIds: ["skipped"],
+      conflictedIds: ["conflicted"],
       failedIds: [],
       dismissedIds: [],
       changedSections: ["qsr_objective"],
     });
     render(<ReportBulkSuggestionActions />);
-    screen.getByRole("button", { name: /^apply all 2$/i }).click();
+    screen.getByRole("button", { name: /^apply all 3$/i }).click();
     expect(mockState.closeSuggestionComments).toHaveBeenCalledWith([
       "applied",
       "skipped",
+      "conflicted",
     ]);
     await waitFor(() => {
       expect(mockState.releaseSuggestionComments).toHaveBeenCalledWith([
         "skipped",
+        "conflicted",
       ]);
     });
   });

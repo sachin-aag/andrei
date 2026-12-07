@@ -138,7 +138,11 @@ export function ReportBulkSuggestionActions() {
         applyMode: suggestionApplyModeFor(getDocumentType(report.documentType)),
       });
 
-      releaseSuggestionComments([...result.skippedIds, ...result.failedIds]);
+      releaseSuggestionComments([
+        ...result.skippedIds,
+        ...result.conflictedIds,
+        ...result.failedIds,
+      ]);
       for (const section of result.changedSections) {
         markSectionPersisted(section);
       }
@@ -157,11 +161,15 @@ export function ReportBulkSuggestionActions() {
       for (const id of result.skippedIds) {
         captureEvent("ai_suggestion_skipped", { suggestionId: id, bulk: true });
       }
+      for (const id of result.conflictedIds) {
+        captureEvent("ai_suggestion_conflicted", { suggestionId: id, bulk: true });
+      }
 
       const message = formatBulkApplyToast(
         result.appliedIds.length,
         result.skippedIds.length,
-        result.dismissedIds.length
+        result.dismissedIds.length,
+        result.conflictedIds.length
       );
       if (result.failedIds.length > 0) {
         toast.error(

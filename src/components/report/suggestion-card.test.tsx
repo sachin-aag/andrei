@@ -51,14 +51,17 @@ const locatable = {
   canPreview: true,
 };
 
-function renderFixCard(card: FrozenCard) {
+function renderFixCard(
+  card: FrozenCard,
+  validation: Parameters<typeof SuggestionCardFace>[0]["validation"] = locatable
+) {
   return render(
     <SuggestionCardFace
       card={card}
       phase="steady"
       showActions
       pending={false}
-      validation={locatable}
+      validation={validation}
       queueStaleHint={null}
       canResolve
       onAccept={() => {}}
@@ -125,6 +128,39 @@ describe("SuggestionCardFace", () => {
     const row = screen.getByTestId("suggestion-action-row");
     expect(row.className).toContain("flex-nowrap");
     expect(row.className).not.toContain("flex-wrap");
+  });
+
+  it("shows a conflicted card's text as written for, now, and suggested, with Apply anyway", () => {
+    renderFixCard(
+      {
+        kind: "fix",
+        comment,
+        linkedEval: undefined,
+        queueIndex: 1,
+        queueTotal: 1,
+        payload: { deleteText: "", insertText: "", reasoning: "Make it concise." },
+      },
+      {
+        ...locatable,
+        documentChanged: true,
+        mergeStatus: "conflict",
+        conflicts: [
+          {
+            blockId: "paragraph@s0",
+            baseText: "This plan describes how we check the device is safe.",
+            currentText: "This plan defines the biological safety evaluation.",
+            intentText: "This plan covers biological safety.",
+          },
+        ],
+      }
+    );
+    const panel = screen.getByTestId("suggestion-conflict");
+    expect(panel).toHaveTextContent("This text changed since the suggestion was made.");
+    expect(panel).toHaveTextContent("Written forThis plan describes how we check the device is safe.");
+    expect(panel).toHaveTextContent("NowThis plan defines the biological safety evaluation.");
+    expect(panel).toHaveTextContent("SuggestedThis plan covers biological safety.");
+    expect(screen.getByRole("button", { name: "Apply anyway" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Dismiss" })).toBeEnabled();
   });
 
   it("shows Traceability counts from claim provenance", () => {

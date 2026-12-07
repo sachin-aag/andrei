@@ -30,6 +30,7 @@ import {
   dismissSuggestion,
   CommentPersistError,
   PLACEHOLDER_CONFLICT_MESSAGE,
+  SUGGESTION_CONFLICT_MESSAGE,
   SectionPersistError,
 } from "@/lib/suggestions/accept-suggestion";
 import {
@@ -415,6 +416,9 @@ export function PlainTextSuggestionField({
         if (result.reason === "placeholder_conflict") {
           throw new Error(PLACEHOLDER_CONFLICT_MESSAGE);
         }
+        if (result.reason === "conflict") {
+          throw new Error(SUGGESTION_CONFLICT_MESSAGE);
+        }
         throw new Error("Suggestion could not be located");
       }
       const nextSection = result.nextSection as unknown;
@@ -458,7 +462,9 @@ export function PlainTextSuggestionField({
           ? err.message
           : err instanceof CommentPersistError
             ? "Change saved but couldn't mark suggestion as resolved. It may reappear — try dismissing it."
-            : err instanceof Error && err.message === PLACEHOLDER_CONFLICT_MESSAGE
+            : err instanceof Error &&
+              (err.message === PLACEHOLDER_CONFLICT_MESSAGE ||
+                err.message === SUGGESTION_CONFLICT_MESSAGE)
               ? err.message
               : "Could not apply suggestion"
       );

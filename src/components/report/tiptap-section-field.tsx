@@ -129,6 +129,7 @@ import {
   dismissSuggestion,
   CommentPersistError,
   PLACEHOLDER_CONFLICT_MESSAGE,
+  SUGGESTION_CONFLICT_MESSAGE,
   SectionPersistError,
 } from "@/lib/suggestions/accept-suggestion";
 import { getRichFieldValue } from "@/lib/suggestions/rich-field-value";
@@ -863,6 +864,11 @@ export function TiptapSectionField({
                 ),
                 documentType: report.documentType,
                 reportSections: sections,
+                // The inline preview of a conflicted card already shows the
+                // card's version replacing the current text: Apply writes that.
+                force:
+                  validateSuggestionLocate(comment, section, currentSection, contentPath)
+                    .mergeStatus === "conflict",
               })
             : await dismissSuggestion({
                 reportId: report.id,
@@ -889,6 +895,9 @@ export function TiptapSectionField({
           }
           if (result.reason === "placeholder_conflict") {
             throw new Error(PLACEHOLDER_CONFLICT_MESSAGE);
+          }
+          if (result.reason === "conflict") {
+            throw new Error(SUGGESTION_CONFLICT_MESSAGE);
           }
           throw new Error("Suggestion could not be located");
         }
@@ -1035,7 +1044,8 @@ export function TiptapSectionField({
           toast.error(
             err instanceof CommentPersistError ||
               err instanceof SectionPersistError ||
-              (err instanceof Error && err.message === PLACEHOLDER_CONFLICT_MESSAGE)
+              (err instanceof Error && (err.message === PLACEHOLDER_CONFLICT_MESSAGE ||
+                err.message === SUGGESTION_CONFLICT_MESSAGE))
               ? err.message
               : "Could not apply suggestion"
           );
@@ -1259,14 +1269,21 @@ export function TiptapSectionField({
             mergeRecord && typeof mergeRecord.intent !== "string"
               ? mergeRecord.intent
               : null;
+          // A conflicted card previews what Apply anyway would write.
+          const conflicted = validation.mergeStatus === "conflict";
           const resolved = mergeRecord
             ? resolveSuggestionMerge({
                 section,
                 comment,
                 sectionContent: sectionContent as Record<string, unknown>,
                 fieldContentPath: contentPath,
+                force: conflicted,
               })
             : null;
+          const forcedMerged =
+            conflicted && resolved?.merge && typeof resolved.merge.merged !== "string"
+              ? resolved.merge.merged
+              : null;
           const rewritePreview = Boolean(
             resolved &&
               (resolved.wholeField ||
@@ -1363,6 +1380,8 @@ export function TiptapSectionField({
                 kind: "redraft",
               }
             );
+          } else if (forcedMerged) {
+            json = buildTrackedDiffDoc(json, forcedMerged, mergeAttrs);
           } else if (!payload.tableOperationInvalid) {
             const edit = buildSuggestionEdit({
               anchorText: comment.anchorText,

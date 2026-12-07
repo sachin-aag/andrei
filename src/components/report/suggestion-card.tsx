@@ -61,6 +61,7 @@ import {
   IdentityDuplicateError,
   PLACEHOLDER_CONFLICT_MESSAGE,
   SectionPersistError,
+  SUGGESTION_CONFLICT_MESSAGE,
 } from "@/lib/suggestions/accept-suggestion";
 import {
   applyIdentityPatchToReport,
@@ -215,6 +216,41 @@ function figureChangeSummary(payload: ParsedAiFixPayload): string | null {
 const RESOLVE_HINT =
   "Only the report author or a manager can act on suggestions.";
 
+/**
+ * A conflicted card: the text it was written for changed since (another card
+ * was applied, or someone edited it). Shows each changed passage as the card
+ * saw it, as it reads now, and as the card proposes. Nothing is written until
+ * the user picks Apply anyway or Dismiss.
+ */
+function SuggestionConflictPanel({ validation }: { validation: SuggestionValidation }) {
+  const conflicts = (validation.conflicts ?? []).slice(0, 3);
+  return (
+    <div
+      className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200/80 rounded px-2 py-1.5 leading-snug space-y-1.5"
+      data-testid="suggestion-conflict"
+    >
+      <p className="font-medium">This text changed since the suggestion was made.</p>
+      {conflicts.map((conflict) => (
+        <dl key={conflict.blockId} className="space-y-0.5">
+          <ConflictLine label="Written for" text={conflict.baseText} />
+          <ConflictLine label="Now" text={conflict.currentText} />
+          <ConflictLine label="Suggested" text={conflict.intentText} />
+        </dl>
+      ))}
+      <p>Apply anyway replaces the current wording with the suggestion&apos;s.</p>
+    </div>
+  );
+}
+
+function ConflictLine({ label, text }: { label: string; text: string }) {
+  return (
+    <div className="grid grid-cols-[4.5rem_1fr] gap-1">
+      <dt className="text-amber-800/80">{label}</dt>
+      <dd className="text-[var(--foreground)] break-words">{text || "(empty)"}</dd>
+    </div>
+  );
+}
+
 export function SuggestionCardFace({
   card,
   phase,
@@ -325,9 +361,7 @@ export function SuggestionCardFace({
       ) : null}
 
       {phase === "steady" && validation.mergeStatus === "conflict" ? (
-        <p className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200/80 rounded px-2 py-1.5 leading-snug">
-          {suggestionStaleMessage(validation)}
-        </p>
+        <SuggestionConflictPanel validation={validation} />
       ) : null}
 
       {phase === "steady" && queueStaleHint ? (
@@ -440,8 +474,7 @@ export function SuggestionCardFace({
               onClick={onAccept}
             >
               {pending ? <Loader2 className="size-3 animate-spin" /> : <Check className="size-3" />}
-              Apply
-              {validation.mergeStatus === "conflict" ? " compatible changes" : ""}
+              {validation.mergeStatus === "conflict" ? "Apply anyway" : "Apply"}
             </Button>
             <Button
               type="button"
@@ -894,6 +927,13 @@ export function SectionSuggestionCard({
       toast.error(suggestionStaleMessage(locateCheck));
       return;
     }
+    // Apply anyway only when the card already showed the conflict: a text
+    // change between paint and click must not overwrite silently.
+    const force = activeValidation.mergeStatus === "conflict";
+    if (locateCheck.mergeStatus === "conflict" && !force) {
+      toast.error(SUGGESTION_CONFLICT_MESSAGE);
+      return;
+    }
 
     const snapshot = liveCard;
     const commentId = snapshot.comment.id;
@@ -932,6 +972,7 @@ export function SectionSuggestionCard({
         documentType: report.documentType,
         reportSections: sections,
         identityCurrent: identityCurrentFromReport(report),
+        force,
       });
       if (!result.ok) {
         if (result.reason === "status_failed") {
@@ -950,6 +991,9 @@ export function SectionSuggestionCard({
         }
         if (result.reason === "placeholder_conflict") {
           throw new Error(PLACEHOLDER_CONFLICT_MESSAGE);
+        }
+        if (result.reason === "conflict") {
+          throw new Error(SUGGESTION_CONFLICT_MESSAGE);
         }
         if (result.reason === "duplicate_document_no") {
           throw (
@@ -1009,7 +1053,9 @@ export function SectionSuggestionCard({
             ? err.message
             : err instanceof CommentPersistError
               ? "Change saved but couldn't mark suggestion as resolved. It may reappear — try dismissing it."
-              : err instanceof Error && err.message === PLACEHOLDER_CONFLICT_MESSAGE
+              : err instanceof Error &&
+                  (err.message === PLACEHOLDER_CONFLICT_MESSAGE ||
+                    err.message === SUGGESTION_CONFLICT_MESSAGE)
                 ? err.message
                 : "Could not apply suggestion"
       );
@@ -1028,6 +1074,7 @@ export function SectionSuggestionCard({
     liveCard,
     pending,
     canResolve,
+    activeValidation,
     section,
     sections,
     suggestionQueueComments,
