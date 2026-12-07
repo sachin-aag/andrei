@@ -4,7 +4,9 @@ import { db } from "@/db";
 import { dossierFindings, dossierSnapshots, dossierStagedFixes, workspaceUsers, type DossierRow, type DossierSnapshotRow } from "@/db/schema";
 import { auditActorFromUser, recordAuditEvent } from "@/lib/audit";
 import type { WorkspaceUser } from "@/lib/auth/workspace-user";
-import { getCatalogueRow } from "@/lib/dossier/catalogue";
+import { getCatalogueRow, parseCatalogueRef } from "@/lib/dossier/catalogue";
+import { activeFrameworks, MARKETS, type Market } from "@/lib/dossier/frameworks";
+import { parseStoredScope } from "@/lib/dossier/scope";
 import { DOSSIER_CHECKS, getCheck } from "@/lib/dossier/catalogue/checks";
 import type {
   DossierCheckSummaryDto,
@@ -17,6 +19,12 @@ import { loadDossierQueue } from "@/lib/dossier/server/queue";
 import { failAbandonedSnapshots } from "@/lib/dossier/server/snapshot";
 import { loadSnapshotDiff, workingChangesSince } from "@/lib/dossier/server/snapshot-diff";
 import { attestationContentHash, loadAttestations } from "@/lib/dossier/server/attestations";
+
+/** Stored markets; findings frozen before plan 2 have none and were EU-only. */
+function marketsOf(stored: readonly string[]): Market[] {
+  const markets = MARKETS.filter((m) => stored.includes(m));
+  return markets.length ? markets : ["eu"];
+}
 
 const SEVERITY_ORDER = { high: 0, medium: 1, low: 2 } as const;
 
@@ -92,7 +100,11 @@ export async function loadDossierFindings(dossier: DossierRow, snapshotId?: stri
         }
       : null;
   // A fix applies to a document version the snapshot froze; a fix for an older revision does not count.
-  const stagedByFingerprint = new Map(staged.filter((s) => selected?.versionIds.includes(s.versionId)).map((s) => [s.fingerprint, s.versionId]));
+  const stagedByFingerprint = new Map<string, string[]>();
+  for (const s of staged) {
+    if (!selected?.versionIds.includes(s.versionId)) continue;
+    stagedByFingerprint.set(s.fingerprint, [...(stagedByFingerprint.get(s.fingerprint) ?? []), s.versionId]);
+  }
   const findings: DossierFindingDto[] = rows
     .map((row) => ({
       id: row.id,
@@ -108,18 +120,21 @@ export async function loadDossierFindings(dossier: DossierRow, snapshotId?: stri
       referenceValue: row.referenceValue,
       citations: row.citations,
       docNumbers: row.docNumbers,
-      catalogueRefs: row.catalogueRefs.flatMap((id) => {
-        const catalogueRow = getCatalogueRow(id);
-        return catalogueRow
-          ? [{ id, requirement: catalogueRow.requirement, sourceRef: catalogueRow.sourceRef, link: catalogueRow.link }]
-          : [{ id, requirement: "", sourceRef: "", link: "" }];
+      catalogueRefs: row.catalogueRefs.map((ref) => {
+        const { framework, id } = parseCatalogueRef(ref);
+        const catalogueRow = getCatalogueRow(ref);
+        return { ref, id, framework, requirement: catalogueRow?.requirement ?? "", sourceRef: catalogueRow?.sourceRef ?? "", link: catalogueRow?.link ?? "" };
       }),
+      markets: marketsOf(row.markets),
       state: row.state,
       reviewerName: row.reviewerName,
       reviewNote: row.reviewNote,
       reviewedAt: row.reviewedAt?.toISOString() ?? null,
       change: changes.get(row.fingerprint) ?? null,
-      fixVersionId: stagedByFingerprint.get(row.fingerprint) ?? null,
+      fixVersionIds: stagedByFingerprint.get(row.fingerprint) ?? [],
+      resolution: row.resolution
+        ? { choice: row.resolution.choice, label: row.resolution.label, action: row.resolution.action, byName: row.resolution.byName, at: row.resolution.at }
+        : null,
     }))
     .sort(
       (a, b) =>
@@ -129,7 +144,11 @@ export async function loadDossierFindings(dossier: DossierRow, snapshotId?: stri
     );
 
   const runs = new Map(selected?.checkRuns.map((run) => [run.checkId, run]) ?? []);
-  const checkIds = [...new Set([...DOSSIER_CHECKS.map((c) => c.id), ...findings.map((f) => f.checkId)])];
+  // Checks of the frameworks this snapshot (or, before one, the scope) is checked against.
+  const frameworks = activeFrameworks(parseStoredScope(selected?.scope ?? dossier.scope));
+  const checkIds = [
+    ...new Set([...DOSSIER_CHECKS.filter((c) => c.frameworks.some((f) => frameworks.includes(f))).map((c) => c.id), ...findings.map((f) => f.checkId)]),
+  ];
   const checks: DossierCheckSummaryDto[] = checkIds.map((checkId) => {
     const definition = getCheck(checkId);
     const ofCheck = findings.filter((f) => f.checkId === checkId);

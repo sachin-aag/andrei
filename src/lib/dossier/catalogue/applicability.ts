@@ -65,6 +65,23 @@ export function evaluateRowApplicability(
         : { status: "conditional", reason: text };
   }
 
+  // US rows (plan 2): FDA pathway and prescription / OTC use.
+  const pathway = /^(510\(K\)|DE NOVO|PMA)(?![A-Z0-9])/.exec(upper)?.[1];
+  if (pathway) {
+    const wanted = pathway === "510(K)" ? "510k" : pathway === "DE NOVO" ? "de_novo" : "pma";
+    if (!scope.usPathway) return { status: "conditional", reason: text };
+    return scope.usPathway === wanted
+      ? { status: "applies", reason: `${pathway === "510(K)" ? "510(k)" : pathway === "DE NOVO" ? "De Novo" : "PMA"} pathway` }
+      : { status: "not_applicable", reason: `Only for the ${pathway === "510(K)" ? "510(k)" : pathway === "DE NOVO" ? "De Novo" : "PMA"} pathway` };
+  }
+  if (upper === "RX" || upper === "OTC") {
+    if (!scope.usUseType) return { status: "conditional", reason: text };
+    const applies = scope.usUseType === "both" || scope.usUseType === upper.toLowerCase();
+    return applies
+      ? { status: "applies", reason: upper === "RX" ? "Prescription use" : "Over-the-counter use" }
+      : { status: "not_applicable", reason: upper === "RX" ? "Only for prescription devices" : "Only for over-the-counter devices" };
+  }
+
   if (upper.startsWith("ALL")) {
     return { status: "applies", reason: "Applies to every IVDR device" };
   }

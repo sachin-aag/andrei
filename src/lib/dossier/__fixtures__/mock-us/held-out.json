@@ -1,0 +1,141 @@
+[
+  {
+    "id": "US-H01",
+    "checkId": "US-04",
+    "catalogueRefs": [
+      "us:807.92(a)(1)"
+    ],
+    "severity": "low",
+    "locations": "ND-US-003",
+    "docNumbers": [
+      "ND-US-003"
+    ],
+    "wrong": "The 510(k) summary does not give the date it was prepared.",
+    "wrongValues": [
+      "date"
+    ],
+    "requiredDocNumbers": [
+      "ND-US-003"
+    ],
+    "expectedFinding": "510(k) summary misses an 807.92(a)(1) element.",
+    "correctValue": "Date prepared",
+    "difficulty": "medium",
+    "closedInV2": false,
+    "closedNote": ""
+  },
+  {
+    "id": "US-H02",
+    "checkId": "US-05",
+    "catalogueRefs": [
+      "us:801.18"
+    ],
+    "severity": "medium",
+    "locations": "ND-US-202",
+    "docNumbers": [
+      "ND-US-202"
+    ],
+    "wrong": "The expiry date on the label is 12/2027, not YYYY-MM-DD.",
+    "wrongValues": [
+      "12/2027"
+    ],
+    "requiredDocNumbers": [
+      "ND-US-202"
+    ],
+    "expectedFinding": "Label date format.",
+    "correctValue": "2027-12-31",
+    "difficulty": "medium",
+    "closedInV2": false,
+    "closedNote": ""
+  },
+  {
+    "id": "US-H03",
+    "checkId": "C-03",
+    "catalogueRefs": [],
+    "severity": "medium",
+    "locations": "ND-US-005",
+    "docNumbers": [
+      "ND-US-005"
+    ],
+    "wrong": "The truthful and accurate statement names the NeckarAmp CT/NG Assay.",
+    "wrongValues": [
+      "NeckarAmp CT/NG Assay"
+    ],
+    "requiredDocNumbers": [
+      "ND-US-005"
+    ],
+    "expectedFinding": "Device name differs.",
+    "correctValue": "NeckarAmp CT/NG Real-Time PCR Kit",
+    "difficulty": "medium",
+    "closedInV2": false,
+    "closedNote": ""
+  },
+  {
+    "id": "US-H04",
+    "checkId": "US-01",
+    "catalogueRefs": [],
+    "severity": "high",
+    "locations": "ND-US-201; ND-US-002",
+    "docNumbers": [
+      "ND-US-201",
+      "ND-US-002"
+    ],
+    "wrong": "The package insert adds asymptomatic individuals to the population on Form 3881.",
+    "wrongValues": [
+      "asymptomatic"
+    ],
+    "requiredDocNumbers": [
+      "ND-US-201"
+    ],
+    "expectedFinding": "Indications for use differ between Form 3881 and the package insert.",
+    "correctValue": "symptomatic individuals",
+    "difficulty": "hard",
+    "closedInV2": false,
+    "closedNote": ""
+  },
+  {
+    "id": "US-H05",
+    "checkId": "US-06",
+    "catalogueRefs": [],
+    "severity": "medium",
+    "locations": "ND-US-004; ND-US-401",
+    "docNumbers": [
+      "ND-US-004",
+      "ND-US-401"
+    ],
+    "wrong": "The SE comparison gives the CT LoD as 25 copies/mL; the analytical summary gives 50 copies/mL.",
+    "wrongValues": [
+      "25 copies/mL"
+    ],
+    "requiredDocNumbers": [
+      "ND-US-004"
+    ],
+    "expectedFinding": "LoD claim differs from the analytical report.",
+    "correctValue": "50 copies/mL",
+    "difficulty": "hard",
+    "closedInV2": false,
+    "closedNote": ""
+  },
+  {
+    "id": "US-H06",
+    "checkId": "C-06",
+    "catalogueRefs": [],
+    "severity": "medium",
+    "locations": "ND-US-201; ND-US-402",
+    "docNumbers": [
+      "ND-US-201",
+      "ND-US-402"
+    ],
+    "wrong": "The package insert says urine is stable 30 days; the stability summary supports 14 days.",
+    "wrongValues": [
+      "30 days"
+    ],
+    "requiredDocNumbers": [
+      "ND-US-201"
+    ],
+    "expectedFinding": "Specimen stability claim exceeds the data.",
+    "correctValue": "14 days",
+    "difficulty": "hard",
+    "closedInV2": false,
+    "closedNote": ""
+  }
+]

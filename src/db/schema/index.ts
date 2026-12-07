@@ -59,6 +59,7 @@ export const documentTypeEnum = pgEnum("document_type", [
   "vendor_qualification",
   "qualification_summary_report",
   "cleaning_verification_protocol",
+  "biocompatibility_assessment",
 ]);
 
 /**
@@ -198,6 +199,7 @@ export const auditActionEnum = pgEnum("audit_action", [
   "dossier_patch_generated",
   "dossier_fix_staged",
   "dossier_fix_removed",
+  "dossier_finding_resolved",
 ]);
 
 export const auditEntityEnum = pgEnum("audit_entity", [

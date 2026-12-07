@@ -1,6 +1,7 @@
+import { activeMarkets, MARKET_LABEL } from "@/lib/dossier/frameworks";
 import type { DossierFindingDto, DossierFindingState } from "@/lib/dossier/dto";
 import type { DossierScope } from "@/lib/dossier/scope";
-import { DOSSIER_PURPOSE_LABELS } from "@/lib/dossier/scope";
+import { DOSSIER_PURPOSE_LABELS, US_PATHWAY_LABEL } from "@/lib/dossier/scope";
 import type { DossierReportData } from "@/lib/dossier/server/report";
 
 export const SEVERITY_LABEL: Record<DossierFindingDto["severity"], string> = { high: "High", medium: "Medium", low: "Low" };
@@ -32,6 +33,14 @@ export function scopeRows(scope: DossierScope): [string, string][] {
     ["Class / rule", [scope.deviceClass ? `Class ${scope.deviceClass}` : "", scope.classificationRule].filter(Boolean).join(", ") || "—"],
     ["Notified body", [scope.nbName, scope.nbNumber].filter(Boolean).join(" ") || "—"],
     ["Certificates", join(scope.certificateNumbers)],
+    ["Markets", activeMarkets(scope).map((m) => MARKET_LABEL[m]).join(" + ") || "—"],
+    ...(scope.marketsUs
+      ? ([
+          ["FDA class / pathway", [scope.us.deviceClass ? `Class ${scope.us.deviceClass}` : "", scope.us.pathway ? US_PATHWAY_LABEL[scope.us.pathway] : ""].filter(Boolean).join(", ") || "—"],
+          ["Product code / regulation", [scope.us.productCode, scope.us.regulationNumber ? `21 CFR ${scope.us.regulationNumber}` : ""].filter(Boolean).join(", ") || "—"],
+          ["Predicates", join(scope.us.predicates.map((p) => [p.submissionNumber, p.name].filter(Boolean).join(" ")))],
+        ] as [string, string][])
+      : []),
     ["Purpose of the review", scope.dossierPurpose ? DOSSIER_PURPOSE_LABELS[scope.dossierPurpose] : "—"],
   ];
 }

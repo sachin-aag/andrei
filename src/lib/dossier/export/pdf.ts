@@ -1,5 +1,6 @@
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
-import { snapshotName } from "@/lib/dossier/dto";
+import { findingKindLabel, formatRequirementRefs, snapshotName } from "@/lib/dossier/dto";
+import { activeMarkets, MARKET_LABEL } from "@/lib/dossier/frameworks";
 import type { DossierReportData } from "@/lib/dossier/server/report";
 import { reportFileStem, REPORT_DISCLAIMER, SEVERITY_LABEL, STATE_LABEL, scopeRows } from "@/lib/dossier/export/shared";
 
@@ -173,15 +174,17 @@ export async function buildDossierPdf(report: DossierReportData): Promise<{ buff
   w.heading("Scope");
   w.pairs(scopeRows(report.scope));
 
-  w.heading("Readiness by area");
+  for (const view of report.readinessViews) {
+  w.heading(report.readinessViews.length > 1 ? `Readiness by area: ${view.title}` : "Readiness by area");
   w.text("No single score: per area, the documents present or missing and the findings still open.", { size: 8.5, color: MUTED, gap: 6 });
-  for (const area of report.readiness.filter((a) => a.status !== "empty")) {
+  for (const area of view.areas.filter((a) => a.status !== "empty")) {
     const status = { gaps: "Gaps", to_review: "To review", ready: "No open gaps", empty: "" }[area.status];
     w.text(`${area.ref} · ${area.label}: ${status}`, { bold: true, gap: 0 });
     w.text(
       `${area.slots.present} present, ${area.slots.missing} missing${area.slots.notApplicable ? `, ${area.slots.notApplicable} not applicable` : ""}. Open findings: ${area.open.high} high, ${area.open.medium} medium, ${area.open.low} low.`,
       { indent: 10, color: MUTED, gap: 5 }
     );
+  }
   }
 
   const diff = report.diff.diff;
@@ -197,6 +200,7 @@ export async function buildDossierPdf(report: DossierReportData): Promise<{ buff
 
   w.heading("Findings");
   let lastCheck = "";
+  const multiMarket = activeMarkets(report.scope).length > 1;
   for (const f of report.findings) {
     if (f.checkId !== lastCheck) {
       w.ensure(60);
@@ -205,7 +209,7 @@ export async function buildDossierPdf(report: DossierReportData): Promise<{ buff
       lastCheck = f.checkId;
     }
     w.ensure(50);
-    w.text(`${SEVERITY_LABEL[f.severity]} · ${STATE_LABEL[f.state]}${f.method === "llm" ? " · AI-assisted" : ""}${f.needsExpert ? " · needs expert review" : ""}${f.change === "new" ? " · new" : f.change === "reopened" ? " · reopened" : ""}`, {
+    w.text(`${SEVERITY_LABEL[f.severity]} · ${findingKindLabel(f.kind)}${multiMarket && f.markets.length === 1 ? ` · ${MARKET_LABEL[f.markets[0]!]} only` : ""} · ${STATE_LABEL[f.state]}${f.method === "llm" ? " · AI-assisted" : ""}${f.needsExpert ? " · needs expert review" : ""}${f.change === "new" ? " · new" : f.change === "reopened" ? " · reopened" : ""}`, {
       size: 8,
       color: SEVERITY_INK[f.severity],
       gap: 0,
@@ -218,7 +222,7 @@ export async function buildDossierPdf(report: DossierReportData): Promise<{ buff
       w.text(where, { size: 8, color: MUTED, indent: 10, gap: 0 });
       w.text(`"${c.excerpt ? c.quote.split("\n").join(" · ") : c.quote}"`, { size: 8.5, indent: 10, gap: 2 });
     }
-    if (f.catalogueRefs.length) w.text(`Requirements: ${f.catalogueRefs.map((r) => r.id).join(", ")}`, { size: 8, color: MUTED, gap: 1 });
+    if (f.catalogueRefs.length) w.text(`Requirements: ${formatRequirementRefs(f.catalogueRefs)}`, { size: 8, color: MUTED, gap: 1 });
     if (f.state !== "open") w.text(`Review: ${[f.reviewerName, f.reviewNote].filter(Boolean).join(": ")}`, { size: 8, color: MUTED, gap: 1 });
     w.y -= 6;
   }

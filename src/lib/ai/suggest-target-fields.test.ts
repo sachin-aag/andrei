@@ -114,6 +114,7 @@ const ALL_TYPES: readonly DocumentType[] = [
   "design_verification",
   "mechanical_design_verification",
   "quality_risk_assessment",
+  "biocompatibility_assessment",
   "equipment_lifecycle_report",
   "generic_document",
   "qualification_summary_report",

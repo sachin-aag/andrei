@@ -1,4 +1,5 @@
-import { catalogueRowsForSlot } from "@/lib/dossier/catalogue";
+import { catalogueRowsForSlot, formatCatalogueRef } from "@/lib/dossier/catalogue";
+import { activeFrameworks } from "@/lib/dossier/frameworks";
 import { docsInSlots, finding } from "@/lib/dossier/engine/checks/helpers";
 import { citeLine, docLabel, documentLines } from "@/lib/dossier/engine/text";
 import type { CheckContext, CheckRunResult } from "@/lib/dossier/engine/types";
@@ -14,7 +15,7 @@ export function checkSlots(ctx: CheckContext): CheckRunResult {
   const fileCount = ctx.documents.length;
   for (const slot of ctx.slots) {
     if (slot.state !== "missing" && slot.state !== "missing_confirmed") continue;
-    const rows = catalogueRowsForSlot(slot.key).map((row) => row.id);
+    const rows = catalogueRowsForSlot(slot.key, activeFrameworks(ctx.scope)).map((row) => formatCatalogueRef(row.framework, row.id));
     findings.push(
       finding({
         checkId: "SLOT",

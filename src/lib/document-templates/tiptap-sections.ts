@@ -818,6 +818,134 @@ export const RISK_FILE_TRANSFER_SECTIONS: readonly DemoTiptapSection[] = [
   ),
 ];
 
+export const BIOLOGICAL_EVALUATION_PLAN_SECTIONS: readonly DemoTiptapSection[] = [
+  sec(
+    "bep_purpose",
+    "Purpose and scope",
+    "Device family, lifecycle stage, and evaluation standards in scope.",
+    "Name the device/family, intended use, and whether this BEP covers design selection or finished-device evaluation."
+  ),
+  sec(
+    "bep_contact",
+    "Contact categorization",
+    "ISO 10993-1 contact nature and duration that drive endpoint selection.",
+    "Record nature of body contact, contact duration, and product class. Cite the matrix row used.",
+    ["Nature of contact", "Duration", "Product class", "Matrix basis", "Notes"]
+  ),
+  sec(
+    "bep_materials",
+    "Materials in scope",
+    "Patient-contacting and fluid-path materials covered by this plan.",
+    "List each material/grade with supplier and contact group.",
+    [
+      "Component / part",
+      "Material / grade",
+      "Supplier",
+      "Contact group",
+      "Regulatory flag",
+      "Notes",
+    ]
+  ),
+  sec(
+    "bep_endpoints",
+    "Endpoint plan",
+    "Which biological endpoints are required, waived, or deferred.",
+    "Mark each endpoint ● required, ◐ conditional, or – not applicable, with the test or waiver rationale.",
+    ["Endpoint", "Standard", "Need (●/◐/–)", "Test / waive", "Rationale"]
+  ),
+  sec(
+    "bep_chemistry",
+    "Chemistry and toxicology path",
+    "Extractables/leachables and toxicological risk assessment approach.",
+    "State extraction solvents, analytical methods, and how TRA will close gaps without defaulting to animal tests."
+  ),
+  sec(
+    "bep_schedule",
+    "Evidence schedule",
+    "What exists today, what must be generated, and who owns each gap.",
+    "List existing reports, planned studies, labs, and target dates.",
+    ["Evidence item", "Status", "Owner", "Lab / source", "Target date"]
+  ),
+  sec(
+    "bep_approvals",
+    "Approvals",
+    "BEP approval before testing or design freeze.",
+    "Record R&D, RA, and toxicology/biocompatibility sign-off.",
+    APPROVALS
+  ),
+];
+
+export const CHEMICAL_CHARACTERIZATION_REPORT_SECTIONS: readonly DemoTiptapSection[] =
+  [
+    sec(
+      "ccr_purpose",
+      "Purpose and scope",
+      "Which materials and contact conditions this characterization covers.",
+      "Name the device/family, materials, extraction conditions, and applicable standards (ISO 10993-18)."
+    ),
+    sec(
+      "ccr_samples",
+      "Sample description",
+      "Parts, lots, surface area, and extraction ratios.",
+      "Document sample identity, manufacturing state, and extraction ratio basis.",
+      [
+        "Sample ID",
+        "Part / material",
+        "Lot / rev",
+        "Surface area / mass",
+        "Extraction ratio",
+        "Notes",
+      ]
+    ),
+    sec(
+      "ccr_methods",
+      "Extraction and analytical methods",
+      "Solvents, temperatures, times, and instruments used.",
+      "List polar/mid-polar/non-polar extractions and GC-MS / LC-MS / ICP methods.",
+      [
+        "Method",
+        "Solvent / technique",
+        "Conditions",
+        "Instrument",
+        "LOD / LOQ",
+        "Reference",
+      ]
+    ),
+    sec(
+      "ccr_results",
+      "Extractables results",
+      "Identified and unidentified extractables above reporting thresholds.",
+      "Tabulate compounds with estimated concentration and confidence of identification.",
+      [
+        "Compound / UOI",
+        "CAS",
+        "Estimated conc.",
+        "Confidence",
+        "Method",
+        "Toxicology follow-up?",
+      ]
+    ),
+    sec(
+      "ccr_interpretation",
+      "Interpretation",
+      "How results feed the toxicological risk assessment and material selection.",
+      "State which extractables are of concern, which need TRA, and design implications."
+    ),
+    sec(
+      "ccr_limitations",
+      "Limitations and deviations",
+      "Method gaps, unidentified peaks, and protocol deviations.",
+      "Record unknowns above threshold, missing methods, and how they are controlled."
+    ),
+    sec(
+      "ccr_approvals",
+      "Approvals",
+      "Chemistry and RA acceptance of the characterization package.",
+      "Record analytical chemistry, toxicology, and RA sign-off.",
+      APPROVALS
+    ),
+  ];
+
 export const DEMO_TIPTAP_SECTIONS_BY_TEMPLATE_ID: Record<
   string,
   readonly DemoTiptapSection[]
@@ -836,6 +964,8 @@ export const DEMO_TIPTAP_SECTIONS_BY_TEMPLATE_ID: Record<
   "document-template-transfer": DOCUMENT_TEMPLATE_TRANSFER_SECTIONS,
   "dhf-dmr-transfer": DHF_DMR_TRANSFER_SECTIONS,
   "risk-file-transfer": RISK_FILE_TRANSFER_SECTIONS,
+  "biological-evaluation-plan": BIOLOGICAL_EVALUATION_PLAN_SECTIONS,
+  "chemical-characterization-report": CHEMICAL_CHARACTERIZATION_REPORT_SECTIONS,
 };
 
 const ALL_DEMO_TIPTAP_SECTIONS: readonly DemoTiptapSection[] = Object.values(

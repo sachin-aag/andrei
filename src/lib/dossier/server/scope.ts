@@ -83,6 +83,8 @@ const PREFILL_PRIORITY: { pattern: RegExp; rank: number }[] = [
   { pattern: /declaration[\s_-]*of[\s_-]*conformity|\bdoc\b|_doc_|eu[\s_-]*doc/i, rank: 2 },
   { pattern: /\bssp\b|_ssp|summary[\s_-]*of[\s_-]*safety/i, rank: 3 },
   { pattern: /label/i, rank: 4 },
+  // US: the 510(k) summary, Form 3881 and the cover letter carry the FDA identifiers.
+  { pattern: /510[\s_-]*\(?k\)?|form[\s_-]*3881|indications[\s_-]*for[\s_-]*use|cover[\s_-]*letter|estar/i, rank: 5 },
 ];
 const MAX_PREFILL_FILES = 15;
 

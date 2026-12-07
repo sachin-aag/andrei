@@ -2,16 +2,15 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
 import { requireDossierAccess } from "@/lib/dossier/server/dossiers";
-import { buildPatch, patchOptions } from "@/lib/dossier/server/patch";
+import { buildPatch, patchOptions, removeFindingFixes, saveResolution } from "@/lib/dossier/server/patch";
 import { dossiersDisabledResponse, jsonError } from "@/lib/dossier/server/route-helpers";
-import { removeStagedFix } from "@/lib/dossier/server/staged-fixes";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
 
 type Params = { params: Promise<{ dossierId: string; findingId: string }> };
 
-/** Can a tracked-change fix be drafted for this finding, and against which references. */
+/** What the reviewer can decide for this finding, and the documents each choice changes. */
 export async function GET(_req: Request, { params }: Params) {
   const disabled = dossiersDisabledResponse();
   if (disabled) return disabled;
@@ -24,14 +23,16 @@ export async function GET(_req: Request, { params }: Params) {
 }
 
 const bodySchema = z.object({
-  references: z.array(z.string().max(200)).max(20).default([]),
-  format: z.enum(["preview", "stage"]).default("preview"),
+  choice: z.string().max(300).nullable().default(null),
+  target: z.string().max(100).nullable().default(null),
+  format: z.enum(["preview", "stage", "choose"]).default("preview"),
 });
 
 /**
- * Preview the drafted edits, or apply them to the document's working copy
- * ("stage"). The tracked-change DOCX is downloaded from the Viewer, once
- * every fix for that document is in.
+ * "choose": keep the reviewer's choice (no document change). "preview":
+ * draft the edits one document needs under the choice. "stage": apply them
+ * to that document's working copy; the tracked-change DOCX is downloaded
+ * from the Viewer once every fix for it is in.
  */
 export async function POST(req: Request, { params }: Params) {
   const disabled = dossiersDisabledResponse();
@@ -41,11 +42,18 @@ export async function POST(req: Request, { params }: Params) {
   if (!access.ok) return jsonError(access.status, access.error);
   const parsed = bodySchema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return jsonError(400, "Invalid request");
+  if (parsed.data.format === "choose") {
+    if (!parsed.data.choice) return jsonError(400, "Choose an option");
+    const saved = await saveResolution({ user: access.user, dossier: access.dossier, findingId, choice: parsed.data.choice });
+    if (!saved.ok) return jsonError(saved.status, saved.error);
+    return NextResponse.json({ ok: true, removedFixes: saved.removedFixes, options: await patchOptions(access.dossier, findingId) });
+  }
   const result = await buildPatch({
     user: access.user,
     dossier: access.dossier,
     findingId,
-    references: parsed.data.references,
+    choice: parsed.data.choice,
+    targetVersionId: parsed.data.target,
     stage: parsed.data.format === "stage",
   });
   if (!result.ok) return jsonError(result.status, result.error);
@@ -53,15 +61,15 @@ export async function POST(req: Request, { params }: Params) {
   return NextResponse.json({ plan: result.plan, target: result.target, stagedId: result.stagedId });
 }
 
-/** Take this finding's fix out of the working copy. */
-export async function DELETE(_req: Request, { params }: Params) {
+/** Take this finding's fix out of one document's working copy (?target=versionId), or out of all. */
+export async function DELETE(req: Request, { params }: Params) {
   const disabled = dossiersDisabledResponse();
   if (disabled) return disabled;
   const { dossierId, findingId } = await params;
   const access = await requireDossierAccess(dossierId, await getCurrentUser(), "edit");
   if (!access.ok) return jsonError(access.status, access.error);
-  const options = await patchOptions(access.dossier, findingId);
-  if (!options?.staged) return jsonError(404, "No fix is applied for this finding");
-  await removeStagedFix(access.user, access.dossier, options.staged.id);
-  return NextResponse.json({ ok: true });
+  const removed = await removeFindingFixes(access.user, access.dossier, findingId, new URL(req.url).searchParams.get("target"));
+  if (removed == null) return jsonError(404, "Finding not found");
+  if (removed === 0) return jsonError(404, "No fix is applied for this finding");
+  return NextResponse.json({ ok: true, removed });
 }

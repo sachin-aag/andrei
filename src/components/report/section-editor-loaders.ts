@@ -43,6 +43,10 @@ function loadSectionEditorsUncached(
       return import("./sections/qra/qra-section-editors").then(
         (mod) => mod.QRA_SECTION_EDITORS
       );
+    case "biocompatibility_assessment":
+      return import("./sections/bio/bio-section-editors").then(
+        (mod) => mod.BIO_SECTION_EDITORS
+      );
     case "equipment_lifecycle_report":
       return import("./sections/elr/elr-section-editors").then(
         (mod) => mod.ELR_SECTION_EDITORS

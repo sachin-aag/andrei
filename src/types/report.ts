@@ -22,6 +22,10 @@ import {
   FIR_DEFAULT_METADATA,
   type FirMetadata,
 } from "@/lib/document-types/fir/sections";
+import {
+  BIO_DEFAULT_METADATA,
+  type BioMetadata,
+} from "@/lib/document-types/bio/sections";
 
 export type ReportRecord = {
   id: string;
@@ -79,6 +83,21 @@ export function designVerificationMetadata(report: {
   return {
     revision: meta.revision ?? "",
     productName: meta.productName ?? "",
+  };
+}
+
+export function bioMetadata(report: { metadata: ReportMetadata }): BioMetadata {
+  const meta = report.metadata as Partial<BioMetadata>;
+  return {
+    revision: meta.revision ?? BIO_DEFAULT_METADATA.revision,
+    deviceName: meta.deviceName ?? "",
+    deviceFamily: meta.deviceFamily ?? "",
+    indication: meta.indication ?? "",
+    regulatoryTargets:
+      meta.regulatoryTargets ?? BIO_DEFAULT_METADATA.regulatoryTargets,
+    evaluator: meta.evaluator ?? "",
+    developmentPhase:
+      meta.developmentPhase ?? BIO_DEFAULT_METADATA.developmentPhase,
   };
 }
 

@@ -6,6 +6,10 @@ import { cvpLegacySectionHasUserContent } from "@/lib/document-types/cvp/section
 import { DV_SECTION_LABELS } from "@/lib/document-types/design-verification/sections";
 import { GENERIC_DOCUMENT_SECTION_LABEL } from "@/lib/document-types/generic/sections";
 import { demoTiptapWorkspaceSections } from "@/lib/document-templates/tiptap-sections";
+import {
+  BIO_SECTION_KEYS,
+  BIO_SECTION_LABELS,
+} from "@/lib/document-types/bio/sections";
 import { VQ_SECTION_LABELS } from "@/lib/document-types/vq/sections";
 
 /** One row in the left-rail table of contents (Word-recipe hierarchy). */
@@ -359,6 +363,11 @@ const DEMO_SOFTWARE_DV_TOC: TableOfContentsEntry[] = [
   { label: DV_SECTION_LABELS.appendices, sectionKey: "appendices" },
 ];
 
+const BIO_TOC: TableOfContentsEntry[] = BIO_SECTION_KEYS.map((key) => ({
+  label: BIO_SECTION_LABELS[key],
+  sectionKey: key,
+}));
+
 const GENERIC_DOCUMENT_TOC: TableOfContentsEntry[] = [
   { label: GENERIC_DOCUMENT_SECTION_LABEL, sectionKey: "body" },
 ];
@@ -608,6 +617,8 @@ function reportTableOfContentsRecipe(
       return investigationTableOfContents(customerId);
     case "quality_risk_assessment":
       return QRA_TOC;
+    case "biocompatibility_assessment":
+      return BIO_TOC;
     case "equipment_lifecycle_report":
       return ELR_TOC;
     case "failure_investigation_report":

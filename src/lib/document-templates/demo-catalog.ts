@@ -1,8 +1,10 @@
 import type { DocumentType } from "@/db/schema";
 import {
   APPROVED_SUPPLIER_LIST_SECTIONS,
+  BIOLOGICAL_EVALUATION_PLAN_SECTIONS,
   CAPA_SECTIONS,
   CHANGE_CONTROL_SECTIONS,
+  CHEMICAL_CHARACTERIZATION_REPORT_SECTIONS,
   DESIGN_SPECS_SECTIONS,
   DFMEA_SECTIONS,
   DHF_DMR_TRANSFER_SECTIONS,
@@ -23,6 +25,7 @@ export const DEMO_TEMPLATE_SECTION_IDS = [
   "operations",
   "quality",
   "ma_integration",
+  "biocompatibility",
 ] as const;
 
 export type DemoTemplateSectionId = (typeof DEMO_TEMPLATE_SECTION_IDS)[number];
@@ -59,6 +62,12 @@ export const DEMO_TEMPLATE_SECTIONS: readonly DemoTemplateSection[] = [
     title: "M&A Integration",
     subtitle:
       "Post-acquisition transfer of QMS documents, design files, and manufacturing records",
+  },
+  {
+    id: "biocompatibility",
+    title: "Biocompatibility",
+    subtitle:
+      "Design-selection material assessment, ISO 10993 biological evaluation, and restricted-substance screens",
   },
 ];
 
@@ -1087,6 +1096,263 @@ Open items active in the acquirer QMS; closed history searchable; QA confirms re
 `,
 };
 
+const TOTAL_MATERIAL_ASSESSMENT: DemoDocumentTemplate = {
+  id: "total-material-assessment",
+  section: "biocompatibility",
+  title: "Total Material Assessment",
+  description:
+    "Design-selection biocompatibility and toxicology assessment across candidate materials (ISO 10993-1:2025, FDA 2023, EU MDR GSPR 10 / PFAS).",
+  documentType: "biocompatibility_assessment",
+  documentNoPlaceholder: "e.g. BA-2026-001",
+  previewLines: [
+    "Purpose & device",
+    "Contact categorization",
+    "Material inventory",
+    "Restricted substances / PFAS",
+    "Candidate comparison",
+  ],
+};
+
+const BIOLOGICAL_EVALUATION_PLAN: DemoDocumentTemplate = {
+  id: "biological-evaluation-plan",
+  section: "biocompatibility",
+  title: "Biological Evaluation Plan",
+  description:
+    "ISO 10993-1 endpoint plan for a device family before generating or waiving biological tests.",
+  documentType: "generic_document",
+  documentNoPlaceholder: "e.g. BEP-2026-001",
+  complete: true,
+  tiptapSections: BIOLOGICAL_EVALUATION_PLAN_SECTIONS,
+};
+
+const CHEMICAL_CHARACTERIZATION_REPORT: DemoDocumentTemplate = {
+  id: "chemical-characterization-report",
+  section: "biocompatibility",
+  title: "Chemical Characterization Report",
+  description:
+    "ISO 10993-18 extractables package that feeds toxicological risk assessment and material selection.",
+  documentType: "generic_document",
+  documentNoPlaceholder: "e.g. CCR-2026-001",
+  complete: true,
+  tiptapSections: CHEMICAL_CHARACTERIZATION_REPORT_SECTIONS,
+};
+
+const TOXICOLOGICAL_RISK_ASSESSMENT: DemoDocumentTemplate = {
+  id: "toxicological-risk-assessment",
+  section: "biocompatibility",
+  title: "Toxicological Risk Assessment",
+  description:
+    "ISO 10993-17 TRA of extractables/leachables to close biological endpoints without unnecessary animal testing.",
+  documentType: "generic_document",
+  documentNoPlaceholder: "e.g. TRA-2026-001",
+  outlineMarkdown: `# Toxicological Risk Assessment
+
+## 1. Purpose and scope
+Device/family, materials, and extractables dataset this TRA evaluates.
+
+## 2. Exposure assumptions
+Patient population, contact duration, worst-case dose, and margin of safety basis.
+
+## 3. Compound inventory
+Identified extractables/leachables above reporting threshold with estimated daily exposure.
+
+## 4. Hazard identification
+Toxicity endpoints, POD/TTC sources, and data gaps per compound.
+
+## 5. Risk characterization
+MOS / TTC outcomes and which compounds fail or need further work.
+
+## 6. Unidentified peaks
+How UOIs above threshold are bounded and whether additional ID work is required.
+
+## 7. Conclusions and follow-up
+Which biological endpoints the TRA supports, and residual testing or design actions.
+`,
+};
+
+const EXTRACTABLES_LEACHABLES_PROTOCOL: DemoDocumentTemplate = {
+  id: "extractables-leachables-protocol",
+  section: "biocompatibility",
+  title: "Extractables & Leachables Protocol",
+  description:
+    "Study protocol for controlled extractions and simulated-use leachables aligned to ISO 10993-18.",
+  documentType: "generic_document",
+  documentNoPlaceholder: "e.g. EL-2026-001",
+  outlineMarkdown: `# Extractables & Leachables Protocol
+
+## 1. Purpose and standards
+ISO 10993-18 (and related) objectives for this device family.
+
+## 2. Test articles
+Parts, lots, manufacturing state, sterilization, and packaging configuration.
+
+## 3. Extraction design
+Solvents, temperatures, times, agitation, and extraction ratios.
+
+## 4. Leachables design
+Simulated-use vehicle, contact time, and analytical monitoring plan.
+
+## 5. Analytical methods
+GC-MS, LC-MS, ICP, and other methods with LOD/LOQ targets.
+
+## 6. Acceptance and reporting
+Reporting thresholds, identification confidence rules, and TRA handoff.
+
+## 7. Responsibilities and schedule
+Lab, sponsor contacts, sample ship dates, and draft report date.
+`,
+};
+
+const MATERIAL_EQUIVALENCE_JUSTIFICATION: DemoDocumentTemplate = {
+  id: "material-equivalence-justification",
+  section: "biocompatibility",
+  title: "Material Equivalence Justification",
+  description:
+    "Justify bridging existing biological or chemical data when a material, supplier, or process changes.",
+  documentType: "generic_document",
+  documentNoPlaceholder: "e.g. MEJ-2026-001",
+  outlineMarkdown: `# Material Equivalence Justification
+
+## 1. Purpose
+Which existing data package is being bridged to which new material or process.
+
+## 2. Baseline vs candidate
+Composition, supplier, manufacturing, and contact role comparison.
+
+## 3. Differences that matter
+Colorants, additives, sterilization, surface area, and processing deltas.
+
+## 4. Data to bridge
+Prior chemical characterization, TRA, and biological tests claimed as applicable.
+
+## 5. Residual gaps
+New extractables work, TRA updates, or biological tests still required.
+
+## 6. Conclusion
+Accept bridge, accept with conditions, or reject and generate new evidence.
+`,
+};
+
+const RESTRICTED_SUBSTANCE_PFAS_SCREEN: DemoDocumentTemplate = {
+  id: "restricted-substance-pfas-screen",
+  section: "biocompatibility",
+  title: "Restricted Substance & PFAS Screen",
+  description:
+    "Screen materials for PFAS, CMR/ED, REACH, RoHS, and other market-access restricted substances before design lock.",
+  documentType: "generic_document",
+  documentNoPlaceholder: "e.g. RSS-2026-001",
+  outlineMarkdown: `# Restricted Substance & PFAS Screen
+
+## 1. Purpose and markets
+US, EU MDR, and other regions whose substance rules apply to this design.
+
+## 2. Bill of materials in scope
+Patient-contacting and fluid-path materials/components screened.
+
+## 3. Restricted-substance findings
+PFAS, CMR/ED, REACH SVHC, RoHS, latex, phthalates, and other flags.
+
+## 4. Supplier declarations
+CoC / composition declarations received vs still outstanding.
+
+## 5. Design implications
+Materials eliminated, derogation runway, or alternative path required.
+
+## 6. Follow-up actions
+Owners and dates for missing declarations, substitutions, or RA review.
+`,
+};
+
+const BIOLOGICAL_TESTING_SUMMARY: DemoDocumentTemplate = {
+  id: "biological-testing-summary",
+  section: "biocompatibility",
+  title: "Biological Testing Summary",
+  description:
+    "Consolidate completed ISO 10993 biological tests, waivers, and remaining gaps for a device family.",
+  documentType: "generic_document",
+  documentNoPlaceholder: "e.g. BTS-2026-001",
+  outlineMarkdown: `# Biological Testing Summary
+
+## 1. Purpose and device
+Device/family, contact category, and BEP revision this summary tracks.
+
+## 2. Completed tests
+Endpoint, standard, lab, report number, result, and date.
+
+## 3. Waivers and TRA-supported endpoints
+Endpoints closed without new animal or in vitro tests, with rationale.
+
+## 4. Open gaps
+Endpoints still required, planned studies, and blocking design decisions.
+
+## 5. Failures and investigations
+Any failed or inconclusive results and CAPA / redesign links.
+
+## 6. Conclusion
+Ready for design freeze / submission vs remaining work.
+`,
+};
+
+const BIOCOMPATIBILITY_CHANGE_IMPACT: DemoDocumentTemplate = {
+  id: "biocompatibility-change-impact",
+  section: "biocompatibility",
+  title: "Biocompatibility Change Impact",
+  description:
+    "Assess whether a material, supplier, process, or sterilization change reopens biological evaluation.",
+  documentType: "generic_document",
+  documentNoPlaceholder: "e.g. BCI-2026-001",
+  outlineMarkdown: `# Biocompatibility Change Impact
+
+## 1. Change description
+What changed (material, supplier, process, sterilization, packaging) and why.
+
+## 2. Affected contact materials
+Components and contact groups touched by the change.
+
+## 3. Prior evaluation status
+Existing BEP, chemical characterization, TRA, and biological tests on file.
+
+## 4. Impact analysis
+Whether composition, extractables, or contact conditions meaningfully change.
+
+## 5. Required actions
+No action, update screen only, new chemistry/TRA, or new biological tests.
+
+## 6. Decision and approvals
+RA / biocompatibility conclusion and link to ECO/change control.
+`,
+};
+
+const MATERIAL_COMPOSITION_DECLARATION: DemoDocumentTemplate = {
+  id: "material-composition-declaration",
+  section: "biocompatibility",
+  title: "Material Composition Declaration",
+  description:
+    "Supplier or internal declaration of formulation, additives, colorants, and master-file references for a contacting material.",
+  documentType: "generic_document",
+  documentNoPlaceholder: "e.g. MCD-2026-001",
+  outlineMarkdown: `# Material Composition Declaration
+
+## 1. Material identity
+Trade name, grade, CAS where applicable, supplier, and manufacturing site.
+
+## 2. Intended use on device
+Component(s), contact group, and sterilization method.
+
+## 3. Formulation disclosure
+Base polymer/metal/ceramic, additives, colorants, processing aids, and % w/w if known.
+
+## 4. Restricted substances
+PFAS, CMR/ED, REACH SVHC, RoHS, latex, phthalates — present / absent / unknown.
+
+## 5. Supporting files
+Master file / DMF / LoA, CoC, SDS, and prior biocompatibility letters.
+
+## 6. Declaration and signature
+Supplier or internal owner attestation and date.
+`,
+};
+
 export const BLANK_DOCUMENT_TEMPLATE: DemoDocumentTemplate = {
   id: "blank-document",
   section: "design",
@@ -1139,6 +1405,16 @@ export const DEMO_DOCUMENT_TEMPLATES: readonly DemoDocumentTemplate[] = [
   PROCESS_TEST_METHOD_TRANSFER,
   PART_BOM_MIGRATION,
   COMPLAINT_CAPA_MIGRATION,
+  TOTAL_MATERIAL_ASSESSMENT,
+  BIOLOGICAL_EVALUATION_PLAN,
+  CHEMICAL_CHARACTERIZATION_REPORT,
+  TOXICOLOGICAL_RISK_ASSESSMENT,
+  EXTRACTABLES_LEACHABLES_PROTOCOL,
+  MATERIAL_EQUIVALENCE_JUSTIFICATION,
+  RESTRICTED_SUBSTANCE_PFAS_SCREEN,
+  BIOLOGICAL_TESTING_SUMMARY,
+  BIOCOMPATIBILITY_CHANGE_IMPACT,
+  MATERIAL_COMPOSITION_DECLARATION,
   BLANK_DOCUMENT_TEMPLATE,
 ];
 

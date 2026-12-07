@@ -10,6 +10,7 @@ import { vendorQualificationDefinition } from "./vendor-qualification";
 import { failureInvestigationReportDefinition } from "./failure-investigation-report";
 import { qualificationSummaryReportDefinition } from "./qualification-summary-report";
 import { cleaningVerificationProtocolDefinition } from "./cleaning-verification-protocol";
+import { biocompatibilityAssessmentDefinition } from "./biocompatibility-assessment";
 import { isCvpPersistableSectionKey } from "./cvp/sections";
 import { demoTiptapWorkspaceSections } from "@/lib/document-templates/tiptap-sections";
 import type {
@@ -48,6 +49,8 @@ export function getDocumentType(type: DocumentType): DocumentTypeDefinition {
       return qualificationSummaryReportDefinition;
     case "cleaning_verification_protocol":
       return cleaningVerificationProtocolDefinition;
+    case "biocompatibility_assessment":
+      return biocompatibilityAssessmentDefinition;
     default: {
       const exhaustive: never = type;
       throw new Error(`Unknown document type: ${exhaustive}`);
@@ -68,7 +71,8 @@ export function resolveDocumentType(
     type === "vendor_qualification" ||
     type === "failure_investigation_report" ||
     type === "qualification_summary_report" ||
-    type === "cleaning_verification_protocol"
+    type === "cleaning_verification_protocol" ||
+    type === "biocompatibility_assessment"
   ) {
     return type;
   }

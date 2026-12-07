@@ -2,7 +2,8 @@ import { buildCheckContext } from "@/lib/dossier/engine/context";
 import { findingDocNumbers } from "@/lib/dossier/engine/fingerprint";
 import { runDossierChecks, type EngineResult } from "@/lib/dossier/engine/run";
 import type { CheckDocument, FindingDraft, LlmRunner } from "@/lib/dossier/engine/types";
-import { runLiveOnboarding } from "@/lib/dossier/eval/live-onboarding";
+import { runLiveOnboarding, type LiveOnboardingFile } from "@/lib/dossier/eval/live-onboarding";
+import type { PipelineResult } from "@/lib/dossier/classify/pipeline";
 import { MOCK_DOSSIER_SCOPE } from "@/lib/dossier/eval/mock-dossier";
 import type { EvalFinding } from "@/lib/dossier/eval/score-findings";
 import type { OnboardingScenario } from "@/lib/dossier/eval/score-onboarding";
@@ -23,7 +24,16 @@ export async function runLiveChecks(
   /** Swap document texts before the checks run (a patched re-upload in tests). */
   transform: (documents: CheckDocument[]) => CheckDocument[] = (documents) => documents
 ): Promise<{ engine: EngineResult; documents: CheckDocument[] }> {
-  const { result, files } = await runLiveOnboarding(scenario);
+  return runChecksOnOnboarding(await runLiveOnboarding(scenario), llm, scope, transform);
+}
+
+/** Every check on an onboarded file set, slots taken as the pipeline suggested them. */
+export async function runChecksOnOnboarding(
+  { result, files }: { result: PipelineResult; files: LiveOnboardingFile[] },
+  llm: LlmRunner | null,
+  scope: DossierScope,
+  transform: (documents: CheckDocument[]) => CheckDocument[] = (documents) => documents
+): Promise<{ engine: EngineResult; documents: CheckDocument[] }> {
   const currentIds = new Set(result.documents.map((doc) => doc.currentVersionId));
   const byId = new Map(files.map((file) => [file.id, file]));
   const titles = new Map(result.documents.map((doc) => [doc.docNumber, doc.title]));

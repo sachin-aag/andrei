@@ -8,6 +8,7 @@ import { formatCalendarDate, formatDate } from "@/lib/utils";
 import type { DocumentType, ReportStatus } from "@/db/schema";
 import { documentTypeShortLabel } from "@/lib/document-types";
 import { demoTemplateTitleFromMetadata } from "@/lib/document-templates";
+import { bioMetadata } from "@/types/report";
 
 function untitledFallback(documentType: DocumentType | undefined): string {
   switch (documentType) {
@@ -18,6 +19,8 @@ function untitledFallback(documentType: DocumentType | undefined): string {
       return "Untitled document";
     case "quality_risk_assessment":
       return "Untitled quality risk assessment";
+    case "biocompatibility_assessment":
+      return "Untitled biocompatibility assessment";
     case "equipment_lifecycle_report":
       return "Untitled equipment lifecycle report";
     case "vendor_qualification":
@@ -101,7 +104,11 @@ export function ReportCard({
 }) {
   const title =
     displayTitle ??
-    (report.documentNo || untitledFallback(report.documentType));
+    (report.documentNo ||
+      (report.documentType === "biocompatibility_assessment"
+        ? bioMetadata({ metadata: report.metadata ?? {} }).deviceName ||
+          untitledFallback(report.documentType)
+        : untitledFallback(report.documentType)));
   const typeLabel =
     demoTemplateTitleFromMetadata(report.metadata) ??
     (report.documentType

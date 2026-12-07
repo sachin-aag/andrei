@@ -12,8 +12,9 @@ const keys = (scope: Parameters<typeof requiredSlots>[0]) =>
   requiredSlots(scope).map((slot) => slot.key);
 
 describe("Module 2 slot taxonomy", () => {
-  it("has 28 scored slots plus the unscored QMS / not TD slot", () => {
-    expect(SCORED_SLOTS).toHaveLength(28);
+  it("has 28 Module 2 scored slots, 6 US submission slots and the unscored QMS / not TD slot", () => {
+    expect(SCORED_SLOTS.filter((s) => s.group !== "us_submission")).toHaveLength(28);
+    expect(SCORED_SLOTS.filter((s) => s.group === "us_submission")).toHaveLength(6);
     expect(DOSSIER_SLOTS.filter((slot) => !slot.scored).map((s) => s.key)).toEqual([
       "qms_not_td",
     ]);
@@ -66,8 +67,12 @@ describe("Module 2 slot taxonomy", () => {
   });
 
   it("never reports NB findings, FDA letters or QMS files as missing", () => {
-    for (const key of ["nb_findings", "fda_ai_letter", "qms_not_td"]) {
+    for (const key of ["nb_findings", "qms_not_td"]) {
       expect(slotApplicability(getSlot(key)!, { deviceClass: "C", flags: [] })).toBe("if_present");
     }
+    expect(slotApplicability(getSlot("fda_ai_letter")!, { deviceClass: "C", flags: [], markets: ["eu", "us"] })).toBe("if_present");
+    // Each market's letters belong to that market only.
+    expect(slotApplicability(getSlot("fda_ai_letter")!, { deviceClass: "C", flags: [] })).toBe("not_applicable");
+    expect(slotApplicability(getSlot("nb_findings")!, { deviceClass: "C", flags: [], markets: ["us"] })).toBe("not_applicable");
   });
 });

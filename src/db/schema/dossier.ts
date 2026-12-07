@@ -347,6 +347,15 @@ export type DossierCitation = {
   role: "deviation" | "reference" | "context";
 };
 
+export type DossierFindingResolution = {
+  choice: string;
+  label: string;
+  action: "edit" | "record";
+  byId: string;
+  byName: string;
+  at: string;
+};
+
 export const dossierFindings = pgTable(
   "dossier_findings",
   {
@@ -371,11 +380,15 @@ export const dossierFindings = pgTable(
     citations: jsonb("citations").$type<DossierCitation[]>().notNull().default([]),
     docNumbers: text("doc_numbers").array().notNull().default(sql`'{}'::text[]`),
     catalogueRefs: text("catalogue_refs").array().notNull().default(sql`'{}'::text[]`),
+    /** Markets the finding applies to ("eu", "us"); empty on findings from before plan 2 (EU). */
+    markets: text("markets").array().notNull().default(sql`'{}'::text[]`),
     state: dossierFindingStateEnum("state").notNull().default("open"),
     reviewerId: text("reviewer_id"),
     reviewerName: text("reviewer_name"),
     reviewNote: text("review_note"),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    /** Which side the reviewer took (patch/choices.ts), carried across snapshots like the review. */
+    resolution: jsonb("resolution").$type<DossierFindingResolution>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({
@@ -446,7 +459,8 @@ export const dossierStagedFixes = pgTable(
   },
   (t) => ({
     byVersion: index("dossier_staged_fixes_version_idx").on(t.versionId),
-    oneByFinding: uniqueIndex("dossier_staged_fixes_finding_unique").on(t.findingId),
+    /** One fix per finding and document: a choice may change several documents. */
+    oneByFindingAndVersion: uniqueIndex("dossier_staged_fixes_finding_version_unique").on(t.findingId, t.versionId),
   })
 );
 
