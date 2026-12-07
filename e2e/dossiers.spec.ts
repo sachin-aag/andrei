@@ -227,6 +227,8 @@ test.describe("dossiers", () => {
     const confirm = page.getByRole("button", { name: "Confirm scope" });
     await confirm.click();
     await expect(page.getByTestId("dossier-scope-missing")).toContainText("Manufacturer, Basic UDI-DI");
+    // Missing-field feedback lives in the footer. A toast here covers Confirm (bottom-right).
+    await expect(page.locator("[data-sonner-toast]")).toHaveCount(0);
     await expect(form.locator('[data-missing="true"]')).toHaveCount(4);
     await expect(page.getByTestId("dossier-scope-status")).toContainText("Not confirmed");
 

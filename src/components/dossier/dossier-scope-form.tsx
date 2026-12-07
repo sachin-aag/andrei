@@ -242,7 +242,7 @@ export function DossierScopeForm({
   async function confirmScope() {
     if (missing.length > 0) {
       setShowMissing(true);
-      toast.error(`Fill in ${missing.join(", ")} to confirm the scope`);
+      // Keep this in the footer, not a toast: bottom-right toasts sit on Confirm.
       requestAnimationFrame(() => {
         const first = document.querySelector<HTMLElement>('[data-missing="true"]');
         first?.scrollIntoView({ behavior: "smooth", block: "center" });
