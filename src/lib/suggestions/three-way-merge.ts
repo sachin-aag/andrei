@@ -61,7 +61,7 @@ function parkCitations(field: FieldContent): FieldContent {
  * Index pairs of a longest common subsequence. The shared prefix and suffix
  * are trimmed first so a local edit in a long field stays cheap.
  */
-function lcsPairs(a: readonly string[], b: readonly string[]): Map<number, number> {
+export function lcsPairs(a: readonly string[], b: readonly string[]): Map<number, number> {
   const pairs = new Map<number, number>();
   let start = 0;
   while (start < a.length && start < b.length && a[start] === b[start]) {
