@@ -281,6 +281,40 @@ describe("locator — locateEdit / probe", () => {
   });
 });
 
+describe("locator — insert that restates its anchor", () => {
+  const text =
+    "Existing supplier data will be reviewed before any new testing is commissioned. Endpoints follow.";
+
+  it("replaces the anchor when the insert repeats it, trailing period included", () => {
+    const located = locateEdit(text, {
+      anchorText: "before any new testing is commissioned.",
+      deleteText: "",
+      insertText:
+        "before any new testing is commissioned. The evaluation is repeated if materials change.",
+    });
+    expect(located.status).toBe("located");
+    if (located.status !== "located") return;
+    expect(located.deleteStart).toBe(located.anchorStart);
+    expect(applyEditToPlainText(text, {
+      anchorText: "before any new testing is commissioned.",
+      deleteText: "",
+      insertText:
+        "before any new testing is commissioned. The evaluation is repeated if materials change.",
+    }).text.split("before any new testing").length - 1).toBe(1);
+  });
+
+  it("still appends when the insert only shares a prefix word", () => {
+    const located = locateEdit(text, {
+      anchorText: "before any new testing is commissioned.",
+      deleteText: "",
+      insertText: "before any new testing is commissionedx and more.",
+    });
+    expect(located.status).toBe("located");
+    if (located.status !== "located") return;
+    expect(located.deleteStart).toBe(located.anchorEnd);
+  });
+});
+
 describe("locator — apply (gate ≡ apply)", () => {
   it("probe status matches apply status for rich and plain", () => {
     const doc: JSONContent = {

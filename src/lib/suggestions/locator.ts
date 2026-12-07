@@ -724,7 +724,10 @@ function insertRestatesUniqueAnchor(anchor: string, insert: string): boolean {
     .trim();
   const i = tableMentionAgnostic(insert);
   if (a.length < 24) return false;
-  return i === a || i.startsWith(`${a} `);
+  // The anchor's own trailing punctuation was dropped above, so the insert
+  // may continue with it: "…commissioned. The next sentence" restates
+  // "…commissioned." just as much as "…commissioned The next sentence".
+  return i.startsWith(a) && /^[.,;:]*(\s|$)/.test(i.slice(a.length));
 }
 
 export function locateEdit(text: string, edit: SuggestionEdit): LocateResult {
