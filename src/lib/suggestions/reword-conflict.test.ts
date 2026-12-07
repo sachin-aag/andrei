@@ -181,3 +181,18 @@ describe("Apply all with two rewordings of one sentence", () => {
     expect(live(getRichFieldValue(result.nextSection, "narrative"))).toContain(FORMAL);
   });
 });
+
+describe("conflict passages", () => {
+  it("shows two inserts at the same spot with the sentence they follow", () => {
+    const formal = `${ORIGINAL}This document defines the evaluation.`;
+    const concise = `${ORIGINAL}This document covers safety.`;
+    const result = mergeField(doc(ORIGINAL), doc(formal), doc(concise));
+    expect(result.status).toBe("conflict");
+    if (result.status !== "conflict") return;
+    expect(result.conflicts[0]).toMatchObject({
+      baseText: ORIGINAL,
+      currentText: formal,
+      intentText: concise,
+    });
+  });
+});

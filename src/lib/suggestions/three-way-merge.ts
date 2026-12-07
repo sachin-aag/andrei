@@ -240,25 +240,35 @@ function mergeInline(
 ): JSONContent[] {
   const regions = diff3Regions(base, current, intent, (t) => t.key);
   const sentence = sentenceNumbers(base);
-  const placed: Array<{ region: Diff3Region<InlineToken>; sentences: number[] }> = [];
+  // `near`: sentences a pure insertion sits between, to show it in context.
+  const placed: Array<{
+    region: Diff3Region<InlineToken>;
+    sentences: number[];
+    near: number[];
+  }> = [];
   let at = 0;
   for (const region of regions) {
     if (region.stable) {
-      placed.push({ region, sentences: [sentence[at]!] });
+      placed.push({ region, sentences: [sentence[at]!], near: [sentence[at]!] });
       at += 1;
       continue;
     }
     const length = region.base.length;
     let sentences: number[];
+    let near: number[];
     if (length > 0) {
       sentences = [...new Set(sentence.slice(at, at + length))];
+      near = sentences;
     } else {
       // A pure insertion belongs to a sentence only when it lands inside one.
       const left = at > 0 ? sentence[at - 1] : undefined;
       const right = at < base.length ? sentence[at] : undefined;
       sentences = left !== undefined && left === right ? [left] : [];
+      near = [...new Set([left, right].filter((n): n is number => n !== undefined))];
+      if (sentences.length === 0 && left !== undefined) near = [left];
+      else if (sentences.length === 0 && right !== undefined) near = [right];
     }
-    placed.push({ region, sentences });
+    placed.push({ region, sentences, near });
     at += length;
   }
 
@@ -299,25 +309,27 @@ function mergeInline(
     if (rewords(byCurrent.get(s), s) || rewords(byIntent.get(s), s)) conflicted.add(s);
   }
 
-  for (const s of conflicted) {
+  // The conflicting passage as whole sentences, each side's version.
+  const passage = (blockId: string, within: number[], self?: Diff3Region<InlineToken>) => {
     const text = (pick: "base" | "current" | "intent") =>
       placed
-        .filter((p) => p.sentences.includes(s))
+        .filter((p) => p.region === self || p.sentences.some((n) => within.includes(n)))
         .map(({ region }) =>
           region.stable ? (region[pick].node.text ?? "") : tokensText(region[pick])
         )
         .join("")
         .trim();
     ctx.conflicts.push({
-      blockId: `${label}@s${s}`,
+      blockId,
       baseText: text("base"),
       currentText: text("current"),
       intentText: text("intent"),
     });
-  }
+  };
+  for (const s of conflicted) passage(`${label}@s${s}`, [s]);
 
   const out: JSONContent[] = [];
-  for (const { region, sentences } of placed) {
+  for (const { region, sentences, near } of placed) {
     if (region.stable) {
       const restyled =
         marksKey(region.current.node) === marksKey(region.base.node) &&
@@ -333,12 +345,7 @@ function mergeInline(
     } else if (sameKeys(region.intent, region.base) || sameKeys(region.current, region.intent)) {
       out.push(...region.current.map((t) => t.node));
     } else {
-      ctx.conflicts.push({
-        blockId: `${label}@${region.at}`,
-        baseText: tokensText(region.base),
-        currentText: tokensText(region.current),
-        intentText: tokensText(region.intent),
-      });
+      passage(`${label}@${region.at}`, near, region);
       out.push(...winner.map((t) => t.node));
     }
   }
