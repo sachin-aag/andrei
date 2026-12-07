@@ -45,4 +45,17 @@ describe("buildInactiveSuggestionCss", () => {
     expect(hidingRules).not.toContain(".suggestion-image-delete");
     expect(css).toContain(".suggestion-image-delete-ai");
   });
+
+  it("never neutralises accepted marks (tracked changes already applied)", () => {
+    const css = buildInactiveSuggestionCss("eval-1");
+    const selectors = css
+      .split("}")
+      .flatMap((block) => (block.split("{")[0] ?? "").split(","))
+      .map((sel) => sel.trim())
+      .filter((sel) => sel.includes('[data-suggestion-author="ai"]'));
+    expect(selectors.length).toBeGreaterThan(0);
+    for (const selector of selectors) {
+      expect(selector).toContain(':not([status="accepted"])');
+    }
+  });
 });
