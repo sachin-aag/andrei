@@ -115,6 +115,9 @@ describe("slot rules", () => {
       expect(suggestions.map((s) => s.slot), title).toEqual([slot]);
     }
     expect(suggestSlots({ ...base, filename: "s.docx", title: "Shelf-life study report", docNumber: null, product: "md" }).map((s) => s.slot)).toEqual(["shelf_life"]);
+    // Titles from a real MDR dossier (QA on PR 519) that used to stay unclassified.
+    expect(suggestSlots({ ...base, filename: "s.docx", title: "Shelf life and lifetime report", docNumber: null, product: "md" }).map((s) => s.slot)).toEqual(["shelf_life"]);
+    expect(suggestSlots({ ...base, filename: "d.docx", title: "Design and manufacturing information", docNumber: null, product: "md" }).map((s) => s.slot).sort()).toEqual(["design", "manufacturing"]);
     expect(suggestSlots({ ...base, filename: "s.docx", title: "Shelf-life study report", docNumber: null }).map((s) => s.slot)).toEqual(["stability"]);
     expect(suggestSlots({ ...base, filename: "p.docx", title: "Performance evaluation report", docNumber: null, product: "md" })).toEqual([]);
   });

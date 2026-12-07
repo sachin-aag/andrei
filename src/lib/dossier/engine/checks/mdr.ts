@@ -25,11 +25,14 @@ function sectionLines(doc: CheckDocument, title: RegExp): { text: string; line: 
     .filter((l) => l.text.length > 0);
 }
 
-/** Bulleted items ("- …", "• …") of the sections whose title matches. */
+/** A list marker: typed "- " / "• ", or a Word bullet or number written in by docx-numbering ("1.", "a)", "ii."). */
+const LIST_MARKER = /^(?:[-•–▪◦·]|\(?(?:\d{1,2}|[a-z]|[ivx]{1,4})[.)])\s+/i;
+
+/** List items of the sections whose title matches. */
 function listItems(doc: CheckDocument, title: RegExp): { text: string; line: number }[] {
   return sectionLines(doc, title)
-    .filter((l) => /^[-•–]\s+/.test(l.text))
-    .map((l) => ({ text: l.text.replace(/^[-•–]\s+/, "").replace(/[.;]$/, ""), line: l.line }));
+    .filter((l) => LIST_MARKER.test(l.text))
+    .map((l) => ({ text: l.text.replace(LIST_MARKER, "").replace(/[.;]$/, ""), line: l.line }));
 }
 
 const STOP = new Set(["the", "a", "an", "of", "to", "at", "in", "on", "or", "and", "with", "for", "from", "up", "by"]);
@@ -46,7 +49,24 @@ const fullText = (doc: CheckDocument) => documentLines(doc).lines.join("\n");
 
 // ── Outcome claims (M-01, M-04) ─────────────────────────────────────────
 
-const OUTCOME = /\b(fusion|revision|reoperation|reintervention|success|survival|complication|infection|subsidence|migration|adverse event)s?\b[^%\n]{0,40}\brates?\b|\b(survivorship|success rate)\b/i;
+// Outcome words across device families: orthopaedic / spine, surgical
+// energy (haemostasis, thermal injury), cardiovascular (patency, restenosis),
+// wound and general surgery.
+const OUTCOME_WORDS =
+  "fusion|revision|reoperation|re-?intervention|success|survival|complication|infection|subsidence|migration|adverse event|serious adverse event|" +
+  "ha?emostasis|thermal (?:injury|injuries|spread|damage)|burn|bleeding|re-?bleeding|bleed|perforation|mortality|death|seroma|haematoma|hematoma|" +
+  "restenosis|patency|occlusion|thrombosis|stenosis|explant|malfunction|device failure|conversion|leak|dehiscence|recurrence|healing|wound healing|pain relief";
+const OUTCOME = new RegExp(`\\b(${OUTCOME_WORDS})s?\\b[^%\\n]{0,40}\\brates?\\b|\\brates? of (${OUTCOME_WORDS})\\b|\\b(survivorship|success rate)\\b`, "i");
+
+/** One key per outcome whatever the spelling: "hemostasis" = "haemostasis", "re-intervention" = "reintervention". */
+const outcomeKey = (word: string) =>
+  word
+    .toLowerCase()
+    .replace(/^hemo/, "haemo")
+    .replace(/^hematoma/, "haematoma")
+    .replace(/-/g, "")
+    .replace(/thermal (injury|injuries|spread|damage)/, "thermal injury")
+    .replace(/(?<!si)s$/, ""); // "complications" → "complication", "haemostasis" stays
 const PERCENT = /(\d+(?:[.,]\d+)?)\s?%/;
 
 export type OutcomeClaim = Hit & { outcome: string; percent: number };
@@ -58,7 +78,7 @@ export function outcomeClaims(doc: CheckDocument): OutcomeClaim[] {
   lines.forEach((line, index) => {
     const outcome = OUTCOME.exec(line);
     if (!outcome) return;
-    const key = (outcome[1] ?? outcome[2] ?? "").toLowerCase().replace(/s$/, "");
+    const key = outcomeKey(outcome[1] ?? outcome[2] ?? outcome[3] ?? "");
     const inline = PERCENT.exec(line.slice(outcome.index));
     const next = !inline && PERCENT.exec(lines[index + 1] ?? "");
     const match = inline || next;
@@ -349,21 +369,28 @@ const methodsIn = (line: string) => METHODS.filter((m) => m.pattern.test(line)).
 
 export function checkSterilisation(ctx: CheckContext): CheckRunResult {
   if (!ctx.scope.flags.includes("sterile")) return { checkId: "M-06", findings: [], skipped: "The scope does not claim a sterile device." };
-  const validation = docBySlot(ctx, "sterilisation_validation");
+  // A system can hold parts sterilised differently (steam-sterilised reusable
+  // forceps, an EO-sterilised single-use pencil): every method a validation
+  // report validates counts, across all of them. Negated mentions ("EO was
+  // not used") do not.
+  const validations = docsInSlots(ctx, ["sterilisation_validation"]);
+  const validation = validations[0] ?? docBySlot(ctx, "sterilisation_validation");
   const findings: FindingDraft[] = [];
-  let validated: { method: Method; line: number } | null = null;
-  if (validation) {
-    const lines = documentLines(validation).lines;
-    for (let i = 0; i < lines.length && !validated; i += 1) {
-      const found = methodsIn(lines[i]!);
-      if (found.length) validated = { method: found[0]!, line: i };
-    }
+  const validatedMethods = new Map<Method, { doc: CheckDocument; line: number }>();
+  for (const doc of validations.length ? validations : validation ? [validation] : []) {
+    documentLines(doc).lines.forEach((line, i) => {
+      if (/(not|no|never|instead of|rather than|unlike|excluded)/i.test(line)) return;
+      for (const method of methodsIn(line)) if (!validatedMethods.has(method)) validatedMethods.set(method, { doc, line: i });
+    });
   }
+  const first = [...validatedMethods.entries()][0];
+  const validated: { method: Method; line: number; doc: CheckDocument } | null = first ? { method: first[0], ...first[1] } : null;
+  const validatedList = [...validatedMethods.keys()].join(" and ");
   const labels = docsInSlots(ctx, ["labels"]);
   for (const doc of uniqueByVersion([...labels, ...docsInSlots(ctx, ["ifu", "device_description"])])) {
     const lines = documentLines(doc).lines;
     const wrong = validated
-      ? lines.flatMap((l, i) => (/steril/i.test(l) || /^STERILE\b/.test(l) || METHODS.some((m) => m.pattern.test(l)) ? methodsIn(l).filter((m) => m !== validated!.method).map((m) => ({ i, m })) : []))
+      ? lines.flatMap((l, i) => (/steril/i.test(l) || /^STERILE\b/.test(l) || METHODS.some((m) => m.pattern.test(l)) ? methodsIn(l).filter((m) => !validatedMethods.has(m)).map((m) => ({ i, m })) : []))
       : [];
     if (wrong.length > 0) {
       findings.push(
@@ -373,10 +400,10 @@ export function checkSterilisation(ctx: CheckContext): CheckRunResult {
           kind: "inconsistent",
           fieldType: "sterilisation_method",
           subjectKey: name(doc),
-          title: `${name(doc)} gives the sterilisation method as ${wrong[0]!.m}; the validation is ${validated!.method}`,
-          message: `${docLabel(doc)} states "${lines[wrong[0]!.i]}". ${docLabel(validation!)} validates ${validated!.method}. The label must show the sterilisation method actually used (Annex I 23.2(l)), and it must be the validated one (Annex II 6.2(e)).`,
-          referenceValue: validated!.method,
-          citations: [...wrong.map((w) => citeLine(doc, w.i, "deviation", { value: w.m })), citeLine(validation!, validated!.line, "reference", { value: validated!.method })],
+          title: `${name(doc)} gives the sterilisation method as ${wrong[0]!.m}; the validation is ${validatedList}`,
+          message: `${docLabel(doc)} states "${lines[wrong[0]!.i]}". ${docLabel(validated!.doc)} validates ${validatedList}. The label must show the sterilisation method actually used (Annex I 23.2(l)), and it must be the validated one (Annex II 6.2(e)).`,
+          referenceValue: validatedList,
+          citations: [...wrong.map((w) => citeLine(doc, w.i, "deviation", { value: w.m })), citeLine(validated!.doc, validated!.line, "reference", { value: validated!.method })],
           catalogueRefs: ["mdr:I-23.2(l)", "mdr:II-6.2(e)"],
         })
       );
@@ -559,14 +586,37 @@ export function checkImplantCard(ctx: CheckContext): CheckRunResult {
 
 // ── M-10: measuring accuracy = metrology evidence ──────────────────────
 
-const ACCURACY = /\baccura(?:cy|te)\b[^\n±]{0,40}±\s*(\d+(?:[.,]\d+)?)\s*(%|[A-Za-zµ/°]+)/i;
+const ACCURACY = /\b(?:accura(?:cy|te)|tolerance)\b[^\n±]{0,40}±\s*(\d+(?:[.,]\d+)?)\s*(%|[A-Za-zµ/°]+)/i;
+const VALUE_CELL = /^[^A-Za-z±]{0,3}±\s*(\d+(?:[.,]\d+)?)\s*(%|[A-Za-zµ/°]+)/;
+
+/**
+ * The first accuracy statement: "Accuracy: ±10 %" on one line, or a table
+ * row whose cells come out as separate lines ("Output power accuracy",
+ * "±10 %"). `label` widens what names the row (the evidence may say
+ * "maximum deviation" or "measured error").
+ */
+function accuracyStatement(doc: CheckDocument, label = /\b(accura(?:cy|te)|tolerance)\b/i): { i: number; m: RegExpExecArray } | null {
+  const lines = documentLines(doc).lines;
+  for (let i = 0; i < lines.length; i += 1) {
+    const inline = ACCURACY.exec(lines[i]!);
+    if (inline) return { i, m: inline };
+    if (!label.test(lines[i]!)) continue;
+    // A row label, then its value cell within the next few cells (a unit cell may sit between).
+    for (let j = i + 1; j <= Math.min(lines.length - 1, i + 3); j += 1) {
+      const cell = VALUE_CELL.exec(lines[j]!);
+      if (cell) return { i: j, m: cell };
+      if (/[a-z]{4,}/i.test(lines[j]!) && !/^\(?[A-Za-zµ%/° ]{1,12}\)?$/.test(lines[j]!)) break;
+    }
+  }
+  return null;
+}
 
 export function checkMeasuringAccuracy(ctx: CheckContext): CheckRunResult {
   if (!ctx.scope.flags.includes("measuring")) return { checkId: "M-10", findings: [], skipped: "The scope has no measuring function." };
   const ifu = docBySlot(ctx, "ifu");
   const report = docBySlot(ctx, "measuring_accuracy");
   if (!ifu) return { checkId: "M-10", findings: [], skipped: "No IFU." };
-  const claim = documentLines(ifu).lines.map((l, i) => ({ i, m: ACCURACY.exec(l) })).find((x) => x.m);
+  const claim = accuracyStatement(ifu);
   const findings: FindingDraft[] = [];
   if (!claim) {
     findings.push(
@@ -585,7 +635,7 @@ export function checkMeasuringAccuracy(ctx: CheckContext): CheckRunResult {
     );
     return { checkId: "M-10", findings, skipped: null };
   }
-  const evidence = report ? documentLines(report).lines.map((l, i) => ({ i, m: ACCURACY.exec(l) })).find((x) => x.m) : null;
+  const evidence = report ? accuracyStatement(report, /\b(accura(?:cy|te)|tolerance|deviation|measured error|max(?:imum)? error)\b/i) : null;
   if (!report || !evidence) return { checkId: "M-10", findings, skipped: "No measuring accuracy evidence to compare with." };
   const claimed = parseNumber(claim.m![1]!.replace(",", "."));
   const shown = parseNumber(evidence.m![1]!.replace(",", "."));

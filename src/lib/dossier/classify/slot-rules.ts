@@ -26,8 +26,8 @@ const TITLE_RULES: readonly { slot: string; pattern: RegExp }[] = [
   { slot: "ifu", pattern: /\b(instructions for use|ifu|package insert|kit handbook)\b/i },
   { slot: "eu_doc", pattern: /\bdeclaration of conformity\b/i },
   { slot: "ssp", pattern: /\b(summary of safety and performance|ssp)\b/i },
-  { slot: "design", pattern: /\b(design (and development|specification|history)|critical ingredients?|bill of materials|algorithm description)\b/i },
-  { slot: "manufacturing", pattern: /\b(manufacturing (process|description|sites?)|site list|production process)\b/i },
+  { slot: "design", pattern: /\b(design (and development|and manufactur(ing|e)( information)?|specification|history)|critical ingredients?|bill of materials|algorithm description)\b/i },
+  { slot: "manufacturing", pattern: /\b(manufacturing (process|description|information|sites?)|design and manufactur(ing|e)|site list|production process)\b/i },
   { slot: "gspr_checklist", pattern: /\b(gspr|general safety and performance requirements|essential requirements checklist)\b/i },
   { slot: "risk_management", pattern: /\b(risk management|risk analysis|benefit[- ]risk|fmea|hazard analysis)\b/i },
   {
@@ -54,7 +54,7 @@ const TITLE_RULES: readonly { slot: string; pattern: RegExp }[] = [
   { slot: "pmcf", pattern: /\b(pmcf|post[- ]market clinical follow[- ]up)\b/i },
   { slot: "biological_evaluation", pattern: /\b(biological evaluation|biocompatibility)\b/i },
   { slot: "sterilisation_validation", pattern: /\b(sterili[sz]ation (and packaging )?validation|sterile barrier)\b/i },
-  { slot: "shelf_life", pattern: /\b(shelf[- ]life (and ageing |and aging )?(study|report|studies)|(accelerated|real[- ]time) ag(e)?ing)\b/i },
+  { slot: "shelf_life", pattern: /\b(shelf[- ]life (and (ageing|aging|lifetime|expected lifetime|service life) )?(study|report|studies|justification)|(accelerated|real[- ]time) ag(e)?ing|(expected |device |service )?lifetime (report|study|justification|verification))\b/i },
   { slot: "software_lifecycle", pattern: /\b(iec 62304|software (lifecycle|life cycle))\b/i },
   { slot: "usability", pattern: /\b(usability engineering|human factors|iec 62366)\b/i },
   { slot: "preclinical_testing", pattern: /\b(bench (testing|test report)|pre-?clinical (testing|evaluation)|design verification report)\b/i },
@@ -87,6 +87,8 @@ const REFERENCE_RULES: readonly { slot: string; pattern: RegExp }[] = [
   { slot: "cer", pattern: /Annex XIV Part A|Article 61/i },
   { slot: "pmcf", pattern: /Annex XIV Part B/i },
   { slot: "eu_doc", pattern: /Annex IV\b/i },
+  { slot: "design", pattern: /Annex II 3(\b|\.)/i },
+  { slot: "manufacturing", pattern: /Annex II 3(\b|\.)/i },
 ];
 
 /**

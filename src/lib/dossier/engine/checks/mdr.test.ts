@@ -32,6 +32,15 @@ describe("MDR check parsers", () => {
       ["revision", 2.1],
     ]);
   });
+
+  it("reads outcome words outside spine and ortho, one key per spelling", () => {
+    const claims = outcomeClaims(doc(["Hemostasis rate: 97.5 %.", "Thermal injury rate 1.2 %", "Rate of haemostasis at 30 s", "96 %"].join("\n")));
+    expect(claims.map((c) => [c.outcome, c.percent])).toEqual([
+      ["haemostasis", 97.5],
+      ["thermal injury", 1.2],
+      ["haemostasis", 96],
+    ]);
+  });
 });
 
 describe("MDR checks on variants of the MDR mock", () => {
@@ -76,6 +85,30 @@ describe("MDR checks on variants of the MDR mock", () => {
       )
     );
     expect(await titles(spec, "M-10")).toEqual(["The IFU claims accuracy ±0.1 mm; the metrology evidence shows ±0.2 mm"]);
+  });
+
+  it("M-10: an accuracy claim in a table row (cells read as separate lines)", async () => {
+    const spec = variant((s) =>
+      withDoc(
+        editDoc({ ...s, scope: { ...s.scope, flags: [...s.scope.flags, "measuring"] } }, "ND-MD-201", (b) => [...b, { heading: "16 Technical data" }, { table: [["Parameter", "Value"], ["Output power accuracy", "±10 %"]] }]),
+        { file: "v1/31_ND-MD-606_Measuring_accuracy_report.docx", docNumber: "ND-MD-606", title: "Measuring function accuracy report", revision: "1", issueDate: "2026-08-01", slots: ["measuring_accuracy"], blocks: [{ heading: "1 Result" }, { table: [["Setting", "Maximum deviation"], ["40 W cut", "±14.6 %"]] }] }
+      )
+    );
+    expect(await titles(spec, "M-10")).toEqual(["The IFU claims accuracy ±10 %; the metrology evidence shows ±14.6 %"]);
+  });
+
+  it("M-06: parts sterilised by different validated methods are not flagged", async () => {
+    const steam = "Reusable forceps: steam sterilise at 134 °C for 3 minutes before each use.";
+    const spec = variant((s) =>
+      withDoc(
+        editDoc(s, "ND-MD-201", (b) => [...b, { heading: "16 Reprocessing" }, { p: steam }]),
+        { file: "v1/32_ND-MD-607_Steam_sterilisation_validation.docx", docNumber: "ND-MD-607", title: "Steam sterilisation validation (reusable instruments)", revision: "1", issueDate: "2026-08-01", slots: ["sterilisation_validation"], blocks: [{ heading: "1 Method" }, { p: "Moist heat (steam) sterilisation per ISO 17665-1, 134 °C, 3 min; SAL 10⁻⁶." }] }
+      )
+    );
+    const found = await titles(spec, "M-06");
+    expect(found.filter((t) => t.startsWith("ND-MD-201"))).toEqual([]);
+    // The planted EO label is still caught: EO is validated nowhere.
+    expect(found.some((t) => /ethylene oxide/.test(t))).toBe(true);
   });
 
   it("MDR checks do not run on an IVD dossier", async () => {

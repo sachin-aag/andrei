@@ -170,6 +170,12 @@ export function phraseDiff(reference: string, other: string): { added: string[];
   return { added, removed };
 }
 
+/** The labelling rule for the intended use: 809.10(b)(2) is the IVD package insert; a device's is 801.109(c) (Rx) or 801.5 (adequate directions, OTC). */
+function labellingRef(ctx: CheckContext): string {
+  if (ctx.scope.product !== "md") return "us:809.10(b)(2)";
+  return ctx.scope.us.useType === "otc" ? "us:801.5" : "us:801.109(c)";
+}
+
 export function checkIndicationsForUse(ctx: CheckContext): CheckRunResult {
   const form = docsInSlots(ctx, ["us_indications_form"])[0];
   const formText = form ? indicationParagraph(form) : null;
@@ -197,7 +203,7 @@ export function checkIndicationsForUse(ctx: CheckContext): CheckRunResult {
           citeLine(doc, found.line, "deviation", { quote: found.text }),
           ...(form && formText && form.versionId !== doc.versionId ? [citeLine(form, formText.line, "reference", { quote: formText.text })] : []),
         ],
-        catalogueRefs: ["us:IFU-3881", doc.slots.includes("us_510k_summary") ? "us:807.92(a)(5)" : "us:809.10(b)(2)"],
+        catalogueRefs: ["us:IFU-3881", doc.slots.includes("us_510k_summary") ? "us:807.92(a)(5)" : labellingRef(ctx)],
       })
     );
   }
@@ -352,7 +358,7 @@ export function checkPerformanceClaims(ctx: CheckContext): CheckRunResult {
             citeLine(ref.doc, ref.claim.line, "reference", { value: ref.claim.text })
           ),
         ],
-        catalogueRefs: [doc.slots.includes("ifu") ? "us:809.10(b)(12)" : wrong.some((c) => c.metric === "lod") ? "us:807.92(b)(1)" : "us:807.92(b)(2)"],
+        catalogueRefs: [doc.slots.includes("ifu") ? (ctx.scope.product === "md" ? labellingRef(ctx) : "us:809.10(b)(12)") : wrong.some((c) => c.metric === "lod") ? "us:807.92(b)(1)" : "us:807.92(b)(2)"],
       })
     );
   }
@@ -399,7 +405,7 @@ export function checkRxOtc(ctx: CheckContext): CheckRunResult {
           message: `The scope gives over-the-counter use, but ${docLabel(doc)} carries a prescription statement: "${lines[index]}".`,
           referenceValue: "Over-the-counter",
           citations: [citeLine(doc, index, "deviation")],
-          catalogueRefs: ["us:809.10(b)-OTC"],
+          catalogueRefs: [ctx.scope.product === "md" ? "us:801.5" : "us:809.10(b)-OTC"],
         })
       );
     }
