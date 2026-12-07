@@ -326,6 +326,32 @@ describe("validateSuggestionLocate", () => {
   });
 });
 
+describe("validateSuggestionLocate — conflicted rewording", () => {
+  it("reports the sentence as written for, now, and suggested", () => {
+    const base = doc(para("The assay failed at 68 percent against the limit."));
+    const comment = aiFixComment({
+      content: serializeAiFixCommentContent(
+        withSuggestionRecord(
+          { deleteText: "", insertText: "", reasoning: "reword" },
+          { base, intent: doc(para("The assay result of 68 percent was out of specification.")) }
+        )
+      ),
+    });
+    const validation = validateSuggestionLocate(comment, "define", {
+      narrative: doc(para("The assay was repeated after the 68 percent failure.")),
+    });
+    expect(validation).toMatchObject({ mergeStatus: "conflict", canApply: true });
+    expect(validation.conflicts).toEqual([
+      {
+        blockId: expect.any(String),
+        baseText: "The assay failed at 68 percent against the limit.",
+        currentText: "The assay was repeated after the 68 percent failure.",
+        intentText: "The assay result of 68 percent was out of specification.",
+      },
+    ]);
+  });
+});
+
 describe("validateSuggestionLocate — ai_redraft", () => {
   const improveContent = {
     narrative: { type: "doc", content: [] },

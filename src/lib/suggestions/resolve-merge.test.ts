@@ -90,7 +90,7 @@ describe("resolveSuggestionMerge / apply", () => {
     expect(text).toContain("80 percent");
   });
 
-  it("keeps the engineer's wording on a conflicting paragraph and still applies", () => {
+  it("writes nothing on a conflicting paragraph; Apply anyway takes the card's wording", () => {
     const current = {
       narrative: doc(para("The assay failed at 72 percent.")),
     };
@@ -116,19 +116,22 @@ describe("resolveSuggestionMerge / apply", () => {
       sectionContent: current,
     });
     expect(resolved.merge?.status).toBe("conflict");
-    const applied = applySuggestionToContent({
+    expect(
+      applySuggestionToContent({ section: "define", comment, sectionContent: current })
+    ).toEqual({ ok: false, reason: "conflict" });
+    const forced = applySuggestionToContent({
       section: "define",
       comment,
       sectionContent: current,
+      force: true,
     });
-    expect(applied.ok).toBe(true);
-    if (!applied.ok) return;
-    expect(applied.remainder).toBe("conflict");
+    expect(forced.ok).toBe(true);
+    if (!forced.ok) return;
     const text = richJsonToPlainText(
-      applied.nextSection.narrative as import("@tiptap/core").JSONContent
+      forced.nextSection.narrative as import("@tiptap/core").JSONContent
     );
-    expect(text).toContain("72 percent");
-    expect(text).not.toContain("61 percent");
+    expect(text).toContain("61 percent");
+    expect(text).not.toContain("72 percent");
   });
 
   it("treats a no-op merge as already present", () => {

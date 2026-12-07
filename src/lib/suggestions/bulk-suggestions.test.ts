@@ -133,6 +133,15 @@ describe("formatBulkApplyToast", () => {
     );
   });
 
+  it("reports conflicted cards as left open for review", () => {
+    expect(formatBulkApplyToast(1, 0, 0, 1)).toBe(
+      "Applied 1 suggestion. 1 was left open because its text changed: review it on the card."
+    );
+    expect(formatBulkApplyToast(0, 0, 0, 2)).toBe(
+      "The text 2 suggestions were written for has changed. Review them on the cards."
+    );
+  });
+
   it("reports same-table leftovers dismissed as replaced", () => {
     expect(formatBulkApplyToast(1, 0, 1)).toBe(
       "Applied 1 suggestion. 1 replaced by it was dismissed."
@@ -468,7 +477,7 @@ describe("acceptAllSuggestions", () => {
     expect(landed).toContain("Sterilization method");
   });
 
-  it("resolves a conflicted merge leftover so Apply all cannot loop", async () => {
+  it("leaves a conflicted leftover open and writes nothing for it, run after run", async () => {
     const urls: string[] = [];
     vi.stubGlobal(
       "fetch",
@@ -518,9 +527,21 @@ describe("acceptAllSuggestions", () => {
       sectionContent: { narrative: base },
     });
 
-    expect(result.appliedIds).toEqual(["m1", "m2"]);
+    expect(result.appliedIds).toEqual(["m1"]);
+    expect(result.conflictedIds).toEqual(["m2"]);
     expect(result.skippedIds).toEqual([]);
-    expect(urls.some((url) => url.includes("/comments/m2"))).toBe(true);
+    expect(urls.some((url) => url.includes("/comments/m2"))).toBe(false);
+
+    urls.length = 0;
+    const again = await acceptAllSuggestions({
+      reportId: "report-1",
+      section: "define",
+      comments: [invalid],
+      sectionContent: result.nextSection,
+    });
+    expect(again.appliedIds).toEqual([]);
+    expect(again.conflictedIds).toEqual(["m2"]);
+    expect(urls).toEqual([]);
   });
 
   it("lands a later CVP equipment heading after applying an earlier box", async () => {

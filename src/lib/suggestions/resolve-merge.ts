@@ -48,6 +48,8 @@ export function resolveSuggestionMerge(args: {
   comment: CommentRecord;
   sectionContent: Record<string, unknown>;
   fieldContentPath?: string;
+  /** Apply anyway: the card's version wins where its text changed. */
+  force?: boolean;
 }): ResolvedSuggestionMerge {
   const path = resolveSuggestionFieldPath(
     args.section,
@@ -85,7 +87,9 @@ export function resolveSuggestionMerge(args: {
       };
     }
   }
-  const merge = mergeField(record.base, current, record.intent);
+  const merge = mergeField(record.base, current, record.intent, {
+    conflictWinner: args.force ? "intent" : "current",
+  });
   const blocks = extractMergeBlocks(current);
   const operations = merge.operations;
   const wholeField =

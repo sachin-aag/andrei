@@ -40,6 +40,8 @@ import type { DocumentTableContent } from "@/lib/suggestions/table-operation";
 export type BulkSuggestionResult = {
   appliedIds: string[];
   skippedIds: string[];
+  /** Left open: the text they were written for changed earlier in the batch. */
+  conflictedIds?: string[];
   failedIds: string[];
   dismissedIds: string[];
   dismissedContent: Record<string, string>;
@@ -50,6 +52,7 @@ export type BulkSuggestionResult = {
 export type ReportBulkSuggestionResult = {
   appliedIds: string[];
   skippedIds: string[];
+  conflictedIds: string[];
   failedIds: string[];
   dismissedIds: string[];
   dismissedContent: Record<string, string>;
@@ -97,6 +100,7 @@ function applyOneInMemory(args: {
   appliedIds: string[];
   appliedComments: CommentRecord[];
   skippedIds: string[];
+  conflictedIds: string[];
   dismissedIds: string[];
   supersededById: Map<string, string>;
   alreadyPresentIds: Set<string>;
@@ -114,6 +118,10 @@ function applyOneInMemory(args: {
     documentContents: args.documentContents,
   });
   if (!result.ok) {
+    if (result.reason === "conflict") {
+      args.conflictedIds.push(args.comment.id);
+      return args.sectionContent;
+    }
     if (result.reason === "noop") {
       args.dismissedIds.push(args.comment.id);
       args.alreadyPresentIds.add(args.comment.id);
@@ -190,6 +198,7 @@ export async function acceptAllSuggestions(args: {
   const skippedIds: string[] = partition.unlocatableIds.filter(
     (id) => !supersededIds.has(id)
   );
+  const conflictedIds: string[] = [];
   const applied = new Set<string>([
     ...partition.unlocatableIds,
     ...supersededIds,
@@ -221,6 +230,7 @@ export async function acceptAllSuggestions(args: {
     appliedIds,
     appliedComments,
     skippedIds,
+    conflictedIds,
     dismissedIds,
     supersededById,
     alreadyPresentIds,
@@ -299,6 +309,7 @@ export async function acceptAllSuggestions(args: {
     return {
       appliedIds,
       skippedIds,
+      conflictedIds,
       failedIds: [],
       dismissedIds,
       dismissedContent: {},
@@ -356,6 +367,7 @@ export async function acceptAllSuggestions(args: {
       return {
         appliedIds: [],
         skippedIds,
+        conflictedIds,
         failedIds: appliedIds,
         dismissedIds: [],
         dismissedContent: {},
@@ -397,6 +409,7 @@ export async function acceptAllSuggestions(args: {
   return {
     appliedIds: appliedIds.filter((id) => !failed.has(id)),
     skippedIds,
+    conflictedIds,
     failedIds,
     dismissedIds,
     dismissedContent: dismissContent,
@@ -640,6 +653,7 @@ async function runReportBulk(
 ): Promise<ReportBulkSuggestionResult> {
   const appliedIds: string[] = [];
   const skippedIds: string[] = [];
+  const conflictedIds: string[] = [];
   const failedIds: string[] = [];
   const dismissedIds: string[] = [];
   const dismissedContent: Record<string, string> = {};
@@ -685,6 +699,7 @@ async function runReportBulk(
 
       appliedIds.push(...result.appliedIds);
       skippedIds.push(...result.skippedIds);
+      conflictedIds.push(...(result.conflictedIds ?? []));
       failedIds.push(...result.failedIds);
       dismissedIds.push(...result.dismissedIds);
       Object.assign(dismissedContent, result.dismissedContent);
@@ -704,6 +719,7 @@ async function runReportBulk(
   return {
     appliedIds,
     skippedIds,
+    conflictedIds,
     failedIds,
     dismissedIds,
     dismissedContent,
@@ -714,16 +730,26 @@ async function runReportBulk(
 export function formatBulkApplyToast(
   applied: number,
   skipped: number,
-  dismissed = 0
+  dismissed = 0,
+  conflicted = 0
 ): string {
-  if (applied === 0 && skipped === 0 && dismissed === 0) {
+  if (applied === 0 && skipped === 0 && dismissed === 0 && conflicted === 0) {
     return "No suggestions to apply.";
   }
+  const conflictText =
+    conflicted === 1
+      ? "1 was left open because its text changed: review it on the card"
+      : `${conflicted} were left open because their text changed: review them on the cards`;
   if (applied === 0) {
-    if (dismissed > 0 && skipped === 0) {
+    if (dismissed > 0 && skipped === 0 && conflicted === 0) {
       return dismissed === 1
         ? "1 suggestion was already replaced and was dismissed."
         : `${dismissed} suggestions were already replaced and were dismissed.`;
+    }
+    if (conflicted > 0 && skipped === 0) {
+      return conflicted === 1
+        ? "The text this suggestion was written for has changed. Review it on the card."
+        : `The text ${conflicted} suggestions were written for has changed. Review them on the cards.`;
     }
     return skipped === 1
       ? "This suggestion no longer fits. Dismiss it or run Suggest fixes again."
@@ -739,6 +765,7 @@ export function formatBulkApplyToast(
         : `${dismissed} replaced by them were dismissed`
     );
   }
+  if (conflicted > 0) extras.push(conflictText);
   if (skipped > 0) {
     extras.push(
       skipped === 1

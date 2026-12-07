@@ -212,7 +212,7 @@ describe("acceptSuggestion / dismissSuggestion (one writer)", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("resolves a conflicted merge so the card cannot reappear after Accept", async () => {
+  it("leaves a conflicted card open and writes nothing; Apply anyway resolves it", async () => {
     const fetches: Array<{ url: string; body: unknown }> = [];
     vi.stubGlobal(
       "fetch",
@@ -246,17 +246,27 @@ describe("acceptSuggestion / dismissSuggestion (one writer)", () => {
       anchorText: "failed at 68 percent",
     };
 
+    const sectionContent = { narrative: para("The assay passed after retest.") };
     const result = await acceptSuggestion({
       reportId,
       section: "define",
       comment: conflicted,
-      sectionContent: {
-        narrative: para("The assay passed after retest."),
-      },
+      sectionContent,
     });
+    expect(result).toEqual({ ok: false, reason: "conflict" });
+    expect(fetches).toEqual([]);
 
-    expect(result.ok).toBe(true);
-    if (result.ok) expect(result.remainder).toBe("conflict");
+    const forced = await acceptSuggestion({
+      reportId,
+      section: "define",
+      comment: conflicted,
+      sectionContent,
+      force: true,
+    });
+    expect(forced.ok).toBe(true);
+    if (forced.ok) {
+      expect(JSON.stringify(forced.nextSection)).toContain("invalid and will be repeated");
+    }
     const commentPatch = fetches.find((row) =>
       row.url.includes("/comments/conflict-1")
     );

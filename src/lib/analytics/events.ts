@@ -11,6 +11,7 @@ export type AnalyticsEvent =
   | "ai_suggestion_generated"
   | "ai_suggestion_accepted"
   | "ai_suggestion_skipped"
+  | "ai_suggestion_conflicted"
   | "ai_suggestion_dismissed"
   | "comment_created"
   | "comment_resolved"

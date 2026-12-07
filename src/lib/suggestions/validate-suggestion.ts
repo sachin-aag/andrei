@@ -23,7 +23,10 @@ import { effectivePlainTextContentPath } from "@/lib/suggestions/resolve-suggest
 import { applyDrawingOperationToDoc } from "@/lib/drawings/apply-drawing";
 import { applyTableOperationForPersist } from "@/lib/suggestions/table-operation";
 import { resolveSuggestionMerge } from "@/lib/suggestions/resolve-merge";
-import { mergedFieldDiffersFromCurrent } from "@/lib/suggestions/three-way-merge";
+import {
+  mergedFieldDiffersFromCurrent,
+  type MergeConflict,
+} from "@/lib/suggestions/three-way-merge";
 import { narrativeHasSuggestionMarks } from "@/lib/suggestions/apply-narrative-suggestion";
 
 export type SuggestionLocateStatus =
@@ -40,6 +43,8 @@ export type SuggestionValidation = {
   canPreview: boolean;
   mergeStatus?: "clean" | "conflict" | "noop" | "legacy";
   wholeField?: boolean;
+  /** When conflicted: each changed passage as written for, now, and proposed. */
+  conflicts?: MergeConflict[];
 };
 
 export function suggestionEditFromComment(
@@ -203,6 +208,7 @@ export function validateSuggestionLocate(
         canPreview: true,
         mergeStatus: "conflict",
         wholeField: resolved.wholeField,
+        conflicts: resolved.conflicts,
       };
     } else {
       return {
@@ -529,7 +535,7 @@ export function suggestionStaleMessage(validation: SuggestionValidation): string
     return "This change is already in the document.";
   }
   if (validation.mergeStatus === "conflict") {
-    return "Part of this suggestion overlaps text you already changed. Apply keeps your wording there and applies the rest.";
+    return "The text this suggestion was written for has changed since. Apply anyway replaces the current wording with the suggestion's.";
   }
   if (validation.locateStatus === "ambiguous") {
     return "This suggestion matches multiple places in the text. Dismiss it and use Suggest fixes again, or edit manually.";

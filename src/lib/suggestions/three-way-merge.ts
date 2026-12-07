@@ -194,21 +194,130 @@ function joinInline(nodes: readonly JSONContent[]): JSONContent[] {
   return out;
 }
 
+const SENTENCE_END = /^[.!?]$/;
+const WORD_RE = /[\p{L}\p{N}]/u;
+
+/**
+ * Sentence number of each token. A sentence ends at a line break or at the
+ * space after `.`, `!` or `?` (so "A.1" and "10993-1:2018" stay whole).
+ */
+function sentenceNumbers(tokens: readonly InlineToken[]): number[] {
+  const out: number[] = [];
+  let n = 0;
+  tokens.forEach((token, i) => {
+    out.push(n);
+    const breaks =
+      token.key === "\n" ||
+      (/^\s+$/.test(token.key) && i > 0 && SENTENCE_END.test(tokens[i - 1]!.key));
+    if (breaks) n += 1;
+  });
+  return out;
+}
+
+/** One side's changes to one sentence: separate changes and words removed. */
+type SideChange = { regions: number; deleted: number };
+
 /**
  * Word-level diff3 inside one paragraph (or a plain-text field). Unchanged
  * words keep the live marks unless only the model restyled them; inline
- * atoms (table refs, math, images) are single tokens. An overlapping edit
- * keeps the live words for that region only.
+ * atoms (table refs, math, images) are single tokens.
+ *
+ * A sentence is the unit a rewording is valid for. When both sides changed
+ * the same sentence and either side reworded it (removed words, either in
+ * two or more separate changes or a third of the sentence's words), the sentence
+ * conflicts as a whole: merging the words of two rewordings writes a
+ * sentence nobody proposed. Small fixes and pure additions on both sides
+ * still merge. An overlapping edit outside a reworded sentence conflicts
+ * for that region.
+ * `ctx.winner` picks which side a conflicting region keeps.
  */
 function mergeInline(
   base: readonly InlineToken[],
   current: readonly InlineToken[],
   intent: readonly InlineToken[],
-  conflicts: MergeConflict[],
+  ctx: MergeCtx,
   label: string
 ): JSONContent[] {
+  const regions = diff3Regions(base, current, intent, (t) => t.key);
+  const sentence = sentenceNumbers(base);
+  const placed: Array<{ region: Diff3Region<InlineToken>; sentences: number[] }> = [];
+  let at = 0;
+  for (const region of regions) {
+    if (region.stable) {
+      placed.push({ region, sentences: [sentence[at]!] });
+      at += 1;
+      continue;
+    }
+    const length = region.base.length;
+    let sentences: number[];
+    if (length > 0) {
+      sentences = [...new Set(sentence.slice(at, at + length))];
+    } else {
+      // A pure insertion belongs to a sentence only when it lands inside one.
+      const left = at > 0 ? sentence[at - 1] : undefined;
+      const right = at < base.length ? sentence[at] : undefined;
+      sentences = left !== undefined && left === right ? [left] : [];
+    }
+    placed.push({ region, sentences });
+    at += length;
+  }
+
+  const byCurrent = new Map<number, SideChange>();
+  const byIntent = new Map<number, SideChange>();
+  const note = (
+    into: Map<number, SideChange>,
+    region: { base: InlineToken[] },
+    side: InlineToken[],
+    sentences: number[]
+  ) => {
+    if (sameKeys(side, region.base)) return;
+    const kept = new Set(side.map((t) => t.key));
+    const deleted = region.base.filter((t) => WORD_RE.test(t.key) && !kept.has(t.key)).length;
+    for (const s of sentences) {
+      const prev = into.get(s) ?? { regions: 0, deleted: 0 };
+      into.set(s, { regions: prev.regions + 1, deleted: prev.deleted + deleted });
+    }
+  };
+  for (const { region, sentences } of placed) {
+    if (region.stable || sameKeys(region.current, region.intent)) continue;
+    note(byCurrent, region, region.current, sentences);
+    note(byIntent, region, region.intent, sentences);
+  }
+  const sentenceWords = new Map<number, number>();
+  base.forEach((t, i) => {
+    if (WORD_RE.test(t.key)) {
+      sentenceWords.set(sentence[i]!, (sentenceWords.get(sentence[i]!) ?? 0) + 1);
+    }
+  });
+  const rewords = (change: SideChange | undefined, s: number) =>
+    !!change &&
+    change.deleted > 0 &&
+    (change.regions >= 2 || change.deleted * 3 >= Math.max(1, sentenceWords.get(s) ?? 0));
+  const conflicted = new Set<number>();
+  for (const s of byCurrent.keys()) {
+    if (!byIntent.has(s)) continue;
+    if (rewords(byCurrent.get(s), s) || rewords(byIntent.get(s), s)) conflicted.add(s);
+  }
+
+  for (const s of conflicted) {
+    const text = (pick: "base" | "current" | "intent") =>
+      placed
+        .filter((p) => p.sentences.includes(s))
+        .map(({ region }) =>
+          region.stable ? (region[pick].node.text ?? "") : tokensText(region[pick])
+        )
+        .join("")
+        .trim();
+    ctx.conflicts.push({
+      blockId: `${label}@s${s}`,
+      baseText: text("base"),
+      currentText: text("current"),
+      intentText: text("intent"),
+    });
+  }
+
   const out: JSONContent[] = [];
-  for (const region of diff3Regions(base, current, intent, (t) => t.key)) {
+  for (const { region, sentences } of placed) {
     if (region.stable) {
       const restyled =
         marksKey(region.current.node) === marksKey(region.base.node) &&
@@ -216,22 +325,28 @@ function mergeInline(
       out.push((restyled ? region.intent : region.current).node);
       continue;
     }
-    if (sameKeys(region.current, region.base)) {
+    const winner = ctx.winner === "intent" ? region.intent : region.current;
+    if (sentences.some((s) => conflicted.has(s))) {
+      out.push(...winner.map((t) => t.node));
+    } else if (sameKeys(region.current, region.base)) {
       out.push(...region.intent.map((t) => t.node));
     } else if (sameKeys(region.intent, region.base) || sameKeys(region.current, region.intent)) {
       out.push(...region.current.map((t) => t.node));
     } else {
-      conflicts.push({
+      ctx.conflicts.push({
         blockId: `${label}@${region.at}`,
         baseText: tokensText(region.base),
         currentText: tokensText(region.current),
         intentText: tokensText(region.intent),
       });
-      out.push(...region.current.map((t) => t.node));
+      out.push(...winner.map((t) => t.node));
     }
   }
   return joinInline(out);
 }
+
+/** Conflicts found so far, and which side a conflicting region keeps. */
+type MergeCtx = { conflicts: MergeConflict[]; winner: "current" | "intent" };
 
 type MergeUnit = { node: JSONContent; sig: string; canon: string };
 
@@ -239,7 +354,7 @@ type UnitMerge = (
   base: MergeUnit,
   current: MergeUnit,
   intent: MergeUnit,
-  conflicts: MergeConflict[]
+  ctx: MergeCtx
 ) => JSONContent;
 
 const RAW_PLAN: PlanOptions = { excludeCitations: false };
@@ -307,13 +422,13 @@ function diff3Units(
   current: readonly MergeUnit[],
   intent: readonly MergeUnit[],
   mergeAligned: UnitMerge,
-  conflicts: MergeConflict[],
+  ctx: MergeCtx,
   label: string
 ): JSONContent[] {
   const out: JSONContent[] = [];
   for (const region of diff3Regions(base, current, intent, (u) => u.sig)) {
     if (region.stable) {
-      out.push(mergeAligned(region.base, region.current, region.intent, conflicts));
+      out.push(mergeAligned(region.base, region.current, region.intent, ctx));
       continue;
     }
     const { base: baseChunk, current: currentChunk, intent: intentChunk } = region;
@@ -342,11 +457,11 @@ function diff3Units(
       )
     ) {
       baseChunk.forEach((u, idx) => {
-        out.push(mergeAligned(u, currentChunk[idx]!, intentChunk[idx]!, conflicts));
+        out.push(mergeAligned(u, currentChunk[idx]!, intentChunk[idx]!, ctx));
       });
     } else {
-      conflicts.push({ blockId: `${label}@${region.at}`, baseText, currentText, intentText });
-      out.push(...currentChunk.map((u) => u.node));
+      ctx.conflicts.push({ blockId: `${label}@${region.at}`, baseText, currentText, intentText });
+      out.push(...(ctx.winner === "intent" ? intentChunk : currentChunk).map((u) => u.node));
     }
   }
   return out;
@@ -380,7 +495,7 @@ function mergeRow(
   base: MergeUnit,
   current: MergeUnit,
   intent: MergeUnit,
-  conflicts: MergeConflict[]
+  ctx: MergeCtx
 ): JSONContent {
   if (current.canon === intent.canon || intent.canon === base.canon) return current.node;
   if (current.canon === base.canon) return intent.node;
@@ -391,16 +506,16 @@ function mergeRow(
     baseCells.length !== currentCells.length ||
     baseCells.length !== intentCells.length
   ) {
-    conflicts.push({
+    ctx.conflicts.push({
       blockId: "row",
       baseText: base.canon,
       currentText: current.canon,
       intentText: intent.canon,
     });
-    return current.node;
+    return ctx.winner === "intent" ? intent.node : current.node;
   }
   const cells = currentCells.map((cell, c) =>
-    mergeBlock(toUnit(baseCells[c]!), toUnit(cell), toUnit(intentCells[c]!), conflicts)
+    mergeBlock(toUnit(baseCells[c]!), toUnit(cell), toUnit(intentCells[c]!), ctx)
   );
   return { ...current.node, content: cells };
 }
@@ -409,7 +524,7 @@ function mergeBlock(
   base: MergeUnit,
   current: MergeUnit,
   intent: MergeUnit,
-  conflicts: MergeConflict[]
+  ctx: MergeCtx
 ): JSONContent {
   if (current.canon === intent.canon || intent.canon === base.canon) return current.node;
   if (current.canon === base.canon) return intent.node;
@@ -421,7 +536,7 @@ function mergeBlock(
       (current.node.content ?? []).map(toUnit),
       (intent.node.content ?? []).map(toUnit),
       mergeRow,
-      conflicts,
+      ctx,
       "table"
     );
     return { ...current.node, content: rows };
@@ -431,7 +546,7 @@ function mergeBlock(
       inlineTokens(base.node),
       inlineTokens(current.node),
       inlineTokens(intent.node),
-      conflicts,
+      ctx,
       label
     );
     return { ...pickShell(base.node, current.node, intent.node), content };
@@ -442,18 +557,18 @@ function mergeBlock(
       (current.node.content ?? []).map(toUnit),
       (intent.node.content ?? []).map(toUnit),
       mergeBlock,
-      conflicts,
+      ctx,
       label
     );
     return { ...pickShell(base.node, current.node, intent.node), content };
   }
-  conflicts.push({
+  ctx.conflicts.push({
     blockId: label,
     baseText: base.canon,
     currentText: current.canon,
     intentText: intent.canon,
   });
-  return current.node;
+  return ctx.winner === "intent" ? intent.node : current.node;
 }
 
 function citationRemap(
@@ -480,7 +595,8 @@ function citationRemap(
 function mergeDoc(
   base: JSONContent,
   current: JSONContent,
-  intent: JSONContent
+  intent: JSONContent,
+  winner: MergeCtx["winner"]
 ): { merged: JSONContent; conflicts: MergeConflict[] } {
   const full = (doc: JSONContent) => normalizeFieldForPlan(doc, RAW_PLAN) as JSONContent;
   const baseFull = full(base);
@@ -503,13 +619,13 @@ function mergeDoc(
     (remapNumericCitationMarkersInDoc(dropTrailingCitationListFromDoc(doc), remap).content ??
       []).map(toUnit);
 
-  const conflicts: MergeConflict[] = [];
+  const ctx: MergeCtx = { conflicts: [], winner };
   const content = diff3Units(
     body(baseFull, baseRemap),
     body(currentFull, new Map()),
     body(intentFull, intentRemap),
     mergeBlock,
-    conflicts,
+    ctx,
     "doc"
   );
   const mergedBody: JSONContent = { ...currentFull, content };
@@ -518,7 +634,7 @@ function mergeDoc(
   const entries = [...numberBySource.entries()]
     .map(([source, number]) => ({ number, source }))
     .filter((e) => keep.has(e.number) || referenced.has(e.number));
-  return { merged: appendCitationListToDoc(mergedBody, entries), conflicts };
+  return { merged: appendCitationListToDoc(mergedBody, entries), conflicts: ctx.conflicts };
 }
 
 function asDoc(field: FieldContent): JSONContent {
@@ -535,20 +651,21 @@ function asDoc(field: FieldContent): JSONContent {
 function mergeDivergedField(
   base: FieldContent,
   current: FieldContent,
-  intent: FieldContent
+  intent: FieldContent,
+  winner: MergeCtx["winner"]
 ): { merged: FieldContent; conflicts: MergeConflict[] } {
   if (typeof base === "string" && typeof current === "string" && typeof intent === "string") {
-    const conflicts: MergeConflict[] = [];
+    const ctx: MergeCtx = { conflicts: [], winner };
     const nodes = mergeInline(
       textTokens(base),
       textTokens(current),
       textTokens(intent),
-      conflicts,
+      ctx,
       "text"
     );
-    return { merged: nodes.map((n) => n.text ?? "").join(""), conflicts };
+    return { merged: nodes.map((n) => n.text ?? "").join(""), conflicts: ctx.conflicts };
   }
-  const { merged, conflicts } = mergeDoc(asDoc(base), asDoc(current), asDoc(intent));
+  const { merged, conflicts } = mergeDoc(asDoc(base), asDoc(current), asDoc(intent), winner);
   return {
     merged: typeof current === "string" ? plainTextFromTiptapJson(merged) : merged,
     conflicts,
@@ -592,11 +709,19 @@ function emptyPlanResult(
  * on the result. Zero operations → noop only when `merged` is already the
  * live field (caller may dismiss via D-A3, not `resolved`).
  */
+export type MergeOptions = PlanOptions & {
+  /**
+   * Which side a conflicting region keeps. "current" (default) keeps the
+   * live text; "intent" is Apply anyway: the card's version wins there.
+   */
+  conflictWinner?: "current" | "intent";
+};
+
 export function mergeField(
   base: FieldContent,
   current: FieldContent,
   intent: FieldContent,
-  options?: PlanOptions
+  options?: MergeOptions
 ): ThreeWayMergeResult {
   const planOpts: PlanOptions = { excludeCitations: options?.excludeCitations !== false };
   const baseN = normalizeFieldForPlan(base, planOpts);
@@ -630,7 +755,12 @@ export function mergeField(
     return { status: "clean", operations, merged: parked };
   }
 
-  const { merged: structural, conflicts } = mergeDivergedField(base, current, intent);
+  const { merged: structural, conflicts } = mergeDivergedField(
+    base,
+    current,
+    intent,
+    options?.conflictWinner ?? "current"
+  );
   const merged = parkCitations(structural);
   const operations = planFieldDiff(currentN, merged, planOpts);
   if (conflicts.length > 0) return { status: "conflict", operations, merged, conflicts };

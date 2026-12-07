@@ -99,7 +99,8 @@ export type AcceptSuggestionResult =
         | "save_failed"
         | "status_failed"
         | "placeholder_conflict"
-        | "duplicate_document_no";
+        | "duplicate_document_no"
+        | "conflict";
       error?: unknown;
     };
 
@@ -137,16 +138,23 @@ export type ApplySuggestionToContentArgs = {
   ignorePlaceBeforePairedBlock?: boolean;
   /** Filled tables in document order — used to assign `Table N` on apply. */
   documentContents?: readonly DocumentTableContent[];
+  /**
+   * Apply anyway: where the text the card was written for has changed, the
+   * card's version replaces it. Without it a conflicted card writes nothing.
+   */
+  force?: boolean;
 };
 
 export type ApplySuggestionToContentResult =
   | {
       ok: true;
       nextSection: Record<string, unknown>;
-      remainder?: "conflict";
       operations?: PlannedOperation[];
     }
-  | { ok: false; reason: LocateStatus | "noop" | "placeholder_conflict" };
+  | { ok: false; reason: LocateStatus | "noop" | "placeholder_conflict" | "conflict" };
+
+export const SUGGESTION_CONFLICT_MESSAGE =
+  "The text this suggestion was written for has changed. Use Apply anyway on the card, or Dismiss it.";
 
 export const PLACEHOLDER_CONFLICT_MESSAGE =
   "This rewrite would wipe filled placeholders. Dismiss it or use a targeted edit.";
@@ -185,7 +193,11 @@ export function applySuggestionToContent(
     comment,
     sectionContent,
     fieldContentPath,
+    force: args.force,
   });
+  if (resolved.merge?.status === "conflict" && !args.force) {
+    return { ok: false, reason: "conflict" };
+  }
   if (resolved.merge) {
     const writeMerged =
       resolved.merge.status !== "noop" ||
@@ -226,12 +238,7 @@ export function applySuggestionToContent(
           })
         );
       }
-      return {
-        ok: true,
-        nextSection,
-        remainder: resolved.merge.status === "conflict" ? "conflict" : undefined,
-        operations: resolved.operations,
-      };
+      return { ok: true, nextSection, operations: resolved.operations };
     }
   }
 
@@ -640,6 +647,8 @@ export async function acceptSuggestion(args: {
   reportSections?: Readonly<Partial<Record<string, unknown>>>;
   /** Live cover/header scalars — required to apply an identity card. */
   identityCurrent?: ChatIdentityReport;
+  /** Apply anyway: the card's version wins where its text changed. */
+  force?: boolean;
 }): Promise<AcceptSuggestionResult> {
   if (isIdentitySuggestion(args.comment)) {
     if (!args.documentType || !args.identityCurrent) {
@@ -663,7 +672,6 @@ export async function acceptSuggestion(args: {
   let content = args.sectionContent;
   const resolved: CommentRecord[] = [];
   const operationsById = new Map<string, PlannedOperation[]>();
-  let remainder: "conflict" | undefined;
   for (const item of uniqueSequence) {
     const documentContents =
       args.documentType && args.reportSections
@@ -684,6 +692,7 @@ export async function acceptSuggestion(args: {
       documentContents,
       ignorePlaceBeforePairedBlock:
         uniqueSequence.length > 1 && item.id === uniqueSequence[0]?.id,
+      force: args.force && item.id === args.comment.id,
     });
     if (!next.ok) {
       if (next.reason === "noop" && item.id === args.comment.id) {
@@ -699,6 +708,7 @@ export async function acceptSuggestion(args: {
         }
         return { ok: true, nextSection: args.sectionContent, dismissed: [] };
       }
+      // A conflicted card writes nothing and stays open for the resolver.
       if (item.id === args.comment.id) {
         return {
           ok: false,
@@ -708,12 +718,6 @@ export async function acceptSuggestion(args: {
       continue;
     }
     content = next.nextSection;
-    if (next.remainder === "conflict" && item.id === args.comment.id) {
-      remainder = "conflict";
-    }
-    // Conflict still wrote the compatible operations. Resolving avoids
-    // re-injecting the original card onto already-merged text (the leftover
-    // Apply-all loop on cleaning-protocol queues).
     resolved.push(item);
     if (next.operations) operationsById.set(item.id, next.operations);
   }
@@ -781,7 +785,6 @@ export async function acceptSuggestion(args: {
     ok: true,
     nextSection: content,
     nextRelatedSections: cascaded.related,
-    remainder,
     dismissed,
   };
 }
