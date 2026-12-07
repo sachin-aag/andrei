@@ -271,6 +271,8 @@ function canPair(cur: JSONContent, tgt: JSONContent): boolean {
   if (cur.type !== tgt.type) return false;
   if (BLOCK_CONTAINERS.has(cur.type ?? "")) return true;
   if (!INLINE_CONTAINERS.has(cur.type ?? "")) return false;
+  // An empty block takes the new text in place rather than lingering.
+  if (!liveText(cur).trim()) return true;
   return similarity(cur, tgt) >= MIN_PAIR_SIMILARITY;
 }
 
@@ -286,9 +288,45 @@ function diffPaired(cur: JSONContent, tgt: JSONContent, attrs: InjectAttrs): JSO
       return [next];
     }
   } else if (BLOCK_CONTAINERS.has(cur.type ?? "")) {
-    return [{ ...cur, content: diffBlocks(cur.content ?? [], tgt.content ?? [], attrs) }];
+    const diffed = diffSameShape(cur, tgt, attrs);
+    if (diffed) return [diffed];
   }
   return [deletedCopy(cur, attrs), insertedCopy(liveView(tgt), attrs)];
+}
+
+/**
+ * Diff a table / list / quote child by child, but only when its shape is
+ * unchanged (same rows, cells, items). Accept and reject drop fully marked
+ * top-level blocks only, so a struck row or item would linger as an empty
+ * shell; a shape change is a whole-block strike + insert instead.
+ */
+function diffSameShape(
+  cur: JSONContent,
+  tgt: JSONContent,
+  attrs: InjectAttrs
+): JSONContent | null {
+  const curChildren = cur.content ?? [];
+  const tgtChildren = tgt.content ?? [];
+  if (cur.type !== tgt.type || curChildren.length !== tgtChildren.length) return null;
+  const content: JSONContent[] = [];
+  for (let i = 0; i < curChildren.length; i++) {
+    const c = curChildren[i]!;
+    const t = tgtChildren[i]!;
+    if (liveKey(c) === liveKey(t)) {
+      content.push(c);
+    } else if (BLOCK_CONTAINERS.has(c.type ?? "")) {
+      const inner = diffSameShape(c, t, attrs);
+      if (!inner) return null;
+      content.push(inner);
+    } else if (c.type === t.type && INLINE_CONTAINERS.has(c.type ?? "")) {
+      const inline = diffInline(c.content ?? [], liveView(t).content ?? [], attrs);
+      if (!inline) return null;
+      content.push({ ...c, content: inline });
+    } else {
+      return null;
+    }
+  }
+  return { ...cur, content };
 }
 
 /**
@@ -306,25 +344,29 @@ function diffBlocks(
   const pairs = lcsPairs(curKeys, tgtKeys);
   const out: JSONContent[] = [];
 
+  // Pair blocks in order, then emit each run as struck old blocks first and
+  // inserted new blocks after, the way Word lays out a replaced passage.
   const emitGap = (curGap: JSONContent[], tgtGap: JSONContent[]) => {
-    let ci = 0;
-    for (const tgt of tgtGap) {
-      let pairAt = -1;
-      for (let k = ci; k < curGap.length; k++) {
+    const pairs: Array<[number, number]> = [];
+    let from = 0;
+    tgtGap.forEach((tgt, ti) => {
+      for (let k = from; k < curGap.length; k++) {
         if (canPair(curGap[k]!, tgt)) {
-          pairAt = k;
-          break;
+          pairs.push([k, ti]);
+          from = k + 1;
+          return;
         }
       }
-      if (pairAt < 0) {
-        out.push(insertedCopy(liveView(tgt), attrs));
-        continue;
-      }
-      for (; ci < pairAt; ci++) out.push(deletedCopy(curGap[ci]!, attrs));
-      out.push(...diffPaired(curGap[pairAt]!, tgt, attrs));
-      ci = pairAt + 1;
+    });
+    let ci = 0;
+    let ti = 0;
+    for (const [pc, pt] of [...pairs, [curGap.length, tgtGap.length] as [number, number]]) {
+      for (; ci < pc; ci++) out.push(deletedCopy(curGap[ci]!, attrs));
+      for (; ti < pt; ti++) out.push(insertedCopy(liveView(tgtGap[ti]!), attrs));
+      if (pc < curGap.length) out.push(...diffPaired(curGap[pc]!, tgtGap[pt]!, attrs));
+      ci = pc + 1;
+      ti = pt + 1;
     }
-    for (; ci < curGap.length; ci++) out.push(deletedCopy(curGap[ci]!, attrs));
   };
 
   let c = 0;

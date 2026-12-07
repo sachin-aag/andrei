@@ -24,7 +24,7 @@ import {
   withResolutionReason,
 } from "@/lib/suggestions/supersession";
 import { AI_AUTHOR_ID } from "@/lib/ai/constants";
-import { buildRedraftPreviewDoc } from "@/lib/tiptap/redraft-preview";
+import { buildTrackedDiffDoc } from "@/lib/suggestions/tracked-diff";
 import { markdownToDoc } from "@/lib/tiptap/markdown-to-doc";
 import type { SuggestionApplyMode } from "@/lib/document-types";
 import { isCvpSectionKey } from "@/lib/document-types/cvp/sections";
@@ -239,19 +239,16 @@ export function applySuggestionToContent(
           ? setRichFieldValue(
               sectionContent,
               path,
-              commitNarrativeSuggestionMarks(
-                buildRedraftPreviewDoc(
-                  getRichFieldValue(sectionContent, path),
-                  markdownToDoc(redraft.markdown, { headingNodes: true }),
-                  {
-                    id: comment.id,
-                    authorId: AI_AUTHOR_ID,
-                    status: "pending",
-                    createdAt: new Date().toISOString(),
-                    kind: "redraft",
-                  }
-                ),
-                comment.id
+              buildTrackedDiffDoc(
+                getRichFieldValue(sectionContent, path),
+                markdownToDoc(redraft.markdown, { headingNodes: true }),
+                {
+                  id: comment.id,
+                  authorId: AI_AUTHOR_ID,
+                  status: "accepted",
+                  createdAt: new Date().toISOString(),
+                  kind: "redraft",
+                }
               )
             )
           : applyRedraftToSection(

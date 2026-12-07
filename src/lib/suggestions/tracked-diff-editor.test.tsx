@@ -21,7 +21,7 @@ import {
   SuggestionInsert,
   SuggestionDelete,
 } from "@/lib/tiptap/suggestion-marks";
-import { buildRedraftPreviewDoc } from "@/lib/tiptap/redraft-preview";
+import { buildTrackedDiffDoc } from "@/lib/suggestions/tracked-diff";
 import { markdownToDoc } from "@/lib/tiptap/markdown-to-doc";
 import { emptyDoc } from "@/lib/tiptap/rich-text";
 import { acceptSuggestionMarksById } from "@/lib/tiptap/suggestion-inject";
@@ -71,7 +71,7 @@ const ATTRS = {
 
 describe("redraft preview in a real editor", () => {
   it("renders the redraft as highlighted insert text when the field is empty", () => {
-    const preview = buildRedraftPreviewDoc(
+    const preview = buildTrackedDiffDoc(
       emptyDoc(),
       markdownToDoc(REDRAFT_MD),
       ATTRS
@@ -88,7 +88,7 @@ describe("redraft preview in a real editor", () => {
   });
 
   it("accepting the preview yields the replacement content in the editor", () => {
-    const preview = buildRedraftPreviewDoc(
+    const preview = buildTrackedDiffDoc(
       emptyDoc(),
       markdownToDoc(REDRAFT_MD),
       ATTRS
@@ -109,7 +109,7 @@ describe("redraft preview in a real editor", () => {
 
   it("renders redraft preview when the field already has content", () => {
     const current = markdownToDoc("Old narrative text that will be replaced.");
-    const preview = buildRedraftPreviewDoc(
+    const preview = buildTrackedDiffDoc(
       current,
       markdownToDoc(REDRAFT_MD),
       ATTRS
