@@ -537,8 +537,64 @@
     {
       "idx": 76,
       "version": "7",
+      "when": 1789591200003,
+      "tag": "0073_dossiers",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1789591200004,
+      "tag": "0074_attachment_asset_dossier",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1789591200005,
+      "tag": "0075_dossier_queue",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1789591200006,
+      "tag": "0076_dossier_findings",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1789591200007,
+      "tag": "0077_dossier_attestations",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1789591200008,
+      "tag": "0078_dossier_staged_fixes",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1789591200009,
+      "tag": "0079_dossier_finding_resolution",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1789591200010,
+      "tag": "0080_dossier_finding_markets",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
       "when": 1789677600000,
-      "tag": "0073_biocompatibility_assessment_document_type",
+      "tag": "0081_biocompatibility_assessment_document_type",
       "breakpoints": true
     }
   ]

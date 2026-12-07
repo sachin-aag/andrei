@@ -9,6 +9,7 @@ import {
   BarChart3,
   FileText,
   Folder,
+  FolderCheck,
   Gauge,
   LayoutGrid,
   ScrollText,
@@ -33,6 +34,8 @@ function navWalkthroughTarget(href: string): string | undefined {
       return "nav-reports";
     case "/vault":
       return "nav-vault";
+    case "/dossiers":
+      return "nav-dossiers";
     case "/templates":
       return "nav-templates";
     case "/insights":
@@ -63,7 +66,11 @@ export function AppShell({
     !!passwordStatus?.warning
   );
   const mainId = useId();
-  const { branding, insightsEnabled, documentTemplatesEnabled } = getCustomerPack();
+  const { branding, insightsEnabled, documentTemplatesEnabled, dossiersEnabled } =
+    getCustomerPack();
+  const dossiersItems = dossiersEnabled
+    ? [{ href: "/dossiers", label: "Dossiers", icon: FolderCheck }]
+    : [];
   const documentVaultItem = {
     href: "/vault",
     label: "Document vault",
@@ -79,6 +86,7 @@ export function AppShell({
     user.role === "admin"
       ? [
           { href: "/admin/reports", label: "Reports", icon: FileText },
+          ...dossiersItems,
           documentVaultItem,
           { href: "/admin/users", label: "Users", icon: Users },
           { href: "/admin/limits", label: "Limits", icon: Gauge },
@@ -86,6 +94,7 @@ export function AppShell({
         ]
       : [
           { href: "/", label: "Reports", icon: FileText },
+          ...dossiersItems,
           ...(documentTemplatesEnabled && user.role === "engineer"
             ? [templatesItem]
             : []),

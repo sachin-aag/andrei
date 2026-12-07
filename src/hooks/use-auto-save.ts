@@ -31,6 +31,14 @@ export type UseAutoSaveOptions<T> = {
   serialize?: (value: T) => string;
   /** Body for pagehide/unmount keepalive. Defaults to `serialize`. */
   beaconSerialize?: (value: T) => string;
+  /**
+   * On a full page unload (tab close, reload, typed URL), send the last
+   * save with `navigator.sendBeacon` first. WebKit drops `fetch` keepalive
+   * requests during unload; the beacon is the delivery Safari honours.
+   * Requires the beacon URL to accept POST. Client-side navigation still
+   * uses fetch keepalive.
+   */
+  beaconOnUnload?: boolean;
 };
 
 function isBenignSaveError(err: unknown, signal?: AbortSignal): boolean {
@@ -49,6 +57,7 @@ export function useAutoSave<T>({
   beaconUrl,
   serialize,
   beaconSerialize,
+  beaconOnUnload = false,
 }: UseAutoSaveOptions<T>) {
   const persistOnLeaveEnabled = persistOnLeave ?? enabled;
   const [status, setStatus] = useState<SaveStatus>("idle");
@@ -84,7 +93,7 @@ export function useAutoSave<T>({
   /** Last value confirmed persisted by a successful `onSave`. */
   const lastPersisted = useRef<string>(serializeValue(value));
   const abortRef = useRef<AbortController | null>(null);
-  const persistDirtyOnLeave = useRef<() => void>(() => {});
+  const persistDirtyOnLeave = useRef<(reason?: "unload" | "unmount") => void>(() => {});
   const wasEnabled = useRef(enabled);
 
   /** Keep in sync so flush() after flushSync(onChange) sees the latest doc immediately. */
@@ -93,12 +102,23 @@ export function useAutoSave<T>({
   }, [value]);
 
   useLayoutEffect(() => {
-    persistDirtyOnLeave.current = () => {
+    persistDirtyOnLeave.current = (reason = "unmount") => {
       if (!persistOnLeaveEnabled || !beaconUrl) return;
       const snapshot = latestValue.current;
       const comparable = serializeValueRef.current(snapshot);
       if (comparable === lastPersisted.current) return;
       const body = beaconSerializeRef.current(snapshot);
+      if (reason === "unload" && beaconOnUnload && typeof navigator !== "undefined" && navigator.sendBeacon) {
+        try {
+          if (navigator.sendBeacon(beaconUrl, new Blob([body], { type: "application/json" }))) {
+            lastPersisted.current = comparable;
+            lastSerialized.current = comparable;
+            return;
+          }
+        } catch {
+          // Fall through to fetch keepalive.
+        }
+      }
       try {
         void fetch(beaconUrl, {
           method: "POST",
@@ -119,7 +139,7 @@ export function useAutoSave<T>({
       lastPersisted.current = comparable;
       lastSerialized.current = comparable;
     };
-  }, [persistOnLeaveEnabled, beaconUrl]);
+  }, [persistOnLeaveEnabled, beaconUrl, beaconOnUnload]);
 
   const flushImpl = useRef<() => Promise<void>>(async () => {});
 
@@ -289,7 +309,7 @@ export function useAutoSave<T>({
   useEffect(() => {
     if (!persistOnLeaveEnabled || !beaconUrl) return;
     const handler = () => {
-      persistDirtyOnLeave.current();
+      persistDirtyOnLeave.current("unload");
     };
     window.addEventListener("pagehide", handler);
     window.addEventListener("beforeunload", handler);

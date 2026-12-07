@@ -1,0 +1,405 @@
+{
+  "source": "Generated from spec \"mock-us\" (scripts/dossier/generate-mock.ts)",
+  "documents": [
+    {
+      "docNumber": "ND-US-000",
+      "title": "510(k) submission document index",
+      "v1File": "v1/00_ND-US-000_Submission_document_index.docx",
+      "v1Revision": "1",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-US-001",
+      "title": "Cover letter",
+      "v1File": "v1/01_ND-US-001_Cover_letter.docx",
+      "v1Revision": "1",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-US-002",
+      "title": "Indications for Use (Form FDA 3881)",
+      "v1File": "v1/02_ND-US-002_Form_FDA_3881.docx",
+      "v1Revision": "1",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-US-003",
+      "title": "510(k) Summary",
+      "v1File": "v1/03_ND-US-003_510k_Summary.docx",
+      "v1Revision": "1",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-US-004",
+      "title": "Substantial equivalence comparison",
+      "v1File": "v1/04_ND-US-004_SE_comparison.docx",
+      "v1Revision": "1",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-US-005",
+      "title": "Truthful and accurate statement",
+      "v1File": "v1/05_ND-US-005_Truthful_and_accurate_statement.docx",
+      "v1Revision": "1",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-US-101",
+      "title": "Device description",
+      "v1File": "v1/06_ND-US-101_Device_description.docx",
+      "v1Revision": "2",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-US-201",
+      "title": "Package insert",
+      "v1File": "v1/07_ND-US-201_Package_insert.docx",
+      "v1Revision": "B",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-US-202",
+      "title": "US label text (outer carton)",
+      "v1File": "v1/08_ND-US-202_US_label_text.docx",
+      "v1Revision": "B",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-US-301",
+      "title": "Risk management summary (ISO 14971)",
+      "v1File": "v1/09_ND-US-301_Risk_management_summary.docx",
+      "v1Revision": "2",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-US-401",
+      "title": "Analytical performance summary",
+      "v1File": "v1/10_ND-US-401_Analytical_performance_summary.docx",
+      "v1Revision": "2",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-US-402",
+      "title": "Stability study report",
+      "v1File": "v1/11_ND-US-402_Stability_study_report.docx",
+      "v1Revision": "1",
+      "v2File": null,
+      "v2Revision": null
+    },
+    {
+      "docNumber": "ND-US-501",
+      "title": "Clinical performance study report",
+      "v1File": "v1/12_ND-US-501_Clinical_performance_study_report.docx",
+      "v1Revision": "1",
+      "v2File": null,
+      "v2Revision": null
+    }
+  ],
+  "abbreviations": {},
+  "issues": [
+    {
+      "id": "US-P01",
+      "checkId": "US-02",
+      "catalogueRefs": [
+        "us:807.92(a)(3)"
+      ],
+      "severity": "high",
+      "locations": "ND-US-004",
+      "docNumbers": [
+        "ND-US-004"
+      ],
+      "wrong": "The SE comparison names the predicate K210234; the summary, cover letter and scope give K201234.",
+      "wrongValues": [
+        "K210234"
+      ],
+      "requiredDocNumbers": [
+        "ND-US-004"
+      ],
+      "expectedFinding": "Predicate 510(k) number differs across the submission.",
+      "correctValue": "K201234",
+      "difficulty": "easy",
+      "closedInV2": false,
+      "closedNote": ""
+    },
+    {
+      "id": "US-P02",
+      "checkId": "US-03",
+      "catalogueRefs": [
+        "us:807.87(c)"
+      ],
+      "severity": "high",
+      "locations": "ND-US-003",
+      "docNumbers": [
+        "ND-US-003"
+      ],
+      "wrong": "The 510(k) summary gives regulation 21 CFR 866.3393; the cover letter and scope give 866.3390.",
+      "wrongValues": [
+        "866.3393"
+      ],
+      "requiredDocNumbers": [
+        "ND-US-003"
+      ],
+      "expectedFinding": "Classification regulation differs.",
+      "correctValue": "866.3390",
+      "difficulty": "easy",
+      "closedInV2": false,
+      "closedNote": ""
+    },
+    {
+      "id": "US-P03",
+      "checkId": "US-03",
+      "catalogueRefs": [
+        "us:807.87(c)"
+      ],
+      "severity": "high",
+      "locations": "ND-US-001",
+      "docNumbers": [
+        "ND-US-001"
+      ],
+      "wrong": "The cover letter gives product code MZK; the scope and summary give MKZ.",
+      "wrongValues": [
+        "MZK"
+      ],
+      "requiredDocNumbers": [
+        "ND-US-001"
+      ],
+      "expectedFinding": "Product code differs.",
+      "correctValue": "MKZ",
+      "difficulty": "easy",
+      "closedInV2": false,
+      "closedNote": ""
+    },
+    {
+      "id": "US-P04",
+      "checkId": "C-02",
+      "catalogueRefs": [
+        "us:801.20",
+        "us:830.310"
+      ],
+      "severity": "high",
+      "locations": "ND-US-202; ND-US-101",
+      "docNumbers": [
+        "ND-US-202",
+        "ND-US-101"
+      ],
+      "wrong": "The 48-reaction carton carries UDI-DI 00850012000484; the variant table and GUDID list give 00850012000482.",
+      "wrongValues": [
+        "00850012000484"
+      ],
+      "requiredDocNumbers": [
+        "ND-US-202"
+      ],
+      "expectedFinding": "Label UDI-DI differs from the variant table.",
+      "correctValue": "00850012000482",
+      "difficulty": "medium",
+      "closedInV2": false,
+      "closedNote": ""
+    },
+    {
+      "id": "US-P05",
+      "checkId": "US-07",
+      "catalogueRefs": [
+        "us:801.109(b)(1)"
+      ],
+      "severity": "high",
+      "locations": "ND-US-202",
+      "docNumbers": [
+        "ND-US-202"
+      ],
+      "wrong": "The device is prescription use (Form 3881), but the label has no \"Rx only\" statement.",
+      "wrongValues": [],
+      "requiredDocNumbers": [
+        "ND-US-202"
+      ],
+      "expectedFinding": "Rx statement missing from the label.",
+      "correctValue": "Rx only",
+      "difficulty": "easy",
+      "closedInV2": false,
+      "closedNote": ""
+    },
+    {
+      "id": "US-P06",
+      "checkId": "US-01",
+      "catalogueRefs": [
+        "us:IFU-3881",
+        "us:807.92(a)(5)"
+      ],
+      "severity": "high",
+      "locations": "ND-US-003; ND-US-002",
+      "docNumbers": [
+        "ND-US-003",
+        "ND-US-002"
+      ],
+      "wrong": "The 510(k) summary's intended use adds endocervical swabs, which Form 3881 does not list.",
+      "wrongValues": [
+        "endocervical"
+      ],
+      "requiredDocNumbers": [
+        "ND-US-003"
+      ],
+      "expectedFinding": "Indications for use differ between Form 3881 and the 510(k) summary.",
+      "correctValue": "The NeckarAmp CT/NG Real-Time PCR Kit is a qualitative in vitro nucleic acid amplification test for the detection of Chlamydia trachomatis and Neisseria gonorrhoeae DNA in female and male urine and in clinician-collected vaginal swabs from symptomatic individuals, as an aid in the diagnosis of chlamydial and gonococcal urogenital disease. The test is intended for use in clinical laboratories by trained laboratory personnel.",
+      "difficulty": "medium",
+      "closedInV2": false,
+      "closedNote": ""
+    },
+    {
+      "id": "US-P07",
+      "checkId": "US-04",
+      "catalogueRefs": [
+        "us:809.10(b)(11)"
+      ],
+      "severity": "medium",
+      "locations": "ND-US-201",
+      "docNumbers": [
+        "ND-US-201"
+      ],
+      "wrong": "The package insert has no expected values section.",
+      "wrongValues": [
+        "expected values"
+      ],
+      "requiredDocNumbers": [
+        "ND-US-201"
+      ],
+      "expectedFinding": "Package insert misses a required 809.10(b) element.",
+      "correctValue": "An \"Expected values\" section",
+      "difficulty": "medium",
+      "closedInV2": false,
+      "closedNote": ""
+    },
+    {
+      "id": "US-P08",
+      "checkId": "US-06",
+      "catalogueRefs": [
+        "us:809.10(b)(12)"
+      ],
+      "severity": "high",
+      "locations": "ND-US-201; ND-US-501",
+      "docNumbers": [
+        "ND-US-201",
+        "ND-US-501"
+      ],
+      "wrong": "The package insert claims CT clinical sensitivity 98.1%; the clinical study report and the 510(k) summary give 97.4%.",
+      "wrongValues": [
+        "98.1"
+      ],
+      "requiredDocNumbers": [
+        "ND-US-201"
+      ],
+      "expectedFinding": "Performance claim in labelling differs from the study report.",
+      "correctValue": "97.4%",
+      "difficulty": "medium",
+      "closedInV2": false,
+      "closedNote": ""
+    },
+    {
+      "id": "US-P09",
+      "checkId": "LBL",
+      "catalogueRefs": [
+        "us:809.10(a)(5)"
+      ],
+      "severity": "high",
+      "locations": "ND-US-202; ND-US-201",
+      "docNumbers": [
+        "ND-US-202",
+        "ND-US-201"
+      ],
+      "wrong": "The carton gives storage 2 °C to 25 °C; the package insert says 2 °C to 8 °C.",
+      "wrongValues": [
+        "2 °C to 25 °C"
+      ],
+      "requiredDocNumbers": [
+        "ND-US-202"
+      ],
+      "expectedFinding": "Label storage differs from the package insert.",
+      "correctValue": "2 °C to 8 °C",
+      "difficulty": "easy",
+      "closedInV2": false,
+      "closedNote": ""
+    }
+  ],
+  "nearMisses": [
+    {
+      "id": "US-NM1",
+      "checkIds": [
+        "US-02"
+      ],
+      "item": "Predicate written \"K 201234\" in the cover letter",
+      "why": "Same number with a space.",
+      "docNumbers": [
+        "ND-US-001"
+      ],
+      "tokens": [
+        "201234"
+      ]
+    },
+    {
+      "id": "US-NM2",
+      "checkIds": [
+        "US-03"
+      ],
+      "item": "\"21 CFR 866.3390\" vs \"866.3390\"",
+      "why": "Same regulation with and without the title prefix.",
+      "docNumbers": [
+        "ND-US-001"
+      ],
+      "tokens": [
+        "866.3390"
+      ]
+    },
+    {
+      "id": "US-NM3",
+      "checkIds": [
+        "LBL"
+      ],
+      "item": "Specimen storage 2 °C to 30 °C in the package insert",
+      "why": "Specimen storage is not kit storage.",
+      "docNumbers": [
+        "ND-US-201"
+      ],
+      "tokens": [
+        "specimens at 2"
+      ]
+    },
+    {
+      "id": "US-NM4",
+      "checkIds": [
+        "C-02",
+        "US-05"
+      ],
+      "item": "Label UDI with its (01) application identifier",
+      "why": "Same DI as the GUDID list.",
+      "docNumbers": [
+        "ND-US-202"
+      ],
+      "tokens": [
+        "00850012000963"
+      ]
+    },
+    {
+      "id": "US-NM5",
+      "checkIds": [
+        "US-07"
+      ],
+      "item": "Package insert carries \"Rx only\"",
+      "why": "Correct statement.",
+      "docNumbers": [
+        "ND-US-201"
+      ],
+      "tokens": []
+    }
+  ],
+  "v2Expected": [],
+  "truthValues": {}
+}

@@ -185,6 +185,21 @@ export const auditActionEnum = pgEnum("audit_action", [
   "review_finding_verified",
   "stated_fact_added",
   "stated_fact_deleted",
+  "dossier_created",
+  "dossier_updated",
+  "dossier_deleted",
+  "dossier_scope_updated",
+  "dossier_file_added",
+  "dossier_classification_changed",
+  "dossier_slot_status_changed",
+  "dossier_snapshot_frozen",
+  "dossier_finding_reviewed",
+  "dossier_snapshot_attested",
+  "dossier_report_exported",
+  "dossier_patch_generated",
+  "dossier_fix_staged",
+  "dossier_fix_removed",
+  "dossier_finding_resolved",
 ]);
 
 export const auditEntityEnum = pgEnum("audit_entity", [
@@ -203,6 +218,7 @@ export const auditEntityEnum = pgEnum("audit_entity", [
   "analytics",
   "review",
   "stated_fact",
+  "dossier",
 ]);
 
 export const attachmentProcessingStatusEnum = pgEnum(
@@ -652,6 +668,11 @@ export const attachmentAssets = pgTable(
      * are listed immediately. Existing rows stay listed.
      */
     listedInLibrary: boolean("listed_in_library").notNull().default(true),
+    /**
+     * Dossier files (docs/dossier-gap-checker-plan.md) never list in the
+     * vault, even after ingest succeeds.
+     */
+    dossierId: text("dossier_id"),
     filename: text("filename").notNull(),
     description: text("description"),
     mimeType: text("mime_type").notNull().default("application/pdf"),
@@ -681,6 +702,7 @@ export const attachmentAssets = pgTable(
       t.ownerId,
       t.deletedAt
     ),
+    dossierIdx: index("attachment_assets_dossier_idx").on(t.dossierId),
   })
 );
 
@@ -1462,6 +1484,7 @@ export const aiUsageFeatureEnum = pgEnum("ai_usage_feature", [
   "docx_image_description",
   "voice_transcribe",
   "review_check",
+  "dossier_checks",
 ]);
 
 export const aiBudgetSettings = pgTable("ai_budget_settings", {
@@ -2024,3 +2047,4 @@ export type ReviewFindingSeverity =
   (typeof reviewFindingSeverityEnum.enumValues)[number];
 
 export * from "./auth";
+export * from "./dossier";

@@ -1,0 +1,1904 @@
+{
+  "runs": [
+    {
+      "checkId": "SLOT",
+      "findings": 7,
+      "skipped": null,
+      "error": null
+    },
+    {
+      "checkId": "C-01",
+      "findings": 2,
+      "skipped": null,
+      "error": null
+    },
+    {
+      "checkId": "C-02",
+      "findings": 2,
+      "skipped": null,
+      "error": null
+    },
+    {
+      "checkId": "C-03",
+      "findings": 1,
+      "skipped": null,
+      "error": null
+    },
+    {
+      "checkId": "C-04",
+      "findings": 2,
+      "skipped": null,
+      "error": null
+    },
+    {
+      "checkId": "C-05",
+      "findings": 3,
+      "skipped": null,
+      "error": null
+    },
+    {
+      "checkId": "C-06",
+      "findings": 4,
+      "skipped": null,
+      "error": null
+    },
+    {
+      "checkId": "C-07",
+      "findings": 1,
+      "skipped": null,
+      "error": null
+    },
+    {
+      "checkId": "C-08",
+      "findings": 1,
+      "skipped": null,
+      "error": null
+    },
+    {
+      "checkId": "C-09",
+      "findings": 2,
+      "skipped": null,
+      "error": null
+    },
+    {
+      "checkId": "C-10",
+      "findings": 1,
+      "skipped": null,
+      "error": null
+    },
+    {
+      "checkId": "C-11",
+      "findings": 4,
+      "skipped": null,
+      "error": null
+    },
+    {
+      "checkId": "C-12",
+      "findings": 1,
+      "skipped": null,
+      "error": null
+    },
+    {
+      "checkId": "C-15",
+      "findings": 3,
+      "skipped": null,
+      "error": null
+    },
+    {
+      "checkId": "C-16",
+      "findings": 2,
+      "skipped": null,
+      "error": null
+    },
+    {
+      "checkId": "C-17",
+      "findings": 0,
+      "skipped": null,
+      "error": null
+    },
+    {
+      "checkId": "LBL",
+      "findings": 1,
+      "skipped": null,
+      "error": null
+    },
+    {
+      "checkId": "COMP",
+      "findings": 3,
+      "skipped": null,
+      "error": null
+    },
+    {
+      "checkId": "C-13",
+      "findings": 4,
+      "skipped": null,
+      "error": null
+    },
+    {
+      "checkId": "C-14",
+      "findings": 4,
+      "skipped": null,
+      "error": null
+    }
+  ],
+  "findings": [
+    {
+      "fingerprint": "034dab6ef307417c04eeaefa4e85bf44",
+      "checkId": "C-04",
+      "kind": "inconsistent",
+      "severity": "high",
+      "method": "rule",
+      "needsExpert": false,
+      "fieldType": "class",
+      "subjectKey": "ND-SSP-801",
+      "title": "ND-SSP-801 states Class B; the device is Class C",
+      "message": "ND-SSP-801 (Summary of safety and performance (SSP) – for healthcare professionals) states 'Class B'. The scope and the classification rationale give Class C (Annex VIII, Rule 3(a)).",
+      "referenceValue": "Class C",
+      "catalogueRefs": [
+        "T-1.1(f)",
+        "LA-AVIII"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-SSP-801",
+          "filename": "11_ND-SSP-801_SSP.docx",
+          "role": "deviation",
+          "section": "1 Device identification and general information",
+          "value": "Class B",
+          "quote": "Class B"
+        },
+        {
+          "docNumber": "ND-TD-101",
+          "filename": "01_ND-TD-101_Device_description_and_specification.docx",
+          "role": "reference",
+          "section": "1 Administrative data",
+          "value": "C",
+          "quote": "Class C"
+        }
+      ]
+    },
+    {
+      "fingerprint": "08b3038075453412682da0c08d5dacf3",
+      "checkId": "C-06",
+      "kind": "unsupported_claim",
+      "severity": "medium",
+      "method": "llm",
+      "needsExpert": false,
+      "fieldType": "specimen_stability",
+      "subjectKey": "rectal_swab",
+      "title": "The IFU claims rectal swab storage (14 days at 2–8 °C) with no stability data",
+      "message": "ND-LB-201 (Instructions for use) allows rectal swab storage of 14 days at 2–8 °C before testing. The specimen stability data in ND-AP-611 (Analytical performance summary report) cover first-void urine and endocervical swab only.",
+      "referenceValue": null,
+      "catalogueRefs": [
+        "T-6.1.1",
+        "G-20.4.1(q)"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-LB-201",
+          "filename": "07_ND-LB-201_Instructions_for_use.docx",
+          "role": "deviation",
+          "section": "6 Specimen collection, transport and storage",
+          "value": "rectal swab: 14 days at 2–8 °C",
+          "quote": "14 days at 2–8 °C"
+        },
+        {
+          "docNumber": "ND-AP-611",
+          "filename": "06_ND-AP-611_Analytical_performance_summary.docx",
+          "role": "reference",
+          "section": "3 Specimen types and stability",
+          "value": "first-void urine: Up to 7 days at 2–8 °C; 24 h at 15–30 °C",
+          "quote": "Up to 7 days at 2–8 °C; 24 h at 15–30 °C"
+        },
+        {
+          "docNumber": "ND-AP-611",
+          "filename": "06_ND-AP-611_Analytical_performance_summary.docx",
+          "role": "reference",
+          "section": "3 Specimen types and stability",
+          "value": "endocervical swab: Up to 14 days at 2–8 °C; 3 freeze-thaw cycles",
+          "quote": "Up to 14 days at 2–8 °C; 3 freeze-thaw cycles"
+        }
+      ]
+    },
+    {
+      "fingerprint": "13e43900eb2236b599e5d355d439a526",
+      "checkId": "C-15",
+      "kind": "inconsistent",
+      "severity": "high",
+      "method": "rule",
+      "needsExpert": false,
+      "fieldType": "ce_mark",
+      "subjectKey": "ND-LB-202",
+      "title": "ND-LB-202 shows 'CE 9998'; the notified body is 9999",
+      "message": "The CE marking in ND-LB-202 (Label text (outer carton and component labels)) carries notified body number 9998. It must carry the number of the notified body that certifies the device, 9999.",
+      "referenceValue": "CE 9999",
+      "catalogueRefs": [
+        "G-20.2(e)",
+        "LA-NB-CERT"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-LB-202",
+          "filename": "08_ND-LB-202_Label_text.docx",
+          "role": "deviation",
+          "section": "1 Outer carton – NDX-CTNG-96 (96 reactions)",
+          "value": "CE 9998",
+          "quote": "CE 9998"
+        },
+        {
+          "docNumber": "ND-TD-101",
+          "filename": "01_ND-TD-101_Device_description_and_specification.docx",
+          "role": "reference",
+          "section": "1 Administrative data",
+          "value": "9999",
+          "quote": "Example Certification Body (fictional), NB 9999"
+        }
+      ]
+    },
+    {
+      "fingerprint": "25f45a7dc5ca84a1adebebd4e329278a",
+      "checkId": "C-13",
+      "kind": "inconsistent",
+      "severity": "high",
+      "method": "rule",
+      "needsExpert": false,
+      "fieldType": "gspr_evidence_document",
+      "subjectKey": "row:20.4.1:ND-LB-205",
+      "title": "GSPR 20.4.1 cites ND-LB-205, which is not in the dossier",
+      "message": "Row 20.4.1 gives \"ND-LB-205 Instructions for use §1–§12\" as evidence. No document ND-LB-205 was uploaded and the index ND-TD-000 (Technical documentation index) does not list it.",
+      "referenceValue": null,
+      "catalogueRefs": [
+        "T-4(d)"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-TD-401",
+          "filename": "02_ND-TD-401_GSPR_checklist.docx",
+          "role": "deviation",
+          "section": "3 Checklist",
+          "value": null,
+          "quote": "ND-LB-205 Instructions for use §1–§12"
+        },
+        {
+          "docNumber": "ND-TD-000",
+          "filename": "00_ND-TD-000_Document_index.docx",
+          "role": "reference",
+          "section": "2 Document register",
+          "value": null,
+          "quote": "Doc ID"
+        }
+      ]
+    },
+    {
+      "fingerprint": "26ab1c22d47964746615586e332ac2a9",
+      "checkId": "C-13",
+      "kind": "inconsistent",
+      "severity": "high",
+      "method": "llm",
+      "needsExpert": true,
+      "fieldType": "gspr_na_reason",
+      "subjectKey": "row:12:contradicted",
+      "title": "GSPR 12 is N/A because \"The device contains no material of biological origin\", but ND-TD-101 says otherwise",
+      "message": "ND-TD-401 (General safety and performance requirements (GSPR) checklist) marks GSPR 12 not applicable: \"The device contains no material of biological origin.\". ND-TD-101 (Device description and specification) states \"Heat-inactivated cultured C. trachomatis (serovar D) and N. gonorrhoeae in buffer\". The justification claims the device contains no material of biological origin, but the kit components include heat-inactivated cultured bacteria and human genomic DNA. If the requirement applies, the checklist needs the method and evidence instead of an N/A.",
+      "referenceValue": null,
+      "catalogueRefs": [
+        "T-4(a)",
+        "T-6.5(b)"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-TD-401",
+          "filename": "02_ND-TD-401_GSPR_checklist.docx",
+          "role": "deviation",
+          "section": "3 Checklist",
+          "value": null,
+          "quote": "The device contains no material of biological origin."
+        },
+        {
+          "docNumber": "ND-TD-101",
+          "filename": "01_ND-TD-101_Device_description_and_specification.docx",
+          "role": "reference",
+          "section": "4 Device description and principle",
+          "value": null,
+          "quote": "Heat-inactivated cultured C. trachomatis (serovar D) and N. gonorrhoeae in buffer"
+        }
+      ]
+    },
+    {
+      "fingerprint": "2b45951bf3711cacf161abf7841b48bd",
+      "checkId": "SLOT",
+      "kind": "missing",
+      "severity": "high",
+      "method": "rule",
+      "needsExpert": false,
+      "fieldType": "slot",
+      "subjectKey": "pms_report_psur",
+      "title": "PSUR: no document",
+      "message": "No document fills PSUR. Searched the titles, document numbers, the index register, file names and folder names of 13 readable files. Upload it, assign a file in the confirmation queue, or mark the slot not applicable with a reason.",
+      "referenceValue": null,
+      "catalogueRefs": [
+        "PM-2(a)",
+        "PM-2(b)"
+      ],
+      "citations": []
+    },
+    {
+      "fingerprint": "2d52520b69d66e2777ef00afd9c25cc7",
+      "checkId": "C-16",
+      "kind": "inconsistent",
+      "severity": "high",
+      "method": "rule",
+      "needsExpert": false,
+      "fieldType": "pmpf_applicability",
+      "subjectKey": "ND-PM-701",
+      "title": "The PMS plan says \"PMPF: not applicable.\", but a PMPF plan exists and ND-PE-602, ND-SSP-801 rely on it",
+      "message": "ND-PM-701 (Post-market surveillance plan) states \"PMPF: not applicable.\" with no justification. ND-PM-702 (Post-market performance follow-up (PMPF) plan) is a PMPF plan, and ND-PE-602 and ND-SSP-801 refer to PMPF activities. Annex III 1(b) requires the PMS plan to include the PMPF plan, or a justification why PMPF is not applicable.",
+      "referenceValue": null,
+      "catalogueRefs": [
+        "PM-1(b)-x",
+        "PE-B.8"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-PM-701",
+          "filename": "09_ND-PM-701_PMS_plan.docx",
+          "role": "deviation",
+          "section": "7 Post-market performance follow-up",
+          "value": null,
+          "quote": "PMPF: not applicable."
+        },
+        {
+          "docNumber": "ND-PM-702",
+          "filename": "10_ND-PM-702_PMPF_plan.docx",
+          "role": "reference",
+          "section": null,
+          "value": null,
+          "quote": "Post-market performance follow-up (PMPF) plan"
+        },
+        {
+          "docNumber": "ND-PE-602",
+          "filename": "05_ND-PE-602_Performance_evaluation_report.docx",
+          "role": "context",
+          "section": "1 Scope and references",
+          "value": null,
+          "quote": "PMPF plan"
+        },
+        {
+          "docNumber": "ND-SSP-801",
+          "filename": "11_ND-SSP-801_SSP.docx",
+          "role": "context",
+          "section": "5.4 PMPF",
+          "value": null,
+          "quote": "PMPF per ND-PM-702: EQA participation, user surveys, variant surveillance, review of results in 16–17-year-olds."
+        }
+      ]
+    },
+    {
+      "fingerprint": "2d71019333a0c3b335c3881834f2bf2f",
+      "checkId": "COMP",
+      "kind": "incomplete",
+      "severity": "medium",
+      "method": "rule",
+      "needsExpert": false,
+      "fieldType": "placeholder",
+      "subjectKey": "ND-QA-901:10",
+      "title": "ND-QA-901 (EU declaration of conformity (draft)): §10 Place, date, signatory is not filled in",
+      "message": "§10 Place, date, signatory still holds placeholder text (\"[to be completed]\"). The content it stands for is missing from the document.",
+      "referenceValue": null,
+      "catalogueRefs": [
+        "LA-DoC"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-QA-901",
+          "filename": "12_ND-QA-901_EU_DoC_draft.docx",
+          "role": "deviation",
+          "section": "10 Place, date, signatory",
+          "value": null,
+          "quote": "[to be completed]"
+        }
+      ]
+    },
+    {
+      "fingerprint": "389328fc239cb26075bb192b2302899f",
+      "checkId": "C-12",
+      "kind": "inconsistent",
+      "severity": "medium",
+      "method": "llm",
+      "needsExpert": false,
+      "fieldType": "clinical_specificity",
+      "subjectKey": "NG:ND-LB-201",
+      "title": "ND-LB-201 states NG diagnostic specificity 99.9%; ND-PE-602 reports 99.8% (1219/1221)",
+      "message": "ND-LB-201 (Instructions for use) gives the NG diagnostic specificity as 99.9%. ND-PE-602 (Performance evaluation report) reports 99.8% (1219/1221), which is 99.8% at the precision shown.",
+      "referenceValue": "99.8% (1219/1221)",
+      "catalogueRefs": [
+        "G-9.1(b)",
+        "G-20.4.1(x)",
+        "LA-SSP"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-LB-201",
+          "filename": "07_ND-LB-201_Instructions_for_use.docx",
+          "role": "deviation",
+          "section": "12.3 Clinical performance",
+          "value": "99.9%",
+          "quote": "99.9% (99.4–100.0)"
+        },
+        {
+          "docNumber": "ND-PE-602",
+          "filename": "05_ND-PE-602_Performance_evaluation_report.docx",
+          "role": "reference",
+          "section": "5 Clinical performance (CPS-01)",
+          "value": "99.8% (1219/1221)",
+          "quote": "99.8% (1,219/1,221; 99.4–100.0)"
+        }
+      ]
+    },
+    {
+      "fingerprint": "38aeab59bfda24553d32eb07463d4def",
+      "checkId": "C-13",
+      "kind": "inconsistent",
+      "severity": "medium",
+      "method": "rule",
+      "needsExpert": false,
+      "fieldType": "gspr_evidence_section",
+      "subjectKey": "row:9.1(a):ND-AP-611",
+      "title": "GSPR 9.1(a) points to ND-AP-611 §10, which does not exist",
+      "message": "Row 9.1(a) – precision cites \"ND-AP-611 rev 2 §10\". ND-AP-611 (Analytical performance summary report) has sections 1–9; there is no §10.",
+      "referenceValue": null,
+      "catalogueRefs": [
+        "T-4(d)"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-TD-401",
+          "filename": "02_ND-TD-401_GSPR_checklist.docx",
+          "role": "deviation",
+          "section": "3 Checklist",
+          "value": null,
+          "quote": "ND-AP-611 rev 2 §10"
+        },
+        {
+          "docNumber": "ND-AP-611",
+          "filename": "06_ND-AP-611_Analytical_performance_summary.docx",
+          "role": "reference",
+          "section": null,
+          "value": null,
+          "quote": "Analytical performance summary report"
+        }
+      ]
+    },
+    {
+      "fingerprint": "3adbe54746367dc1e6a60cd9769f2159",
+      "checkId": "C-07",
+      "kind": "inconsistent",
+      "severity": "high",
+      "method": "rule",
+      "needsExpert": false,
+      "fieldType": "intended_user",
+      "subjectKey": "near_patient:ND-LB-202",
+      "title": "ND-LB-202 claims near-patient testing; the device is not for near-patient testing",
+      "message": "ND-LB-202 (Label text (outer carton and component labels)) says \"Suitable for near-patient testing.\". The scope does not include near-patient testing, and ND-LB-201, ND-TD-101 exclude it. A near-patient testing claim also brings GSPR 9.4 / 19 / 20.4.2 and notified-body requirements the dossier does not address.",
+      "referenceValue": "Not for near-patient testing",
+      "catalogueRefs": [
+        "T-1.1(c)(viii)",
+        "G-20.2(q)",
+        "G-20.4.1(e)"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-LB-202",
+          "filename": "08_ND-LB-202_Label_text.docx",
+          "role": "deviation",
+          "section": "1 Outer carton – NDX-CTNG-96 (96 reactions)",
+          "value": null,
+          "quote": "Suitable for near-patient testing."
+        },
+        {
+          "docNumber": "ND-LB-201",
+          "filename": "07_ND-LB-201_Instructions_for_use.docx",
+          "role": "reference",
+          "section": "1 Intended purpose",
+          "value": null,
+          "quote": "The NeckarAmp CT/NG Real-Time PCR Kit is a qualitative, semi-automated real-time polymerase chain reaction (PCR) test for the detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG) in first-void urine (male and female), clinician-collected vaginal swabs, endocervical swabs and rectal swabs collected in NeckarSwab transport medium (fictional). The test is intended as an aid in the diagnosis of urogenital chlamydial and/or gonococcal infection in symptomatic and asymptomatic individuals aged 16 years and older. The test is intended for use by trained laboratory professionals in a clinical laboratory. It is not intended for self-testing or near-patient testing, for test-of-cure, or for specimens from other anatomical sites."
+        },
+        {
+          "docNumber": "ND-TD-101",
+          "filename": "01_ND-TD-101_Device_description_and_specification.docx",
+          "role": "reference",
+          "section": "2 Intended purpose",
+          "value": null,
+          "quote": "The NeckarAmp CT/NG Real-Time PCR Kit is a qualitative, semi-automated real-time polymerase chain reaction (PCR) test for the detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG) in first-void urine (male and female), clinician-collected vaginal swabs and endocervical swabs collected in NeckarSwab transport medium (fictional). The test is intended as an aid in the diagnosis of urogenital chlamydial and/or gonococcal infection in symptomatic and asymptomatic individuals aged 14 years and older. The test is intended for use by trained laboratory professionals in a clinical laboratory. It is not intended for self-testing or near-patient testing, for test-of-cure, or for specimens from other anatomical sites."
+        }
+      ]
+    },
+    {
+      "fingerprint": "41f998d3b3dd0d35f52ac3581f684372",
+      "checkId": "C-13",
+      "kind": "na_without_reason",
+      "severity": "medium",
+      "method": "rule",
+      "needsExpert": false,
+      "fieldType": "gspr_na_reason",
+      "subjectKey": "row:15",
+      "title": "GSPR 15 is marked N/A with no justification",
+      "message": "Row 15 of ND-TD-401 (General safety and performance requirements (GSPR) checklist) says the requirement does not apply but gives no justification. Annex II Section 4 asks for an explanation of why each non-applicable GSPR does not apply.",
+      "referenceValue": null,
+      "catalogueRefs": [
+        "T-4(a)"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-TD-401",
+          "filename": "02_ND-TD-401_GSPR_checklist.docx",
+          "role": "deviation",
+          "section": "3 Checklist",
+          "value": null,
+          "quote": "15 | N/A | — | — | —"
+        }
+      ]
+    },
+    {
+      "fingerprint": "48c0174344eae1dfabacead426f56129",
+      "checkId": "C-04",
+      "kind": "inconsistent",
+      "severity": "high",
+      "method": "rule",
+      "needsExpert": false,
+      "fieldType": "classification_rule",
+      "subjectKey": "ND-QA-901",
+      "title": "ND-QA-901 cites Rule 3(b); the classification rule is Rule 3(a)",
+      "message": "ND-QA-901 (EU declaration of conformity (draft)) cites Annex VIII, Rule 3(b). The scope and the classification rationale apply Rule 3(a).",
+      "referenceValue": "Annex VIII, Rule 3(a)",
+      "catalogueRefs": [
+        "T-1.1(f)",
+        "LA-AVIII"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-QA-901",
+          "filename": "12_ND-QA-901_EU_DoC_draft.docx",
+          "role": "deviation",
+          "section": "5 Risk class",
+          "value": "Rule 3(b)",
+          "quote": "Class C, Annex VIII, Rule 3(b)"
+        },
+        {
+          "docNumber": "ND-TD-101",
+          "filename": "01_ND-TD-101_Device_description_and_specification.docx",
+          "role": "reference",
+          "section": "1 Administrative data",
+          "value": "3(a)",
+          "quote": "Annex VIII, Rule 3(a)"
+        }
+      ]
+    },
+    {
+      "fingerprint": "4abbb6e6671c2695ee6d746663a527dd",
+      "checkId": "C-08",
+      "kind": "inconsistent",
+      "severity": "medium",
+      "method": "llm",
+      "needsExpert": true,
+      "fieldType": "target_population",
+      "subjectKey": "ND-SSP-801",
+      "title": "The SSP names the population \"symptomatic and asymptomatic adults (18 years and older)\"; ND-LB-201 and ND-PE-602 say 16 years and older",
+      "message": "ND-SSP-801 (Summary of safety and performance (SSP) – for healthcare professionals) describes the target population as \"symptomatic and asymptomatic adults (18 years and older)\". ND-LB-201 (Instructions for use) and ND-PE-602 (Performance evaluation report) give \"symptomatic and asymptomatic individuals aged 16 years and older\". The SSP must describe the same population as the IFU and the clinical evidence; a narrower or wider population changes the claim.",
+      "referenceValue": "symptomatic and asymptomatic individuals aged 16 years and older",
+      "catalogueRefs": [
+        "LA-SSP",
+        "T-1.1(c)(vii)"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-SSP-801",
+          "filename": "11_ND-SSP-801_SSP.docx",
+          "role": "deviation",
+          "section": "2 Intended purpose",
+          "value": "18 years and older",
+          "quote": "symptomatic and asymptomatic adults (18 years and older)"
+        },
+        {
+          "docNumber": "ND-LB-201",
+          "filename": "07_ND-LB-201_Instructions_for_use.docx",
+          "role": "reference",
+          "section": "1 Intended purpose",
+          "value": "16 years and older",
+          "quote": "symptomatic and asymptomatic individuals aged 16 years and older"
+        },
+        {
+          "docNumber": "ND-PE-602",
+          "filename": "05_ND-PE-602_Performance_evaluation_report.docx",
+          "role": "reference",
+          "section": "2 Device and intended purpose",
+          "value": "16 years and older",
+          "quote": "symptomatic and asymptomatic individuals aged 16 years and older"
+        }
+      ]
+    },
+    {
+      "fingerprint": "4f1776db3aa5f4ca45e486464c58565b",
+      "checkId": "C-11",
+      "kind": "inconsistent",
+      "severity": "high",
+      "method": "llm",
+      "needsExpert": false,
+      "fieldType": "limit_of_detection",
+      "subjectKey": "CT:ND-SSP-801",
+      "title": "ND-SSP-801 states CT limit of detection 5 IFU/mL; ND-AP-611 reports 10.0 IFU/mL",
+      "message": "ND-SSP-801 (Summary of safety and performance (SSP) – for healthcare professionals) gives the CT limit of detection as 5 IFU/mL (5 instead of 10). The analytical performance report ND-AP-611 (Analytical performance summary report) reports 10.0 IFU/mL, as do ND-LB-201, ND-PE-602. Performance claims must match the study that supports them.",
+      "referenceValue": "10.0 IFU/mL",
+      "catalogueRefs": [
+        "G-9.1(a)",
+        "G-20.4.1(w)",
+        "T-6.1.3"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-SSP-801",
+          "filename": "11_ND-SSP-801_SSP.docx",
+          "role": "deviation",
+          "section": "5.2 Analytical performance",
+          "value": "5 IFU/mL",
+          "quote": "LoD CT\n5 IFU/mL"
+        },
+        {
+          "docNumber": "ND-AP-611",
+          "filename": "06_ND-AP-611_Analytical_performance_summary.docx",
+          "role": "reference",
+          "section": "4.2 Results",
+          "value": "10.0 IFU/mL",
+          "quote": "CT (serovar D)\t10.0 IFU/mL\t8.1–12.6 IFU/mL"
+        },
+        {
+          "docNumber": "ND-LB-201",
+          "filename": "07_ND-LB-201_Instructions_for_use.docx",
+          "role": "context",
+          "section": "12.1 Analytical performance",
+          "value": "10 IFU/mL",
+          "quote": "Limit of detection – CT\n10 IFU/mL"
+        },
+        {
+          "docNumber": "ND-PE-602",
+          "filename": "05_ND-PE-602_Performance_evaluation_report.docx",
+          "role": "context",
+          "section": "4 Analytical performance (summary of ND-AP-611)",
+          "value": "10 IFU/mL",
+          "quote": "10 IFU/mL (95% CI 8.1–12.6 IFU/mL)"
+        }
+      ]
+    },
+    {
+      "fingerprint": "52fcf1cf01091026f2ffc4790d0055ae",
+      "checkId": "C-05",
+      "kind": "inconsistent",
+      "severity": "low",
+      "method": "llm",
+      "needsExpert": false,
+      "fieldType": "intended_purpose:differentiation",
+      "subjectKey": "ND-SSP-801",
+      "title": "ND-SSP-801 describes what is detected as \"detection only, no differentiation\"; 5 other documents say \"detection and differentiation\"",
+      "message": "The intended purpose in ND-SSP-801 (Summary of safety and performance (SSP) – for healthcare professionals) describes what is detected as \"detection of C. trachomatis and N. gonorrhoeae DNA\". ND-TD-101, ND-LB-201, ND-PE-602, ND-PE-601, ND-QA-901 say \"detection and differentiation\". Every element of the intended purpose (Annex II 1.1(c)) must be the same in every document that states it.",
+      "referenceValue": "detection and differentiation",
+      "catalogueRefs": [
+        "T-1.1(c)(i)",
+        "G-20.4.1(c)"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-SSP-801",
+          "filename": "11_ND-SSP-801_SSP.docx",
+          "role": "deviation",
+          "section": "2 Intended purpose",
+          "value": "detection only, no differentiation",
+          "quote": "detection of C. trachomatis and N. gonorrhoeae DNA"
+        },
+        {
+          "docNumber": "ND-TD-101",
+          "filename": "01_ND-TD-101_Device_description_and_specification.docx",
+          "role": "reference",
+          "section": "2 Intended purpose",
+          "value": "detection and differentiation",
+          "quote": "detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG)"
+        },
+        {
+          "docNumber": "ND-LB-201",
+          "filename": "07_ND-LB-201_Instructions_for_use.docx",
+          "role": "reference",
+          "section": "1 Intended purpose",
+          "value": "detection and differentiation",
+          "quote": "detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG)"
+        }
+      ]
+    },
+    {
+      "fingerprint": "53d31d2c5888edf2f5c5cb1cc1d78e56",
+      "checkId": "C-14",
+      "kind": "outdated_reference",
+      "severity": "high",
+      "method": "rule",
+      "needsExpert": false,
+      "fieldType": "file_revision",
+      "subjectKey": "ND-LB-201",
+      "title": "ND-LB-201: the uploaded file is rev C; the index lists rev D",
+      "message": "The uploaded ND-LB-201 (Instructions for use) is rev C. The index ND-TD-000 (Technical documentation index) lists rev D dated 2026-09-15 as current. Upload the indexed revision or correct the index.",
+      "referenceValue": "rev D",
+      "catalogueRefs": [
+        "T-0"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-LB-201",
+          "filename": "07_ND-LB-201_Instructions_for_use.docx",
+          "role": "deviation",
+          "section": "Page header",
+          "value": "rev C",
+          "quote": "Neckar Diagnostics GmbH (fictional) | ND-LB-201 | Instructions for use | Rev. C"
+        },
+        {
+          "docNumber": "ND-TD-000",
+          "filename": "00_ND-TD-000_Document_index.docx",
+          "role": "reference",
+          "section": "2 Document register",
+          "value": "rev D",
+          "quote": "ND-LB-201"
+        }
+      ]
+    },
+    {
+      "fingerprint": "6705ff64447bbefb0047392af415f1d8",
+      "checkId": "C-09",
+      "kind": "missing",
+      "severity": "medium",
+      "method": "llm",
+      "needsExpert": true,
+      "fieldType": "risk_control",
+      "subjectKey": "RC-04:ND-SSP-801",
+      "title": "RC-04 is to be implemented in \"SSP residual risks\", but ND-SSP-801 §8 does not communicate it",
+      "message": "ND-RM-501 (Risk management file summary (EN ISO 14971)) assigns RC-04 (False positive due to residual DNA after treatment: Limitation: not for test-of-cure; do not test within 21 days after completing therapy) to \"IFU §11 Limitations; SSP residual risks\". §8 Residual risks, warnings and precautions in ND-SSP-801 (Summary of safety and performance (SSP) – for healthcare professionals) contains no such warning or limitation. Residual risks must reach the user as warnings, precautions or limitations (Annex I 4(c), 20.1(g)).",
+      "referenceValue": "Limitation: not for test-of-cure; do not test within 21 days after completing therapy",
+      "catalogueRefs": [
+        "G-4(c)",
+        "G-20.1(g)",
+        "G-20.4.1(n)"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-RM-501",
+          "filename": "03_ND-RM-501_Risk_management_summary.docx",
+          "role": "reference",
+          "section": "4 Risk controls",
+          "value": null,
+          "quote": "RC-04: False positive due to residual DNA after treatment"
+        },
+        {
+          "docNumber": "ND-RM-501",
+          "filename": "03_ND-RM-501_Risk_management_summary.docx",
+          "role": "reference",
+          "section": "4 Risk controls",
+          "value": "implemented in",
+          "quote": "IFU §11 Limitations; SSP residual risks"
+        },
+        {
+          "docNumber": "ND-SSP-801",
+          "filename": "11_ND-SSP-801_SSP.docx",
+          "role": "deviation",
+          "section": "8 Residual risks, warnings and precautions",
+          "value": "not mentioned",
+          "quote": "False-negative NG results may occur in vaginal swabs contaminated with spermicide (nonoxynol-9).\nNot validated for rectal, pharyngeal or ocular specimens.\nSpecimens and positive control must be handled as potentially infectious."
+        }
+      ]
+    },
+    {
+      "fingerprint": "6c8db5b9f8be72ec97a43af719a37442",
+      "checkId": "C-06",
+      "kind": "unsupported_claim",
+      "severity": "high",
+      "method": "llm",
+      "needsExpert": false,
+      "fieldType": "specimen_claim",
+      "subjectKey": "rectal_swab",
+      "title": "The IFU claims rectal swabs without supporting evidence",
+      "message": "ND-LB-201 (Instructions for use) lists rectal swab as a specimen type, but no analytical study covers it; the clinical performance study did not include it; ND-PE-602, ND-RM-501, ND-SSP-801 state it is not validated or not studied. A specimen claim needs analytical and clinical performance data for that specimen (Annex II 6.1, Annex XIII).",
+      "referenceValue": null,
+      "catalogueRefs": [
+        "T-1.1(c)(vi)",
+        "T-6.1.1"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-LB-201",
+          "filename": "07_ND-LB-201_Instructions_for_use.docx",
+          "role": "deviation",
+          "section": "1 Intended purpose",
+          "value": "rectal swab",
+          "quote": "The NeckarAmp CT/NG Real-Time PCR Kit is a qualitative, semi-automated real-time polymerase chain reaction (PCR) test for the detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG) in first-void urine (male and female), clinician-collected vaginal swabs, endocervical swabs and rectal swabs collected in NeckarSwab transport medium (fictional)."
+        },
+        {
+          "docNumber": "ND-PE-602",
+          "filename": "05_ND-PE-602_Performance_evaluation_report.docx",
+          "role": "reference",
+          "section": "5 Clinical performance (CPS-01)",
+          "value": "rectal swab",
+          "quote": "Rectal and pharyngeal specimens were not studied."
+        },
+        {
+          "docNumber": "ND-RM-501",
+          "filename": "03_ND-RM-501_Risk_management_summary.docx",
+          "role": "reference",
+          "section": "4 Risk controls",
+          "value": "rectal swab",
+          "quote": "False negative in non-validated specimen types (rectal, pharyngeal)"
+        },
+        {
+          "docNumber": "ND-SSP-801",
+          "filename": "11_ND-SSP-801_SSP.docx",
+          "role": "reference",
+          "section": "8 Residual risks, warnings and precautions",
+          "value": "rectal swab",
+          "quote": "Not validated for rectal, pharyngeal or ocular specimens."
+        },
+        {
+          "docNumber": "ND-AP-611",
+          "filename": "06_ND-AP-611_Analytical_performance_summary.docx",
+          "role": "context",
+          "section": "3 Specimen types and stability",
+          "value": null,
+          "quote": "Specimen\nCondition\nResult\nFirst-void urine\nUp to 7 days at 2–8 °C; 24 h at 15–30 °C\nAll results as expected (n = 30/level)\nEndocervical swab in transport medium\nUp to 14 days at 2–8 °C; 3 freeze-thaw cycles\nAll results as expected"
+        },
+        {
+          "docNumber": "ND-PE-602",
+          "filename": "05_ND-PE-602_Performance_evaluation_report.docx",
+          "role": "context",
+          "section": "5 Clinical performance (CPS-01)",
+          "value": null,
+          "quote": "1,392 subjects aged 16 years and older (symptomatic and asymptomatic) at 3 sites. Specimens: FVU (first-void urine), clinician-collected vaginal swab, endocervical swab.\nTarget\nSensitivity (95% CI)\nSpecificity (95% CI)\nCT\n97.2% (243/250; 94.3–98.6)\n99.6% (1,138/1,142; 99.1–99.9)\nNG\n96.5% (165/171; 92.6–98.4)"
+        }
+      ]
+    },
+    {
+      "fingerprint": "6cd5365d425e67bac7b0e638a5fc8224",
+      "checkId": "C-15",
+      "kind": "inconsistent",
+      "severity": "high",
+      "method": "rule",
+      "needsExpert": false,
+      "fieldType": "nb_number",
+      "subjectKey": "ND-QA-901",
+      "title": "ND-QA-901 gives notified body 9990; the notified body is 9999",
+      "message": "ND-QA-901 (EU declaration of conformity (draft)) names notified body number '9990'. The scope and ND-TD-101 give NB 9999.",
+      "referenceValue": "NB 9999",
+      "catalogueRefs": [
+        "LA-DoC",
+        "LA-NB-CERT"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-QA-901",
+          "filename": "12_ND-QA-901_EU_DoC_draft.docx",
+          "role": "deviation",
+          "section": "8 Notified body, procedure, certificate",
+          "value": "NB 9990",
+          "quote": "Example Certification Body (fictional), NB 9990; Annex IX, Chapters I and III (Article 48(7)); certificate TEST-CERT-2026-0024"
+        },
+        {
+          "docNumber": "ND-TD-101",
+          "filename": "01_ND-TD-101_Device_description_and_specification.docx",
+          "role": "reference",
+          "section": "1 Administrative data",
+          "value": "9999",
+          "quote": "Example Certification Body (fictional), NB 9999"
+        }
+      ]
+    },
+    {
+      "fingerprint": "7af3731e638f11e714f8d866b6c3a1b4",
+      "checkId": "SLOT",
+      "kind": "missing",
+      "severity": "high",
+      "method": "rule",
+      "needsExpert": false,
+      "fieldType": "slot",
+      "subjectKey": "nb_application",
+      "title": "NB application form: no document",
+      "message": "No document fills NB application form. Searched the titles, document numbers, the index register, file names and folder names of 13 readable files. Upload it, assign a file in the confirmation queue, or mark the slot not applicable with a reason.",
+      "referenceValue": null,
+      "catalogueRefs": [
+        "LA-AIX4",
+        "LA-AIX5.1"
+      ],
+      "citations": []
+    },
+    {
+      "fingerprint": "7ee35d1985fe3935a2a0f05bc6513365",
+      "checkId": "C-01",
+      "kind": "inconsistent",
+      "severity": "high",
+      "method": "rule",
+      "needsExpert": false,
+      "fieldType": "basic_udi_di",
+      "subjectKey": "ND-SSP-801",
+      "title": "ND-SSP-801 gives Basic UDI-DI 'TEST-BUDI-NDX-CTNG-O1'; the scope says 'TEST-BUDI-NDX-CTNG-01'",
+      "message": "ND-SSP-801 (Summary of safety and performance (SSP) – for healthcare professionals) carries the Basic UDI-DI 'TEST-BUDI-NDX-CTNG-O1'. The confirmed scope and ND-TD-101 carry 'TEST-BUDI-NDX-CTNG-01'. Identifiers are compared character by character: character 20 is 'O' instead of '0' (a letter where a digit belongs, or the reverse).",
+      "referenceValue": "TEST-BUDI-NDX-CTNG-01",
+      "catalogueRefs": [
+        "T-1.1(b)",
+        "LA-DoC",
+        "LA-SSP"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-SSP-801",
+          "filename": "11_ND-SSP-801_SSP.docx",
+          "role": "deviation",
+          "section": "1 Device identification and general information",
+          "value": "TEST-BUDI-NDX-CTNG-O1",
+          "quote": "TEST-BUDI-NDX-CTNG-O1"
+        },
+        {
+          "docNumber": "ND-TD-101",
+          "filename": "01_ND-TD-101_Device_description_and_specification.docx",
+          "role": "reference",
+          "section": "1 Administrative data",
+          "value": "TEST-BUDI-NDX-CTNG-01",
+          "quote": "TEST-BUDI-NDX-CTNG-01"
+        }
+      ]
+    },
+    {
+      "fingerprint": "880c14729caf85ff34730f3a6afd1027",
+      "checkId": "SLOT",
+      "kind": "missing",
+      "severity": "high",
+      "method": "rule",
+      "needsExpert": false,
+      "fieldType": "slot",
+      "subjectKey": "manufacturing",
+      "title": "Manufacturing description and sites: no document",
+      "message": "No document fills Manufacturing description and sites. Searched the titles, document numbers, the index register, file names and folder names of 13 readable files. Upload it, assign a file in the confirmation queue, or mark the slot not applicable with a reason.",
+      "referenceValue": null,
+      "catalogueRefs": [
+        "G-11.4",
+        "G-11.5",
+        "T-3.2(a)",
+        "T-3.2(b)"
+      ],
+      "citations": []
+    },
+    {
+      "fingerprint": "8b47663be58314b0bdafeb8b2bdbb0a0",
+      "checkId": "C-14",
+      "kind": "outdated_reference",
+      "severity": "medium",
+      "method": "rule",
+      "needsExpert": false,
+      "fieldType": "cited_revision",
+      "subjectKey": "ND-PE-602->ND-AP-611",
+      "title": "ND-PE-602 cites ND-AP-611 rev 1; current is rev 2",
+      "message": "ND-PE-602 (Performance evaluation report) cites \"ND-AP-611 rev 1\". The index ND-TD-000 (Technical documentation index) lists rev 2 as current.",
+      "referenceValue": "ND-AP-611 rev 2",
+      "catalogueRefs": [
+        "T-4(d)",
+        "T-0"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-PE-602",
+          "filename": "05_ND-PE-602_Performance_evaluation_report.docx",
+          "role": "deviation",
+          "section": "1 Scope and references",
+          "value": null,
+          "quote": "ND-AP-611 rev 1"
+        },
+        {
+          "docNumber": "ND-TD-000",
+          "filename": "00_ND-TD-000_Document_index.docx",
+          "role": "reference",
+          "section": "2 Document register",
+          "value": "rev 2",
+          "quote": "ND-AP-611"
+        },
+        {
+          "docNumber": "ND-AP-611",
+          "filename": "06_ND-AP-611_Analytical_performance_summary.docx",
+          "role": "context",
+          "section": null,
+          "value": null,
+          "quote": "Neckar Diagnostics GmbH (fictional) | ND-AP-611 | Analytical performance summary report | Rev. 2 | 2026-07-30"
+        }
+      ]
+    },
+    {
+      "fingerprint": "8db507ce37d4fd3d0087380bd561ebaf",
+      "checkId": "C-02",
+      "kind": "inconsistent",
+      "severity": "medium",
+      "method": "rule",
+      "needsExpert": false,
+      "fieldType": "variant_list",
+      "subjectKey": "NDX-CTNG-24",
+      "title": "NDX-CTNG-24 is in the variant table but on no label, IFU or DoC",
+      "message": "ND-TD-101 (Device description and specification) lists NDX-CTNG-24 (UDI-DI TEST-UDIDI-0000000000024), which is not among the scope's variants. ND-LB-201, ND-LB-202, ND-QA-901 do not mention it. Either the configuration is placed on the market and its label, IFU and DoC entries are missing, or it should come out of the variant table.",
+      "referenceValue": "NDX-CTNG-96, NDX-CTNG-48",
+      "catalogueRefs": [
+        "T-1.1(l)"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-TD-101",
+          "filename": "01_ND-TD-101_Device_description_and_specification.docx",
+          "role": "deviation",
+          "section": "5 Variants and UDI-DIs (Annex II 1.1(l))",
+          "value": "NDX-CTNG-24",
+          "quote": "TEST-UDIDI-0000000000024"
+        },
+        {
+          "docNumber": "ND-LB-201",
+          "filename": "07_ND-LB-201_Instructions_for_use.docx",
+          "role": "reference",
+          "section": null,
+          "value": "NDX-CTNG-96, NDX-CTNG-48",
+          "quote": "REF NDX-CTNG-96 (96 reactions) | REF NDX-CTNG-48 (48 reactions) | IVD | For professional use only"
+        },
+        {
+          "docNumber": "ND-LB-202",
+          "filename": "08_ND-LB-202_Label_text.docx",
+          "role": "reference",
+          "section": "1 Outer carton – NDX-CTNG-96 (96 reactions)",
+          "value": "NDX-CTNG-96, NDX-CTNG-48",
+          "quote": "Field\nText on label\nTrade name\nNeckarAmp CT/NG Real-Time PCR Kit\n[REF]\nNDX-CTNG-96\nContent\n96 reactions [Σ 96]\n[IVD]\nIn vitro diagnostic medical device\nIntended use statement\nQualitative real-time PCR for CT/NG DNA. For professional use. Suitable for near-patient testing.\n[LOT]\nLLLLLL\n[Use-by date]\nYYYY-MM-DD"
+        },
+        {
+          "docNumber": "ND-QA-901",
+          "filename": "12_ND-QA-901_EU_DoC_draft.docx",
+          "role": "reference",
+          "section": "3 Basic UDI-DI",
+          "value": "NDX-CTNG-1, NDX-CTNG-96, NDX-CTNG-48",
+          "quote": "TEST-BUDI-NDX-CTNG-1"
+        }
+      ]
+    },
+    {
+      "fingerprint": "94288d2f6c651d6f98ad1b5e0c08d1d9",
+      "checkId": "C-15",
+      "kind": "inconsistent",
+      "severity": "high",
+      "method": "rule",
+      "needsExpert": false,
+      "fieldType": "certificate_number",
+      "subjectKey": "ND-QA-901",
+      "title": "ND-QA-901 cites certificate TEST-CERT-2026-0024; the certificate is TEST-CERT-2026-0042",
+      "message": "ND-QA-901 (EU declaration of conformity (draft)) cites certificate 'TEST-CERT-2026-0024'. The scope and ND-TD-101 give 'TEST-CERT-2026-0042': character 18 is '2' instead of '4'.",
+      "referenceValue": "TEST-CERT-2026-0042",
+      "catalogueRefs": [
+        "LA-DoC",
+        "LA-NB-CERT"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-QA-901",
+          "filename": "12_ND-QA-901_EU_DoC_draft.docx",
+          "role": "deviation",
+          "section": "8 Notified body, procedure, certificate",
+          "value": "TEST-CERT-2026-0024",
+          "quote": "Example Certification Body (fictional), NB 9990; Annex IX, Chapters I and III (Article 48(7)); certificate TEST-CERT-2026-0024"
+        },
+        {
+          "docNumber": "ND-TD-101",
+          "filename": "01_ND-TD-101_Device_description_and_specification.docx",
+          "role": "reference",
+          "section": "1 Administrative data",
+          "value": "TEST-CERT-2026-0042",
+          "quote": "TEST-CERT-2026-0042"
+        }
+      ]
+    },
+    {
+      "fingerprint": "946bc733af6d97e5a67921ffd270f776",
+      "checkId": "C-05",
+      "kind": "inconsistent",
+      "severity": "medium",
+      "method": "llm",
+      "needsExpert": false,
+      "fieldType": "intended_purpose:function",
+      "subjectKey": "ND-PE-601",
+      "title": "ND-PE-601 gives the function as \"aid in the diagnosis and screening\"; 5 other documents say \"aid in the diagnosis\"",
+      "message": "The intended purpose in ND-PE-601 (Performance evaluation plan) gives the function as \"intended for screening and as an aid in the diagnosis\". ND-TD-101, ND-LB-201, ND-PE-602, ND-QA-901, ND-SSP-801 say \"aid in the diagnosis\". Every element of the intended purpose (Annex II 1.1(c)) must be the same in every document that states it.",
+      "referenceValue": "aid in the diagnosis",
+      "catalogueRefs": [
+        "T-1.1(c)(ii)",
+        "G-20.4.1(c)"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-PE-601",
+          "filename": "04_ND-PE-601_Performance_evaluation_plan.docx",
+          "role": "deviation",
+          "section": "1 Device and intended purpose",
+          "value": "aid in the diagnosis and screening",
+          "quote": "intended for screening and as an aid in the diagnosis"
+        },
+        {
+          "docNumber": "ND-TD-101",
+          "filename": "01_ND-TD-101_Device_description_and_specification.docx",
+          "role": "reference",
+          "section": "2 Intended purpose",
+          "value": "aid in the diagnosis",
+          "quote": "intended as an aid in the diagnosis"
+        },
+        {
+          "docNumber": "ND-LB-201",
+          "filename": "07_ND-LB-201_Instructions_for_use.docx",
+          "role": "reference",
+          "section": "1 Intended purpose",
+          "value": "aid in the diagnosis",
+          "quote": "aid in the diagnosis"
+        }
+      ]
+    },
+    {
+      "fingerprint": "94977aa998b697a10eae3a90b482119b",
+      "checkId": "C-16",
+      "kind": "inconsistent",
+      "severity": "high",
+      "method": "rule",
+      "needsExpert": false,
+      "fieldType": "psur_frequency",
+      "subjectKey": "ND-PM-701",
+      "title": "The PMS plan updates the PSUR \"every two years\"; class C needs it at least annually",
+      "message": "ND-PM-701 (Post-market surveillance plan) says the PSUR is prepared every two years. For class C devices Article 81 requires the PSUR to be updated at least annually.",
+      "referenceValue": "At least annually (Article 81)",
+      "catalogueRefs": [
+        "PM-2(b)"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-PM-701",
+          "filename": "09_ND-PM-701_PMS_plan.docx",
+          "role": "deviation",
+          "section": "4 Reports",
+          "value": "every two years",
+          "quote": "A periodic safety update report (PSUR) will be prepared every two years and submitted to the notified body via Eudamed."
+        }
+      ]
+    },
+    {
+      "fingerprint": "98d04579ba602e176eaadf7a32fb697b",
+      "checkId": "C-06",
+      "kind": "inconsistent",
+      "severity": "high",
+      "method": "llm",
+      "needsExpert": false,
+      "fieldType": "specimen_collection",
+      "subjectKey": "vaginal_swab:ND-SSP-801",
+      "title": "ND-SSP-801 says self-collected vaginal swabs; ND-LB-201, ND-PE-602, ND-TD-101 say clinician-collected",
+      "message": "ND-SSP-801 (Summary of safety and performance (SSP) – for healthcare professionals) describes the vaginal swab as self-collected (\"The test is a qualitative real-time PCR test for the detection of C. trachomatis and N. gonorrhoeae DNA in first-void urine, self-collected vaginal swabs and endocervical swabs.\"). ND-LB-201, ND-PE-602, ND-TD-101 describe it as clinician-collected. Self-collection is a different specimen claim that needs its own evidence.",
+      "referenceValue": "clinician-collected vaginal swab",
+      "catalogueRefs": [
+        "T-1.1(c)(vi)"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-SSP-801",
+          "filename": "11_ND-SSP-801_SSP.docx",
+          "role": "deviation",
+          "section": "2 Intended purpose",
+          "value": "vaginal swab",
+          "quote": "The test is a qualitative real-time PCR test for the detection of C. trachomatis and N. gonorrhoeae DNA in first-void urine, self-collected vaginal swabs and endocervical swabs."
+        },
+        {
+          "docNumber": "ND-LB-201",
+          "filename": "07_ND-LB-201_Instructions_for_use.docx",
+          "role": "reference",
+          "section": "1 Intended purpose",
+          "value": "vaginal swab",
+          "quote": "The NeckarAmp CT/NG Real-Time PCR Kit is a qualitative, semi-automated real-time polymerase chain reaction (PCR) test for the detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG) in first-void urine (male and female), clinician-collected vaginal swabs, endocervical swabs and rectal swabs collected in NeckarSwab transport medium (fictional)."
+        },
+        {
+          "docNumber": "ND-PE-602",
+          "filename": "05_ND-PE-602_Performance_evaluation_report.docx",
+          "role": "reference",
+          "section": "2 Device and intended purpose",
+          "value": "vaginal swab",
+          "quote": "The NeckarAmp CT/NG Real-Time PCR Kit is a qualitative, semi-automated real-time polymerase chain reaction (PCR) test for the detection and differentiation of DNA from Chlamydia trachomatis (CT) and Neisseria gonorrhoeae (NG) in first-void urine (male and female), clinician-collected vaginal swabs and endocervical swabs collected in NeckarSwab transport medium (fictional)."
+        }
+      ]
+    },
+    {
+      "fingerprint": "a6951ad69167d9bb30065f28fd3e1990",
+      "checkId": "C-01",
+      "kind": "inconsistent",
+      "severity": "high",
+      "method": "rule",
+      "needsExpert": false,
+      "fieldType": "basic_udi_di",
+      "subjectKey": "ND-QA-901",
+      "title": "ND-QA-901 gives Basic UDI-DI 'TEST-BUDI-NDX-CTNG-1'; the scope says 'TEST-BUDI-NDX-CTNG-01'",
+      "message": "ND-QA-901 (EU declaration of conformity (draft)) carries the Basic UDI-DI 'TEST-BUDI-NDX-CTNG-1'. The confirmed scope and ND-TD-101 carry 'TEST-BUDI-NDX-CTNG-01'. Identifiers are compared character by character: 'TEST-BUDI-NDX-CTNG-1' is 1 character shorter.",
+      "referenceValue": "TEST-BUDI-NDX-CTNG-01",
+      "catalogueRefs": [
+        "T-1.1(b)",
+        "LA-DoC",
+        "LA-SSP"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-QA-901",
+          "filename": "12_ND-QA-901_EU_DoC_draft.docx",
+          "role": "deviation",
+          "section": "3 Basic UDI-DI",
+          "value": "TEST-BUDI-NDX-CTNG-1",
+          "quote": "TEST-BUDI-NDX-CTNG-1"
+        },
+        {
+          "docNumber": "ND-TD-101",
+          "filename": "01_ND-TD-101_Device_description_and_specification.docx",
+          "role": "reference",
+          "section": "1 Administrative data",
+          "value": "TEST-BUDI-NDX-CTNG-01",
+          "quote": "TEST-BUDI-NDX-CTNG-01"
+        }
+      ]
+    },
+    {
+      "fingerprint": "a9fddb20f53ce5e367c406b5174ca29b",
+      "checkId": "LBL",
+      "kind": "inconsistent",
+      "severity": "high",
+      "method": "rule",
+      "needsExpert": false,
+      "fieldType": "storage_temperature",
+      "subjectKey": "ND-LB-202",
+      "title": "ND-LB-202 shows storage 2 °C to 8 °C; the IFU says -25 °C to -15 °C",
+      "message": "ND-LB-202 (Label text (outer carton and component labels)) gives the storage temperature as \"2 °C – 8 °C\" (2 places). ND-LB-201 (Instructions for use) and ND-TD-101 say -25 °C to -15 °C. Users store the kit by the label.",
+      "referenceValue": "-25 °C to -15 °C",
+      "catalogueRefs": [
+        "G-20.2(k)",
+        "G-20.4.1(k)"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-LB-202",
+          "filename": "08_ND-LB-202_Label_text.docx",
+          "role": "deviation",
+          "section": "1 Outer carton – NDX-CTNG-96 (96 reactions)",
+          "value": "2 °C to 8 °C",
+          "quote": "2 °C – 8 °C"
+        },
+        {
+          "docNumber": "ND-LB-201",
+          "filename": "07_ND-LB-201_Instructions_for_use.docx",
+          "role": "reference",
+          "section": "5 Storage and handling",
+          "value": "-25 °C to -15 °C",
+          "quote": "Store at −25 °C to −15 °C. Shelf life 12 months. Opened reagents: 4 weeks at −25 °C to −15 °C; max. 5 freeze-thaw cycles."
+        },
+        {
+          "docNumber": "ND-TD-101",
+          "filename": "01_ND-TD-101_Device_description_and_specification.docx",
+          "role": "reference",
+          "section": "8 Shelf life and stability",
+          "value": "-25 °C to -15 °C",
+          "quote": "−25 °C to −15 °C"
+        }
+      ]
+    },
+    {
+      "fingerprint": "ae93d839dd6c0c36a4dfe841fac45632",
+      "checkId": "SLOT",
+      "kind": "missing",
+      "severity": "high",
+      "method": "rule",
+      "needsExpert": false,
+      "fieldType": "slot",
+      "subjectKey": "scientific_validity",
+      "title": "Scientific validity report: no document",
+      "message": "No document fills Scientific validity report. Searched the titles, document numbers, the index register, file names and folder names of 13 readable files. Upload it, assign a file in the confirmation queue, or mark the slot not applicable with a reason.",
+      "referenceValue": null,
+      "catalogueRefs": [
+        "T-6.2(a)",
+        "PE-1.2.1"
+      ],
+      "citations": []
+    },
+    {
+      "fingerprint": "b30b837218a3ad843b7f6421181eb287",
+      "checkId": "SLOT",
+      "kind": "missing",
+      "severity": "high",
+      "method": "rule",
+      "needsExpert": false,
+      "fieldType": "slot",
+      "subjectKey": "design",
+      "title": "Design, critical ingredients, algorithm: no document",
+      "message": "No document fills Design, critical ingredients, algorithm. Searched the titles, document numbers, the index register, file names and folder names of 13 readable files. Upload it, assign a file in the confirmation queue, or mark the slot not applicable with a reason.",
+      "referenceValue": null,
+      "catalogueRefs": [
+        "G-4(a)",
+        "G-10.1",
+        "G-10.2",
+        "G-10.3",
+        "G-10.4",
+        "G-11.1"
+      ],
+      "citations": []
+    },
+    {
+      "fingerprint": "c1aeb7cbda4b9147bb9830acabe52f0b",
+      "checkId": "C-11",
+      "kind": "inconsistent",
+      "severity": "high",
+      "method": "llm",
+      "needsExpert": false,
+      "fieldType": "limit_of_detection",
+      "subjectKey": "NG:ND-LB-201",
+      "title": "ND-LB-201 states NG limit of detection 5 CFU/µL; ND-AP-611 reports 5.0 CFU/mL",
+      "message": "ND-LB-201 (Instructions for use) gives the NG limit of detection as 5 CFU/µL (unit CFU/µL instead of CFU/mL). The analytical performance report ND-AP-611 (Analytical performance summary report) reports 5.0 CFU/mL, as do ND-PE-602, ND-SSP-801. Performance claims must match the study that supports them.",
+      "referenceValue": "5.0 CFU/mL",
+      "catalogueRefs": [
+        "G-9.1(a)",
+        "G-20.4.1(w)",
+        "T-6.1.3"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-LB-201",
+          "filename": "07_ND-LB-201_Instructions_for_use.docx",
+          "role": "deviation",
+          "section": "12.1 Analytical performance",
+          "value": "5 CFU/µL",
+          "quote": "Limit of detection – NG\n5 CFU/µL"
+        },
+        {
+          "docNumber": "ND-AP-611",
+          "filename": "06_ND-AP-611_Analytical_performance_summary.docx",
+          "role": "reference",
+          "section": "4.2 Results",
+          "value": "5.0 CFU/mL",
+          "quote": "NG (ATCC-like strain NG-REF-1)\t5.0 CFU/mL\t4.0–6.4 CFU/mL"
+        },
+        {
+          "docNumber": "ND-PE-602",
+          "filename": "05_ND-PE-602_Performance_evaluation_report.docx",
+          "role": "context",
+          "section": "4 Analytical performance (summary of ND-AP-611)",
+          "value": "5 CFU/mL",
+          "quote": "5 CFU/mL (95% CI 4.0–6.4 CFU/mL)"
+        },
+        {
+          "docNumber": "ND-SSP-801",
+          "filename": "11_ND-SSP-801_SSP.docx",
+          "role": "context",
+          "section": "5.2 Analytical performance",
+          "value": "5 CFU/mL",
+          "quote": "LoD NG\n5 CFU/mL"
+        }
+      ]
+    },
+    {
+      "fingerprint": "c1baff4f182ad4504c8b08ac2769b0b3",
+      "checkId": "COMP",
+      "kind": "incomplete",
+      "severity": "medium",
+      "method": "llm",
+      "needsExpert": false,
+      "fieldType": "required_element",
+      "subjectKey": "pmpf:5.2(c)",
+      "title": "ND-PM-702: the PMPF plan has no rationale for why the methods are appropriate (5.2(c))",
+      "message": "Annex XIII Part B 5.2 requires the PMPF plan to include a rationale for the appropriateness of the methods and procedures in (a) and (b) (5.2(c)). ND-PM-702 (Post-market performance follow-up (PMPF) plan) has no content for it; it covers 5.2(a), 5.2(b), 5.2(d), 5.2(e), 5.2(f), 5.2(g), 5.2(h).",
+      "referenceValue": null,
+      "catalogueRefs": [
+        "PE-B.5.2"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-PM-702",
+          "filename": "10_ND-PM-702_PMPF_plan.docx",
+          "role": "deviation",
+          "section": null,
+          "value": "5.2(c) missing",
+          "quote": "Post-market performance follow-up (PMPF) plan"
+        },
+        {
+          "docNumber": "ND-PM-702",
+          "filename": "10_ND-PM-702_PMPF_plan.docx",
+          "role": "context",
+          "section": "2 General methods (5.2(a))",
+          "value": "5.2(a)",
+          "quote": "User feedback survey of customer laboratories (annual)."
+        },
+        {
+          "docNumber": "ND-PM-702",
+          "filename": "10_ND-PM-702_PMPF_plan.docx",
+          "role": "context",
+          "section": "3 Specific methods (5.2(b))",
+          "value": "5.2(b)",
+          "quote": "Participation in 2 EQA schemes per year."
+        }
+      ]
+    },
+    {
+      "fingerprint": "c20065f029dcff1784b3937f5b8e3642",
+      "checkId": "C-02",
+      "kind": "inconsistent",
+      "severity": "high",
+      "method": "rule",
+      "needsExpert": false,
+      "fieldType": "udi_di",
+      "subjectKey": "ND-LB-202:NDX-CTNG-48",
+      "title": "ND-LB-202: NDX-CTNG-48 carries UDI-DI TEST-UDIDI-0000000000096; the variant list gives TEST-UDIDI-0000000000048",
+      "message": "In ND-LB-202 (Label text (outer carton and component labels)) the NDX-CTNG-48 configuration is paired with UDI-DI 'TEST-UDIDI-0000000000096', which belongs to NDX-CTNG-96. The variant list assigns 'TEST-UDIDI-0000000000048' to NDX-CTNG-48.",
+      "referenceValue": "NDX-CTNG-48 → TEST-UDIDI-0000000000048",
+      "catalogueRefs": [
+        "T-1.1(l)",
+        "G-20.2(g)"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-LB-202",
+          "filename": "08_ND-LB-202_Label_text.docx",
+          "role": "deviation",
+          "section": "2 Outer carton – NDX-CTNG-48 (48 reactions)",
+          "value": "NDX-CTNG-48 → TEST-UDIDI-0000000000096",
+          "quote": "(01)TEST-UDIDI-0000000000096(17)YYMMDD(10)LLLLLL"
+        },
+        {
+          "docNumber": "ND-TD-101",
+          "filename": "01_ND-TD-101_Device_description_and_specification.docx",
+          "role": "reference",
+          "section": "5 Variants and UDI-DIs (Annex II 1.1(l))",
+          "value": "NDX-CTNG-48 → TEST-UDIDI-0000000000048",
+          "quote": "TEST-UDIDI-0000000000048"
+        }
+      ]
+    },
+    {
+      "fingerprint": "d1f2e835d78137ea02d8930997653a83",
+      "checkId": "C-05",
+      "kind": "inconsistent",
+      "severity": "medium",
+      "method": "llm",
+      "needsExpert": false,
+      "fieldType": "intended_purpose:population_age",
+      "subjectKey": "ND-TD-101",
+      "title": "ND-TD-101 gives the testing population as \"aged 14 years and older\"; 3 other documents say \"aged 16 years and older\"",
+      "message": "The intended purpose in ND-TD-101 (Device description and specification) gives the testing population as \"symptomatic and asymptomatic individuals aged 14 years and older\". ND-LB-201, ND-PE-602, ND-PE-601 say \"aged 16 years and older\". Every element of the intended purpose (Annex II 1.1(c)) must be the same in every document that states it.",
+      "referenceValue": "aged 16 years and older",
+      "catalogueRefs": [
+        "T-1.1(c)(vii)",
+        "G-20.4.1(c)"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-TD-101",
+          "filename": "01_ND-TD-101_Device_description_and_specification.docx",
+          "role": "deviation",
+          "section": "2 Intended purpose",
+          "value": "aged 14 years and older",
+          "quote": "symptomatic and asymptomatic individuals aged 14 years and older"
+        },
+        {
+          "docNumber": "ND-LB-201",
+          "filename": "07_ND-LB-201_Instructions_for_use.docx",
+          "role": "reference",
+          "section": "1 Intended purpose",
+          "value": "aged 16 years and older",
+          "quote": "symptomatic and asymptomatic individuals aged 16 years and older"
+        },
+        {
+          "docNumber": "ND-PE-602",
+          "filename": "05_ND-PE-602_Performance_evaluation_report.docx",
+          "role": "reference",
+          "section": "2 Device and intended purpose",
+          "value": "aged 16 years and older",
+          "quote": "symptomatic and asymptomatic individuals aged 16 years and older"
+        }
+      ]
+    },
+    {
+      "fingerprint": "d4844219c8b872d41dc2d16840ecc548",
+      "checkId": "C-06",
+      "kind": "unsupported_claim",
+      "severity": "medium",
+      "method": "llm",
+      "needsExpert": false,
+      "fieldType": "specimen_stability",
+      "subjectKey": "vaginal_swab",
+      "title": "The IFU claims vaginal swab storage (14 days at 2–8 °C) with no stability data",
+      "message": "ND-LB-201 (Instructions for use) allows vaginal swab storage of 14 days at 2–8 °C before testing. The specimen stability data in ND-AP-611 (Analytical performance summary report) cover first-void urine and endocervical swab only.",
+      "referenceValue": null,
+      "catalogueRefs": [
+        "T-6.1.1",
+        "G-20.4.1(q)"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-LB-201",
+          "filename": "07_ND-LB-201_Instructions_for_use.docx",
+          "role": "deviation",
+          "section": "6 Specimen collection, transport and storage",
+          "value": "vaginal swab: 14 days at 2–8 °C",
+          "quote": "14 days at 2–8 °C"
+        },
+        {
+          "docNumber": "ND-AP-611",
+          "filename": "06_ND-AP-611_Analytical_performance_summary.docx",
+          "role": "reference",
+          "section": "3 Specimen types and stability",
+          "value": "first-void urine: Up to 7 days at 2–8 °C; 24 h at 15–30 °C",
+          "quote": "Up to 7 days at 2–8 °C; 24 h at 15–30 °C"
+        },
+        {
+          "docNumber": "ND-AP-611",
+          "filename": "06_ND-AP-611_Analytical_performance_summary.docx",
+          "role": "reference",
+          "section": "3 Specimen types and stability",
+          "value": "endocervical swab: Up to 14 days at 2–8 °C; 3 freeze-thaw cycles",
+          "quote": "Up to 14 days at 2–8 °C; 3 freeze-thaw cycles"
+        }
+      ]
+    },
+    {
+      "fingerprint": "d4eb591602d79571484d9e764591d53c",
+      "checkId": "C-11",
+      "kind": "inconsistent",
+      "severity": "medium",
+      "method": "llm",
+      "needsExpert": false,
+      "fieldType": "cross_reactivity",
+      "subjectKey": "ALL:ND-LB-201",
+      "title": "ND-LB-201 states cross-reactivity panel 52 organisms; ND-AP-611 reports 48 organisms",
+      "message": "ND-LB-201 (Instructions for use) gives the cross-reactivity panel as 52 organisms (52 organisms instead of 48). The analytical performance report ND-AP-611 (Analytical performance summary report) reports 48 organisms, as do ND-PE-602, ND-SSP-801. Performance claims must match the study that supports them.",
+      "referenceValue": "48 organisms",
+      "catalogueRefs": [
+        "G-9.1(a)",
+        "G-20.4.1(w)",
+        "T-6.1.3"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-LB-201",
+          "filename": "07_ND-LB-201_Instructions_for_use.docx",
+          "role": "deviation",
+          "section": "12.1 Analytical performance",
+          "value": "52 organisms",
+          "quote": "No cross-reactivity with 52 organisms tested"
+        },
+        {
+          "docNumber": "ND-AP-611",
+          "filename": "06_ND-AP-611_Analytical_performance_summary.docx",
+          "role": "reference",
+          "section": "5.1 Cross-reactivity",
+          "value": "48 organisms",
+          "quote": "A panel of 48 organisms (bacteria, viruses, fungi, protozoa) including N. meningitidis, N. lactamica, N. cinerea, N. sicca, Trichomonas vaginalis, Candida albicans, Mycoplasma genitalium and HSV-2 was tested at ≥ 10^6 units/mL. No cross-reactivity was observed."
+        },
+        {
+          "docNumber": "ND-PE-602",
+          "filename": "05_ND-PE-602_Performance_evaluation_report.docx",
+          "role": "context",
+          "section": "4 Analytical performance (summary of ND-AP-611)",
+          "value": "48 organisms",
+          "quote": "None in panel of 48 organisms"
+        },
+        {
+          "docNumber": "ND-SSP-801",
+          "filename": "11_ND-SSP-801_SSP.docx",
+          "role": "context",
+          "section": "5.2 Analytical performance",
+          "value": "48 organisms",
+          "quote": "Cross-reactivity\nNone (48 organisms)"
+        }
+      ]
+    },
+    {
+      "fingerprint": "d7847ee2c70d2a146466a6c0a61538f1",
+      "checkId": "C-14",
+      "kind": "incomplete",
+      "severity": "medium",
+      "method": "rule",
+      "needsExpert": false,
+      "fieldType": "ifu_revision_info",
+      "subjectKey": "ND-LB-201",
+      "title": "The IFU has no date of issue and no revision history",
+      "message": "ND-LB-201 (Instructions for use) lacks a date of issue and a revision history (identifier and description of the changes). Annex I 20.4.1(ae) requires the IFU's date of issue or latest revision, its identifier and an indication of the changes.",
+      "referenceValue": null,
+      "catalogueRefs": [
+        "G-20.4.1(ae)"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-LB-201",
+          "filename": "07_ND-LB-201_Instructions_for_use.docx",
+          "role": "deviation",
+          "section": null,
+          "value": null,
+          "quote": "Neckar Diagnostics GmbH (fictional) | ND-LB-201 | Instructions for use | Rev. C"
+        }
+      ]
+    },
+    {
+      "fingerprint": "dbe4884a354afc5c67d66d16a1fc0952",
+      "checkId": "SLOT",
+      "kind": "missing",
+      "severity": "high",
+      "method": "rule",
+      "needsExpert": false,
+      "fieldType": "slot",
+      "subjectKey": "nb_certificate",
+      "title": "NB certificate(s): no document",
+      "message": "No document fills NB certificate(s). Searched the titles, document numbers, the index register, file names and folder names of 13 readable files. Upload it, assign a file in the confirmation queue, or mark the slot not applicable with a reason.",
+      "referenceValue": null,
+      "catalogueRefs": [
+        "LA-NB-CERT"
+      ],
+      "citations": []
+    },
+    {
+      "fingerprint": "e007929a26640170663ad1796098cc35",
+      "checkId": "C-09",
+      "kind": "missing",
+      "severity": "high",
+      "method": "llm",
+      "needsExpert": true,
+      "fieldType": "risk_control",
+      "subjectKey": "RC-02:ND-LB-201",
+      "title": "RC-02 is to be implemented in \"IFU §8 Warnings\", but ND-LB-201 §8 does not communicate it",
+      "message": "ND-RM-501 (Risk management file summary (EN ISO 14971)) assigns RC-02 (False-negative NG result in vaginal swabs contaminated with spermicide (nonoxynol-9 ≥ 1% w/v): Information for safety: warning not to use specimens collected after use of spermicide-containing products) to \"IFU §8 Warnings; SSP residual risks\". §8 Warnings and precautions in ND-LB-201 (Instructions for use) contains no such warning or limitation. Residual risks must reach the user as warnings, precautions or limitations (Annex I 4(c), 20.1(g)).",
+      "referenceValue": "Information for safety: warning not to use specimens collected after use of spermicide-containing products",
+      "catalogueRefs": [
+        "G-4(c)",
+        "G-20.1(g)",
+        "G-20.4.1(n)"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-RM-501",
+          "filename": "03_ND-RM-501_Risk_management_summary.docx",
+          "role": "reference",
+          "section": "4 Risk controls",
+          "value": null,
+          "quote": "RC-02: False-negative NG result in vaginal swabs contaminated with spermicide (nonoxynol-9 ≥ 1% w/v)"
+        },
+        {
+          "docNumber": "ND-RM-501",
+          "filename": "03_ND-RM-501_Risk_management_summary.docx",
+          "role": "reference",
+          "section": "4 Risk controls",
+          "value": "implemented in",
+          "quote": "IFU §8 Warnings; SSP residual risks"
+        },
+        {
+          "docNumber": "ND-LB-201",
+          "filename": "07_ND-LB-201_Instructions_for_use.docx",
+          "role": "deviation",
+          "section": "8 Warnings and precautions",
+          "value": "not mentioned",
+          "quote": "For in vitro diagnostic use by trained laboratory professionals only.\nHandle all specimens and the positive control as potentially infectious. The positive control contains heat-inactivated organisms."
+        }
+      ]
+    },
+    {
+      "fingerprint": "e3729bf42e82741db8397e44fa273d80",
+      "checkId": "C-03",
+      "kind": "inconsistent",
+      "severity": "medium",
+      "method": "rule",
+      "needsExpert": false,
+      "fieldType": "trade_name",
+      "subjectKey": "ND-QA-901",
+      "title": "ND-QA-901 names the device 'NeckarAmp CT/NG PCR Assay'",
+      "message": "ND-QA-901 (EU declaration of conformity (draft)) calls the device 'NeckarAmp CT/NG PCR Assay'. The scope and the other documents use 'NeckarAmp CT/NG Real-Time PCR Kit'. The trade name must be the same on the DoC, labels, IFU and SSP.",
+      "referenceValue": "NeckarAmp CT/NG Real-Time PCR Kit",
+      "catalogueRefs": [
+        "T-1.1(a)",
+        "G-20.2(a)",
+        "LA-DoC"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-QA-901",
+          "filename": "12_ND-QA-901_EU_DoC_draft.docx",
+          "role": "deviation",
+          "section": "3 Basic UDI-DI",
+          "value": "NeckarAmp CT/NG PCR Assay",
+          "quote": "NeckarAmp CT/NG PCR Assay; REF NDX-CTNG-96, NDX-CTNG-48. Qualitative real-time PCR for the detection and differentiation of C. trachomatis and N. gonorrhoeae DNA as an aid in diagnosis (see IFU ND-LB-201)."
+        },
+        {
+          "docNumber": "ND-TD-101",
+          "filename": "01_ND-TD-101_Device_description_and_specification.docx",
+          "role": "reference",
+          "section": null,
+          "value": "NeckarAmp CT/NG Real-Time PCR Kit",
+          "quote": "NeckarAmp CT/NG Real-Time PCR Kit"
+        }
+      ]
+    },
+    {
+      "fingerprint": "e778e125939b90f5e6dc4c2fa586a7b5",
+      "checkId": "COMP",
+      "kind": "incomplete",
+      "severity": "high",
+      "method": "rule",
+      "needsExpert": false,
+      "fieldType": "placeholder",
+      "subjectKey": "ND-PE-602:3",
+      "title": "ND-PE-602 (Performance evaluation report): §3 Scientific validity is not filled in",
+      "message": "§3 Scientific validity still holds placeholder text (\"[To be completed – literature search results and appraisal pending.]\"). The content it stands for is missing from the document.",
+      "referenceValue": null,
+      "catalogueRefs": [
+        "PE-1.3.2",
+        "T-6.2(a)"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-PE-602",
+          "filename": "05_ND-PE-602_Performance_evaluation_report.docx",
+          "role": "deviation",
+          "section": "3 Scientific validity",
+          "value": null,
+          "quote": "[To be completed – literature search results and appraisal pending.]"
+        }
+      ]
+    },
+    {
+      "fingerprint": "f38915fd36cd19b716241cedbebd1cdf",
+      "checkId": "C-10",
+      "kind": "inconsistent",
+      "severity": "high",
+      "method": "llm",
+      "needsExpert": false,
+      "fieldType": "interference",
+      "subjectKey": "nonoxynol-9",
+      "title": "The IFU claims no interference from vaginal lubricants and spermicides; ND-AP-611 found interference from Nonoxynol-9 (spermicide)",
+      "message": "ND-LB-201 (Instructions for use) states there is no interference from \"vaginal lubricants and spermicides\". ND-AP-611 (Analytical performance summary report) reports: \"Nonoxynol-9 (spermicide)\t1% w/v\tInterference: NG false negative in 2/3 replicates at 3× LoD in vaginal swab matrix; CT unaffected\". The IFU must state known interferents and their effect (Annex I 20.4.1(ab)).",
+      "referenceValue": "Nonoxynol-9 (spermicide)",
+      "catalogueRefs": [
+        "G-20.4.1(ab)",
+        "T-6.1.2.3"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-LB-201",
+          "filename": "07_ND-LB-201_Instructions_for_use.docx",
+          "role": "deviation",
+          "section": "12.2 Interfering substances",
+          "value": "no interference: vaginal lubricants and spermicides",
+          "quote": "No interference was observed with whole blood (5%), mucin, leukocytes, seminal fluid, vaginal lubricants and spermicides, clotrimazole, metronidazole, urine pH 4–9, bilirubin, albumin or glucose."
+        },
+        {
+          "docNumber": "ND-AP-611",
+          "filename": "06_ND-AP-611_Analytical_performance_summary.docx",
+          "role": "reference",
+          "section": "5.2 Interfering substances",
+          "value": "interference: Nonoxynol-9 (spermicide)",
+          "quote": "Nonoxynol-9 (spermicide)\t1% w/v\tInterference: NG false negative in 2/3 replicates at 3× LoD in vaginal swab matrix; CT unaffected"
+        },
+        {
+          "docNumber": "ND-PE-602",
+          "filename": "05_ND-PE-602_Performance_evaluation_report.docx",
+          "role": "context",
+          "section": "4 Analytical performance (summary of ND-AP-611)",
+          "value": "Nonoxynol-9",
+          "quote": "Nonoxynol-9 ≥ 1% w/v inhibits NG detection in vaginal swabs; no other interference"
+        }
+      ]
+    },
+    {
+      "fingerprint": "fb439678fa324dbdedf1039f15a88c86",
+      "checkId": "C-14",
+      "kind": "outdated_reference",
+      "severity": "medium",
+      "method": "rule",
+      "needsExpert": false,
+      "fieldType": "cited_revision",
+      "subjectKey": "ND-TD-401->ND-LB-202",
+      "title": "ND-TD-401 cites ND-LB-202 rev C; current is rev B",
+      "message": "ND-TD-401 (General safety and performance requirements (GSPR) checklist) cites \"ND-LB-202 rev C\" (GSPR rows 20.2). The index ND-TD-000 (Technical documentation index) lists rev B as current.",
+      "referenceValue": "ND-LB-202 rev B",
+      "catalogueRefs": [
+        "T-4(d)",
+        "T-0"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-TD-401",
+          "filename": "02_ND-TD-401_GSPR_checklist.docx",
+          "role": "deviation",
+          "section": "3 Checklist",
+          "value": null,
+          "quote": "ND-LB-202 rev C §1–§2"
+        },
+        {
+          "docNumber": "ND-TD-000",
+          "filename": "00_ND-TD-000_Document_index.docx",
+          "role": "reference",
+          "section": "2 Document register",
+          "value": "rev B",
+          "quote": "ND-LB-202"
+        },
+        {
+          "docNumber": "ND-LB-202",
+          "filename": "08_ND-LB-202_Label_text.docx",
+          "role": "context",
+          "section": null,
+          "value": null,
+          "quote": "Neckar Diagnostics GmbH (fictional) | ND-LB-202 | Label text (outer carton and component labels) | Rev. B | 2026-09-15"
+        }
+      ]
+    },
+    {
+      "fingerprint": "fc2b687f009598e93c2d8d3408eed1b1",
+      "checkId": "SLOT",
+      "kind": "missing",
+      "severity": "high",
+      "method": "rule",
+      "needsExpert": false,
+      "fieldType": "slot",
+      "subjectKey": "clinical_performance",
+      "title": "Clinical performance report / CPSP / study reports: no document",
+      "message": "No document fills Clinical performance report / CPSP / study reports. Searched the titles, document numbers, the index register, file names and folder names of 13 readable files. Upload it, assign a file in the confirmation queue, or mark the slot not applicable with a reason.",
+      "referenceValue": null,
+      "catalogueRefs": [
+        "G-9.1(b)",
+        "T-6.2(a)",
+        "T-6.2(b)",
+        "PE-1.2.3",
+        "PE-2.3.2"
+      ],
+      "citations": []
+    },
+    {
+      "fingerprint": "fc7670e080d21bb940b38e49e8f1c3c1",
+      "checkId": "C-11",
+      "kind": "inconsistent",
+      "severity": "medium",
+      "method": "llm",
+      "needsExpert": false,
+      "fieldType": "precision",
+      "subjectKey": "CT:ND-LB-201",
+      "title": "ND-LB-201 states CT precision at 3× LoD 100% (120/120); ND-AP-611 reports 99.2% (119/120)",
+      "message": "ND-LB-201 (Instructions for use) gives the CT precision at 3× LoD as 100% (120/120) (120/120 instead of 119/120). The analytical performance report ND-AP-611 (Analytical performance summary report) reports 99.2% (119/120), as do ND-PE-602, ND-SSP-801. Performance claims must match the study that supports them.",
+      "referenceValue": "99.2% (119/120)",
+      "catalogueRefs": [
+        "G-9.1(a)",
+        "G-20.4.1(w)",
+        "T-6.1.3"
+      ],
+      "citations": [
+        {
+          "docNumber": "ND-LB-201",
+          "filename": "07_ND-LB-201_Instructions_for_use.docx",
+          "role": "deviation",
+          "section": "12.1 Analytical performance",
+          "value": "100% (120/120)",
+          "quote": "Precision at 3× LoD – CT\n100% (120/120)"
+        },
+        {
+          "docNumber": "ND-AP-611",
+          "filename": "06_ND-AP-611_Analytical_performance_summary.docx",
+          "role": "reference",
+          "section": "6 Precision",
+          "value": "99.2% (119/120)",
+          "quote": "Low positive (3× LoD)\t119/120 (99.2%)\t120/120 (100%)"
+        },
+        {
+          "docNumber": "ND-PE-602",
+          "filename": "05_ND-PE-602_Performance_evaluation_report.docx",
+          "role": "context",
+          "section": "4 Analytical performance (summary of ND-AP-611)",
+          "value": "99.2% (119/120)",
+          "quote": "CT 119/120 (99.2%); NG 120/120 (100%) at 3× LoD"
+        },
+        {
+          "docNumber": "ND-SSP-801",
+          "filename": "11_ND-SSP-801_SSP.docx",
+          "role": "context",
+          "section": "5.2 Analytical performance",
+          "value": "99.2%",
+          "quote": "Precision (3× LoD)\nCT 99.2%; NG 100%"
+        }
+      ]
+    }
+  ]
+}

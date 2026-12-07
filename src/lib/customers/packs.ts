@@ -86,6 +86,12 @@ export type CustomerPack = {
    */
   documentTemplatesEnabled: boolean;
   /**
+   * Primary-nav Dossiers (`/dossiers`): the IVDR dossier gap checker
+   * (docs/dossier-gap-checker-plan.md). Demo only while it is built;
+   * other packs hide the link and redirect / 404 the routes.
+   */
+  dossiersEnabled: boolean;
+  /**
    * Spoken locales for composer voice dictation (Vertex Gemini, same
    * resolver as chat). MJ includes Hindi and Marathi; other packs are
    * English-only. Transcripts stay in the spoken script (Devanagari is
@@ -196,6 +202,7 @@ export const DEMO_PACK: CustomerPack = {
   statisticalAnalysisEnabled: true,
   insightsEnabled: true,
   documentTemplatesEnabled: true,
+  dossiersEnabled: true,
   voiceInputLanguageCodes: VOICE_INPUT_ENGLISH_CODES,
   unsupportedFactPolicy: "block",
   branding: ANDREI_BRANDING,
@@ -227,6 +234,7 @@ export const CONVERGENT_PACK: CustomerPack = {
   statisticalAnalysisEnabled: true,
   insightsEnabled: false,
   documentTemplatesEnabled: false,
+  dossiersEnabled: false,
   voiceInputLanguageCodes: VOICE_INPUT_ENGLISH_CODES,
   unsupportedFactPolicy: "block",
   branding: CONVERGENT_BRANDING,
@@ -252,6 +260,7 @@ export const MJ_PACK: CustomerPack = {
   statisticalAnalysisEnabled: true,
   insightsEnabled: false,
   documentTemplatesEnabled: false,
+  dossiersEnabled: false,
   voiceInputLanguageCodes: VOICE_INPUT_MJ_CODES,
   unsupportedFactPolicy: "block",
   branding: MJ_BRANDING,
@@ -300,6 +309,7 @@ export const XPER_PACK: CustomerPack = {
   statisticalAnalysisEnabled: true,
   insightsEnabled: false,
   documentTemplatesEnabled: false,
+  dossiersEnabled: false,
   voiceInputLanguageCodes: VOICE_INPUT_ENGLISH_CODES,
   unsupportedFactPolicy: "block",
   branding: XPER_BRANDING,
@@ -351,6 +361,7 @@ export const AMI_PACK: CustomerPack = {
   statisticalAnalysisEnabled: true,
   insightsEnabled: false,
   documentTemplatesEnabled: false,
+  dossiersEnabled: false,
   voiceInputLanguageCodes: VOICE_INPUT_ENGLISH_CODES,
   unsupportedFactPolicy: "block",
   branding: AMI_BRANDING,
@@ -386,6 +397,12 @@ export function isStatisticalAnalysisEnabled(
   pack: CustomerPack = getCustomerPack()
 ): boolean {
   return pack.statisticalAnalysisEnabled;
+}
+
+export function isDossiersEnabled(
+  pack: CustomerPack = getCustomerPack()
+): boolean {
+  return pack.dossiersEnabled;
 }
 
 export function isInsightsEnabled(
