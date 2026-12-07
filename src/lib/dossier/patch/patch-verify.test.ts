@@ -29,13 +29,12 @@ describe("tracked-change fixes on the mock dossier (replayed drafts)", () => {
     expect(gate.added).toEqual([]);
     // Rule-based findings are untouched by the patch.
     expect(gate.closed.filter((f) => f.method === "rule")).toEqual([]);
-    // The rectal claim and its storage row close. Re-reading the changed IFU also re-runs the model's
-    // performance extraction for the whole document, and the recorded run dropped the NG clinical
-    // claim (C-12) although §12.3 was not edited: extraction drift, kept visible here on purpose.
+    // The rectal claim and its storage row close, and nothing else. Re-reading the changed IFU re-runs
+    // the model's whole-document performance extraction; an earlier recording dropped the NG clinical
+    // claim (C-12) here although §12.3 was not edited. That drift is still possible on a live run.
     expect(gate.closed.map((f) => `${f.checkId} ${f.fieldType} ${f.subjectKey}`).sort()).toEqual([
       "C-06 specimen_claim rectal_swab",
       "C-06 specimen_stability rectal_swab",
-      "C-12 clinical_specificity NG:ND-LB-201",
     ]);
   }, 180_000);
 });

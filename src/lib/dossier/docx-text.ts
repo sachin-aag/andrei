@@ -1,5 +1,6 @@
 import mammoth from "mammoth";
 import PizZip from "pizzip";
+import { withVisibleNumbering } from "@/lib/dossier/docx-numbering";
 
 export type VersionText = {
   body: string;
@@ -42,7 +43,7 @@ export function docxHeaderFooterText(buffer: Buffer): string {
 }
 
 export async function docxVersionText(buffer: Buffer): Promise<VersionText> {
-  const { value } = await mammoth.extractRawText({ buffer });
+  const { value } = await mammoth.extractRawText({ buffer: withVisibleNumbering(buffer) });
   const body = value
     .split("\n")
     .map((line) => line.trim())

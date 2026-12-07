@@ -90,6 +90,13 @@ export function DossierQueueView({
 }) {
   const router = useRouter();
   const [queue, setQueue] = useState(initialQueue);
+  // A server refresh (router.refresh after a scope or file change) brings a
+  // newer queue: take it, or the tab shows the old sorting until a reload.
+  const [seenInitial, setSeenInitial] = useState(initialQueue);
+  if (seenInitial !== initialQueue) {
+    setSeenInitial(initialQueue);
+    setQueue(initialQueue);
+  }
   const [pending, setPending] = useState<string | null>(null);
   const [rerunning, setRerunning] = useState(false);
 
@@ -118,10 +125,18 @@ export function DossierQueueView({
   async function rerun() {
     setRerunning(true);
     try {
-      await fetch(`/api/dossiers/${dossierId}/classify`, { method: "POST" });
+      const run = await fetch(`/api/dossiers/${dossierId}/classify`, { method: "POST" });
+      if (!run.ok) {
+        const data = (await run.json().catch(() => ({}))) as { error?: string };
+        throw new Error(data.error ?? "Sorting could not be re-run. Try again.");
+      }
       const response = await fetch(`/api/dossiers/${dossierId}/queue`, { cache: "no-store" });
-      if (response.ok) setQueue((await response.json()) as DossierQueueDto);
+      if (!response.ok) throw new Error("Sorting ran, but the queue could not be reloaded. Reload the page.");
+      setQueue((await response.json()) as DossierQueueDto);
       router.refresh();
+      toast.success("Files sorted again");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Sorting could not be re-run. Try again.");
     } finally {
       setRerunning(false);
     }

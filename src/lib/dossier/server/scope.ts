@@ -73,6 +73,13 @@ export async function saveDossierScope(input: {
       metadata: { confirmed: confirm },
     });
   }
+  // The slot set depends on the device type: files sorted while the dossier
+  // was an IVD must be re-sorted against the MDR slots (and back), without
+  // waiting for someone to press Re-run sorting.
+  if (outcome.previous.product !== scope.product) {
+    const { classifyDossier } = await import("@/lib/dossier/server/classify");
+    await classifyDossier({ user, dossier: { ...dossier, scope } });
+  }
   return { ok: true, scope, confirmedAt: outcome.confirmedAt?.toISOString() ?? null };
 }
 

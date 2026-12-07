@@ -35,7 +35,7 @@ function isHeading(line: string): RegExpExecArray | null {
   const title = match[2]!;
   // Table rows and sentences: "15 CT serovars … (100%).", "2 × 1,100 µL".
   if (/[.;:]$/.test(title) || title.length > 90) return null;
-  if (/^[A-Z]{2,}\b/.test(title) && !/^(GSPR|IFU|PMS|PMPF|PSUR|SSP|PER|PEP|UDI|EU|CE|NB|CS)\b/.test(title)) return null;
+  if (/^[A-Z]{2,}\b/.test(title) && !/^(GSPR|IFU|PMS|PMPF|PSUR|SSP|PER|PEP|UDI|EU|CE|NB|CS|CER|CEP|PMCF|SSCP|CMR|MR|MRI|EO|ETO|EtO|EMC|HF|RF|ESU|UV|US|USA|FDA|MDSW|SOTA|SBOM|IEC|ISO|EN|ASTM|BOM|DHF|DMR|FMEA|GMDN|EMDN|SRN|SAL|PFA|LAL|IVD|MDR)\b/.test(title)) return null;
   // Values, not headings: "10 IFU/mL …", "5 CFU/mL", "2 × 1,100 µL".
   if (/^[A-Za-zµμ]+\s*\/\s*[A-Za-zµμ]+/.test(title)) return null;
   return match;

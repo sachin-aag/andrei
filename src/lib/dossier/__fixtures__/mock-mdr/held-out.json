@@ -1,0 +1,137 @@
+[
+  {
+    "id": "MDR-H01",
+    "checkId": "M-04",
+    "catalogueRefs": [],
+    "severity": "medium",
+    "locations": "ND-MD-204; ND-MD-201",
+    "docNumbers": [
+      "ND-MD-204",
+      "ND-MD-201"
+    ],
+    "wrong": "The SSCP leaves out the severe osteoporosis contraindication of the IFU.",
+    "wrongValues": [
+      "osteoporosis"
+    ],
+    "requiredDocNumbers": [
+      "ND-MD-204"
+    ],
+    "expectedFinding": "SSCP contraindications differ from the IFU.",
+    "correctValue": "Severe osteoporosis listed",
+    "difficulty": "hard",
+    "closedInV2": false,
+    "closedNote": ""
+  },
+  {
+    "id": "MDR-H02",
+    "checkId": "M-09",
+    "catalogueRefs": [],
+    "severity": "high",
+    "locations": "ND-MD-203; ND-MD-201",
+    "docNumbers": [
+      "ND-MD-203",
+      "ND-MD-201"
+    ],
+    "wrong": "The patient information says MR Safe; the IFU says MR Conditional.",
+    "wrongValues": [
+      "MR Safe"
+    ],
+    "requiredDocNumbers": [
+      "ND-MD-203"
+    ],
+    "expectedFinding": "MR safety status differs.",
+    "correctValue": "MR Conditional",
+    "difficulty": "hard",
+    "closedInV2": false,
+    "closedNote": ""
+  },
+  {
+    "id": "MDR-H03",
+    "checkId": "M-01",
+    "catalogueRefs": [],
+    "severity": "medium",
+    "locations": "ND-MD-201; ND-MD-702",
+    "docNumbers": [
+      "ND-MD-201",
+      "ND-MD-702"
+    ],
+    "wrong": "The CEP's outcome parameter (Oswestry Disability Index) is never reported in the CER.",
+    "wrongValues": [
+      "Oswestry"
+    ],
+    "requiredDocNumbers": [
+      "ND-MD-201"
+    ],
+    "expectedFinding": "A planned outcome parameter is not reported.",
+    "correctValue": "ODI results in the CER",
+    "difficulty": "hard",
+    "closedInV2": false,
+    "closedNote": ""
+  },
+  {
+    "id": "MDR-H04",
+    "checkId": "M-06",
+    "catalogueRefs": [],
+    "severity": "low",
+    "locations": "ND-MD-202",
+    "docNumbers": [
+      "ND-MD-202"
+    ],
+    "wrong": "The label does not show the double sterile barrier symbol, though the packaging is a double pouch.",
+    "wrongValues": [
+      "sterile barrier"
+    ],
+    "requiredDocNumbers": [
+      "ND-MD-202"
+    ],
+    "expectedFinding": "Sterile barrier symbol missing.",
+    "correctValue": "Double sterile barrier symbol",
+    "difficulty": "hard",
+    "closedInV2": false,
+    "closedNote": ""
+  },
+  {
+    "id": "MDR-H05",
+    "checkId": "C-03",
+    "catalogueRefs": [],
+    "severity": "medium",
+    "locations": "ND-MD-301",
+    "docNumbers": [
+      "ND-MD-301"
+    ],
+    "wrong": "The DoC names the VertaFix Interbody Cage.",
+    "wrongValues": [
+      "VertaFix Interbody Cage"
+    ],
+    "requiredDocNumbers": [
+      "ND-MD-301"
+    ],
+    "expectedFinding": "Device name differs in the DoC.",
+    "correctValue": "VertaFix PEEK Interbody Fusion Cage",
+    "difficulty": "medium",
+    "closedInV2": false,
+    "closedNote": ""
+  },
+  {
+    "id": "MDR-H06",
+    "checkId": "C-16",
+    "catalogueRefs": [],
+    "severity": "medium",
+    "locations": "ND-MD-801",
+    "docNumbers": [
+      "ND-MD-801"
+    ],
+    "wrong": "The PMS plan updates the PSUR every two years; class III needs it at least annually (Art. 86).",
+    "wrongValues": [
+      "every two years"
+    ],
+    "requiredDocNumbers": [
+      "ND-MD-801"
+    ],
+    "expectedFinding": "PSUR frequency too low for the class.",
+    "correctValue": "At least annually",
+    "difficulty": "medium",
+    "closedInV2": false,
+    "closedNote": ""
+  }
+]

@@ -89,3 +89,76 @@ describe("US checks on the US mock (plan 2, P12)", () => {
     for (const f of engine.findings) for (const ref of f.catalogueRefs) expect(ref.startsWith("us:"), `${f.checkId} ${ref}`).toBe(true);
   });
 });
+
+describe("MDR mock (plan 2, P18)", () => {
+  it("sorts every MDR document into MDR slots with doc control read; only the planted usability file is missing", async () => {
+    const { MDR_MOCK_SPEC } = await import("@/lib/dossier/__fixtures__/mock-mdr/spec");
+    const { requiredSlots } = await import("@/lib/dossier/catalogue/slots");
+    const { applicabilityScopeOf } = await import("@/lib/dossier/scope");
+    const { predictions } = await runSpecOnboarding(MDR_MOCK_SPEC);
+    const required = requiredSlots(applicabilityScopeOf(MDR_MOCK_SPEC.scope)).map((s) => s.key);
+    const score = scoreOnboarding(slotLabelsFromSpec(MDR_MOCK_SPEC), predictions, "v1", required);
+    expect(score.slotMacroF1).toBe(1);
+    expect(score.autoAcceptPrecision).toBe(1);
+    expect(score.metadata).toEqual({ docNumber: 1, revision: 1, issueDate: 1 });
+    const filled = new Set(predictions.flatMap((p) => p.slots));
+    expect(required.filter((slot) => !filled.has(slot))).toEqual(MDR_MOCK_SPEC.expectedMissingSlots);
+  });
+
+  it("keeps held-out issues apart from planted ones", async () => {
+    const { MDR_MOCK_SPEC } = await import("@/lib/dossier/__fixtures__/mock-mdr/spec");
+    const all = [...MDR_MOCK_SPEC.issues, ...MDR_MOCK_SPEC.heldOut];
+    expect(new Set(all.map((i) => i.id)).size).toBe(all.length);
+    for (const issue of all) for (const doc of issue.docNumbers) expect(MDR_MOCK_SPEC.documents.some((d) => d.docNumber === doc), `${issue.id} → ${doc}`).toBe(true);
+  });
+});
+
+describe("carry-over checks on the MDR mock (plan 2, P19)", () => {
+  it("finds the planted identity, class, CE, GSPR, revision, storage and slot issues, citing the MDR only", async () => {
+    const { MDR_MOCK_SPEC } = await import("@/lib/dossier/__fixtures__/mock-mdr/spec");
+    const { engine } = await runSpecChecks(MDR_MOCK_SPEC);
+    const carryOver = engine.findings.filter((f) => !f.checkId.startsWith("M-"));
+    expect(carryOver.map((f) => f.title).sort()).toEqual(
+      [
+        "ND-MD-204 gives Basic UDI-DI '426000012VFCAGEPEEK7Y'; the scope says '426000012VFCAGEPEEK7X'",
+        "ND-MD-202: VF-1210 carries UDI-DI 04260000120039; the variant list gives 04260000120032",
+        "ND-MD-301 states Class IIb; the device is Class III",
+        "ND-MD-202 shows 'CE 9990'; the notified body is 9999",
+        "GSPR 11.8 is marked N/A with no justification",
+        "ND-MD-401 cites ND-MD-604 rev 1; current is rev 2",
+        "ND-MD-202 shows storage 5 °C to 40 °C; the IFU says 5 °C to 30 °C",
+        "Usability engineering file (IEC 62366-1): no document",
+        // Held-out MDR-H05 and MDR-H06 (written before the checks were narrowed to MDR).
+        "ND-MD-301 names the device 'VertaFix Interbody Cage'",
+        'The PMS plan updates the PSUR "every two years"; class III needs it at least annually',
+      ].sort()
+    );
+    for (const f of carryOver) {
+      expect(f.markets).toEqual(["eu"]);
+      expect(f.catalogueRefs.length, f.title).toBeGreaterThan(0);
+      expect(f.catalogueRefs.every((ref) => ref.startsWith("mdr:")), f.catalogueRefs.join()).toBe(true);
+    }
+    // IVD-only checks are not part of an MDR run.
+    expect(engine.runs.map((r) => r.checkId)).not.toEqual(expect.arrayContaining(["C-06"]));
+    for (const id of ["C-06", "C-10", "C-11", "C-12", "C-17"]) expect(engine.runs.some((r) => r.checkId === id), id).toBe(false);
+  });
+});
+
+describe("MDR checks on the MDR mock (plan 2, P20–P21)", () => {
+  it("finds every planted issue (no model), hits no near miss, and reports held-out recall", async () => {
+    const { MDR_MOCK_SPEC } = await import("@/lib/dossier/__fixtures__/mock-mdr/spec");
+    const { engine } = await runSpecChecks(MDR_MOCK_SPEC);
+    const { key, heldOut } = answerKeyFromSpec(MDR_MOCK_SPEC);
+    const evalFindings = engine.findings.map(toEvalFinding);
+    const planted = scoreFindings(key, evalFindings);
+    expect(planted.missedIssueIds).toEqual([]);
+    expect(planted.nearMissHits).toEqual([]);
+    const all = scoreFindings({ ...key, issues: [...key.issues, ...heldOut] }, evalFindings);
+    expect(all.falsePositiveIndexes.map((i) => engine.findings[i]!.title)).toEqual([]);
+    const held = scoreFindings(key, evalFindings, heldOut);
+    expect(held.foundIssueIds).toEqual(["MDR-H01", "MDR-H05", "MDR-H06"]);
+    expect(held.missedIssueIds).toEqual(["MDR-H02", "MDR-H03", "MDR-H04"]);
+    expect(engine.findings.some((f) => f.checkId === "SLOT" && f.subjectKey === "usability")).toBe(true);
+    for (const f of engine.findings) for (const ref of f.catalogueRefs) expect(ref.startsWith("mdr:"), `${f.checkId} ${ref}`).toBe(true);
+  });
+});

@@ -1,6 +1,6 @@
 "use client";
 
-import { FRAMEWORK_LABEL } from "@/lib/dossier/frameworks";
+import { catalogueNames, FRAMEWORK_LABEL } from "@/lib/dossier/frameworks";
 import { useState } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -18,7 +18,7 @@ export function DossierMatrixView({ dossierId, data }: { dossierId: string; data
       <div className="mx-auto max-w-3xl px-6 py-10 text-sm">
         <h2 className="text-base font-semibold">Requirement × document matrix</h2>
         <p className="mt-2 text-[var(--muted-foreground)]">
-          The matrix shows which document carries the evidence for each IVDR requirement, and where a finding is open. It
+          The matrix shows which document carries the evidence for each regulatory requirement, and where a finding is open. It
           is built from a snapshot.{" "}
           <Link href={dossierHref(dossierId, "findings")} className="font-medium text-[var(--brand-600)] hover:underline">
             Run the checks
@@ -39,7 +39,7 @@ export function DossierMatrixView({ dossierId, data }: { dossierId: string; data
         <div>
           <h2 className="text-base font-semibold">Requirement × document matrix</h2>
           <p className="mt-1 max-w-3xl text-sm text-[var(--muted-foreground)]">
-            {matrix.rows.length} requirements of IVDR Catalogue v1 apply to this scope. A filled cell means the document is
+            {matrix.rows.length} requirements of {catalogueNames(matrix.frameworks)} apply to this scope. A filled cell means the document is
             expected evidence (it fills a slot the requirement names); a red count is an open finding on that requirement in
             that document. From {snapshotName(snapshot)}.
           </p>

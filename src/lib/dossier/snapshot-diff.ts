@@ -93,6 +93,13 @@ const US_SCOPE_LABELS: Partial<Record<keyof DossierScope["us"], string>> = {
   useType: "Rx / OTC",
 };
 
+/** Reader-facing name of a scope field from a validation path (["scope", "us", "productCode"] → "Product code"). */
+export function scopeFieldLabel(path: readonly PropertyKey[]): string | null {
+  const keys = path.filter((key): key is string => typeof key === "string" && key !== "scope");
+  if (keys[0] === "us" && keys[1]) return US_SCOPE_LABELS[keys[1] as keyof DossierScope["us"]] ?? null;
+  return (keys[0] && SCOPE_LABELS[keys[0] as keyof DossierScope]) || null;
+}
+
 /** Slots whose revision can change the design or intended purpose of a legacy device. */
 const SIGNIFICANT_SLOTS: Record<string, string> = {
   intended_purpose: "intended purpose",

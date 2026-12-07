@@ -30,7 +30,7 @@ export type MatrixRow = {
   otherFindings: number;
 };
 
-export type DossierMatrix = { documents: MatrixDocument[]; rows: MatrixRow[]; layers: string[] };
+export type DossierMatrix = { documents: MatrixDocument[]; rows: MatrixRow[]; layers: string[]; frameworks: Framework[] };
 
 const OPEN = new Set(["open", "confirmed"]);
 
@@ -73,5 +73,5 @@ export function buildMatrix(scope: ApplicabilityScope, frameworks: readonly Fram
         otherFindings: rowFindings.filter((f) => !placed.has(f.id)).length,
       };
     });
-  return { documents, rows, layers: [...new Set(rows.map((r) => r.layer))] };
+  return { documents, rows, layers: [...new Set(rows.map((r) => r.layer))], frameworks: [...frameworks] };
 }

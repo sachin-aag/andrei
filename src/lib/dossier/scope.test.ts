@@ -9,6 +9,7 @@ import {
   parseStoredScope,
 } from "@/lib/dossier/scope";
 import { extractScopeCandidates, mergeScopeCandidates } from "@/lib/dossier/scope-extract";
+import { activeFrameworks } from "@/lib/dossier/frameworks";
 
 const DIR = "src/lib/dossier/__fixtures__/mock-dossier";
 
@@ -101,5 +102,21 @@ describe("scope pre-fill on the mock dossier", () => {
     expect(merged.variants?.alternatives.map((a) => a.value)).toEqual([
       "NDX-CTNG-24 (TEST-UDIDI-0000000000024)",
     ]);
+  });
+});
+
+describe("MDR scope (plan 2, P16)", () => {
+  it("keeps MDR classes, flags and legacy statuses only on a medical device", () => {
+    const md = parseStoredScope({ product: "md", deviceClass: "IIb", flags: ["implantable", "sterile", "self_test"], legacyStatus: "mdr_iii_iib_implantable" });
+    expect(md).toMatchObject({ deviceClass: "IIb", flags: ["implantable", "sterile"], legacyStatus: "mdr_iii_iib_implantable" });
+    const ivd = parseStoredScope({ product: "ivd", deviceClass: "IIb", flags: ["implantable", "self_test"], legacyStatus: "mdr_other_certified" });
+    expect(ivd).toMatchObject({ deviceClass: null, flags: ["self_test"], legacyStatus: "none" });
+  });
+
+  it("checks an MDR device against the MDR and asks for a notified body except for plain class I", () => {
+    const base = { ...EMPTY_DOSSIER_SCOPE, product: "md" as const, manufacturerName: "M", basicUdiDis: ["B"], classificationRule: "Rule 8" };
+    expect(activeFrameworks(base)).toEqual(["mdr"]);
+    expect(missingRequiredScopeFields({ ...base, deviceClass: "I" })).toEqual([]);
+    expect(missingRequiredScopeFields({ ...base, deviceClass: "Is" })).toEqual(["Notified body number"]);
   });
 });

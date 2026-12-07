@@ -64,3 +64,17 @@ describe("findings in the dossier's frameworks", () => {
     expect(engine.findings.every((f) => f.markets?.join() === "us")).toBe(true);
   });
 });
+
+describe("US for medical devices other than IVDs (plan 2, P22)", () => {
+  it("cites 21 CFR 801, not 809.10, for a medical device", () => {
+    const md = inFrameworks(draft({ catalogueRefs: ["G-20.2(k)"] }), ["ivdr", "mdr", "us"], ["mdr", "us"], "md");
+    expect(md.markets).toEqual(["eu", "us"]);
+    expect(md.catalogueRefs.filter((r) => r.startsWith("us:"))).toEqual(["us:801.5"]);
+    const ivd = inFrameworks(draft({ catalogueRefs: ["G-20.2(k)"] }), ["ivdr", "us"], ["us"], "ivd");
+    expect(ivd.catalogueRefs).toEqual(["us:809.10(a)(5)"]);
+  });
+
+  it("drops the US market when the only US equivalent is an IVD row", () => {
+    expect(inFrameworks(draft(), ["ivdr", "mdr", "us"], ["mdr", "us"], "md").markets).toEqual(["eu"]);
+  });
+});

@@ -9,6 +9,7 @@ import type {
   CatalogueRow,
 } from "@/lib/dossier/catalogue/catalogue-types";
 import type { ApplicabilityScope } from "@/lib/dossier/catalogue/scope-flags";
+import { MDR_CATALOGUE_ROWS, MDR_CATALOGUE_STATUS, MDR_CATALOGUE_VERSION } from "@/lib/dossier/catalogue/mdr-catalogue-v1";
 import { US_CATALOGUE_ROWS, US_CATALOGUE_STATUS, US_CATALOGUE_VERSION } from "@/lib/dossier/catalogue/us-catalogue-v1";
 import { FRAMEWORKS, type Framework } from "@/lib/dossier/frameworks";
 
@@ -28,6 +29,11 @@ type FrameworkCatalogue = { version: string; status: string; rows: readonly Mapp
 /** One requirement catalogue per framework (plan 2). Rows never join across frameworks by section number. */
 const CATALOGUES: Partial<Record<Framework, FrameworkCatalogue>> = {
   ivdr: { version: CATALOGUE.version, status: CATALOGUE.status, rows: IVDR_CATALOGUE },
+  mdr: {
+    version: MDR_CATALOGUE_VERSION,
+    status: MDR_CATALOGUE_STATUS,
+    rows: MDR_CATALOGUE_ROWS.map((row) => ({ ...row, framework: "mdr" as const })),
+  },
   us: {
     version: US_CATALOGUE_VERSION,
     status: US_CATALOGUE_STATUS,
@@ -92,9 +98,15 @@ export function resolveCatalogueRef(ref: string): MappedCatalogueRow | undefined
   return [...rows.values()].find((row) => row.id.startsWith(`${written}(`));
 }
 
-/** Rows that expect a document in this slot, in every framework given (IVDR by default). */
-export function catalogueRowsForSlot(slotKey: string, frameworks: readonly Framework[] = ["ivdr"]): MappedCatalogueRow[] {
-  return frameworks.flatMap((f) => CATALOGUES[f]?.rows.filter((row) => row.slots.includes(slotKey)) ?? []);
+/** Whether a row holds for the device type: "IVD …" / "MD …" rows hold for one type only (plan 2, P22). */
+export function rowFitsProduct(row: Pick<CatalogueRow, "applicability">, product: "ivd" | "md" = "ivd"): boolean {
+  const typed = /^(IVD|MD)\b/i.exec(row.applicability.trim())?.[1]?.toUpperCase();
+  return !typed || (typed === "IVD") === (product === "ivd");
+}
+
+/** Rows that expect a document in this slot, in every framework given (IVDR by default), for the device type. */
+export function catalogueRowsForSlot(slotKey: string, frameworks: readonly Framework[] = ["ivdr"], product: "ivd" | "md" = "ivd"): MappedCatalogueRow[] {
+  return frameworks.flatMap((f) => CATALOGUES[f]?.rows.filter((row) => row.slots.includes(slotKey) && rowFitsProduct(row, product)) ?? []);
 }
 
 export type ApplicableCatalogueRow = MappedCatalogueRow & {

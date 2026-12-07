@@ -3,7 +3,7 @@ import { findingKindLabel, formatRequirementRefs, snapshotName } from "@/lib/dos
 import { MARKET_LABEL } from "@/lib/dossier/frameworks";
 import { areaOfFinding, ESTAR_AREAS } from "@/lib/dossier/readiness";
 import type { DossierReportData } from "@/lib/dossier/server/report";
-import { reportFileStem, REPORT_DISCLAIMER, SEVERITY_LABEL, STATE_LABEL, scopeRows } from "@/lib/dossier/export/shared";
+import { reportFileStem, reportDisclaimer, SEVERITY_LABEL, STATE_LABEL, scopeRows } from "@/lib/dossier/export/shared";
 
 /** Spreadsheet clients run cell values that start like formulas; quote them. */
 const safe = (value: string | null | undefined) => {
@@ -75,7 +75,7 @@ export async function buildDossierXlsx(report: DossierReportData): Promise<{ buf
     );
   }
   summary.addRow({});
-  add("Note", REPORT_DISCLAIMER);
+  add("Note", reportDisclaimer(report.scope));
 
   // Findings
   // US market: each finding's eSTAR section (plan 2, P14).

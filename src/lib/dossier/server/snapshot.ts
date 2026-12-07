@@ -33,7 +33,7 @@ export const STALE_RUN_MS = 6 * 60 * 1000;
 
 export type FreezeResult =
   | { ok: true; snapshotId: string; findings: number }
-  | { ok: false; status: 409 | 500; error: string };
+  | { ok: false; status: 409 | 500; error: string; code?: "scope_not_confirmed" };
 
 /** Marks abandoned "running" snapshots as failed so they never sit on "running" forever. */
 export async function failAbandonedSnapshots(dossierId: string): Promise<void> {
@@ -63,7 +63,12 @@ export async function freezeSnapshot(input: {
   // Checks compare documents with the scope; unconfirmed reference values
   // would turn guesses into findings.
   if (dossier.scopeConfirmedAt == null) {
-    return { ok: false, status: 409, error: "Confirm the scope before running the checks." };
+    return {
+      ok: false,
+      status: 409,
+      code: "scope_not_confirmed",
+      error: "The scope changed since it was confirmed. Confirm it again on the Scope tab, then run the checks.",
+    };
   }
   await failAbandonedSnapshots(dossier.id);
   const running = await db

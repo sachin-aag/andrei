@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { DeviceFlag } from "@/lib/dossier/catalogue/scope-flags";
 import {
   CATALOGUE_VERSION,
   IVDR_CATALOGUE,
@@ -142,6 +143,8 @@ describe("US catalogue v1 and the IVDR → US crosswalk", () => {
   it("covers every IVDR ref a shared check cites on the IVD mock", async () => {
     const { crosswalkCoverage } = await import("../../../../scripts/dossier/crosswalk-coverage");
     expect(crosswalkCoverage().us!.unmapped).toEqual([]);
+    expect(crosswalkCoverage().mdr!.unmapped).toEqual([]);
+    expect(crosswalkCoverage().mdr!.used.length).toBeGreaterThan(0);
   });
 
   it("applies 510(k) rows by pathway and Rx / OTC rows by use", async () => {
@@ -152,5 +155,45 @@ describe("US catalogue v1 and the IVDR → US crosswalk", () => {
     expect(evaluateRowApplicability("RX", { ...base, usUseType: "otc" }).status).toBe("not_applicable");
     expect(evaluateRowApplicability("RX", { ...base, usUseType: "both" }).status).toBe("applies");
     expect(evaluateRowApplicability("OTC", base).status).toBe("conditional");
+  });
+});
+
+describe("MDR catalogue v1 and the IVDR → MDR crosswalk (plan 2, P15)", () => {
+  it("gives every row a source, EUR-Lex link, applicability and known slots, with unique ids", async () => {
+    const { catalogueFor } = await import("@/lib/dossier/catalogue");
+    const { isSlotKey } = await import("@/lib/dossier/catalogue/slots");
+    const mdr = catalogueFor("mdr")!;
+    expect(mdr.status).toContain("draft");
+    expect(new Set(mdr.rows.map((r) => r.id)).size).toBe(mdr.rows.length);
+    for (const row of mdr.rows) {
+      expect(row.sourceRef, row.id).not.toBe("");
+      expect(row.link, row.id).toMatch(/^https:\/\/eur-lex\.europa\.eu/);
+      expect(row.requirement.length, row.id).toBeGreaterThan(20);
+      expect(row.slots.length, row.id).toBeGreaterThan(0);
+      for (const slot of row.slots) expect(isSlotKey(slot), `${row.id} → ${slot}`).toBe(true);
+    }
+  });
+
+  it("maps every reviewed IVDR ref the US crosswalk has onto MDR rows that exist", async () => {
+    const { getCatalogueRow } = await import("@/lib/dossier/catalogue");
+    const { CROSSWALK } = await import("@/lib/dossier/catalogue/crosswalk");
+    expect(Object.keys(CROSSWALK.mdr!).sort()).toEqual(Object.keys(CROSSWALK.us!).sort());
+    for (const [ivdr, targets] of Object.entries(CROSSWALK.mdr!)) {
+      expect(getCatalogueRow(ivdr), ivdr).toBeDefined();
+      for (const target of targets) expect(getCatalogueRow(`mdr:${target}`), `${ivdr} → ${target}`).toBeDefined();
+    }
+  });
+
+  it("applies MDR rows by class and flag", async () => {
+    const { catalogueWithApplicability } = await import("@/lib/dossier/catalogue");
+    const status = (deviceClass: "I" | "IIa" | "IIb" | "III", flags: DeviceFlag[], id: string) =>
+      catalogueWithApplicability({ product: "md", deviceClass, flags }, ["mdr"]).find((r) => r.id === id)!.applicabilityResult.status;
+    expect(status("IIb", ["implantable"], "Art.32(2)")).toBe("applies");
+    expect(status("IIb", [], "Art.32(2)")).toBe("not_applicable");
+    expect(status("III", [], "Art.32(2)")).toBe("applies");
+    expect(status("I", [], "Art.86")).toBe("not_applicable");
+    expect(status("IIa", [], "Art.86")).toBe("applies");
+    expect(status("I", [], "Art.56")).toBe("not_applicable");
+    expect(status("IIa", ["sterile"], "II-6.2(e)")).toBe("applies");
   });
 });

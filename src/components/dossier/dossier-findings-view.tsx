@@ -67,6 +67,12 @@ export function DossierFindingsView({
 }) {
   const router = useRouter();
   const [data, setData] = useState(initial);
+  // Take newer server data after a refresh (new snapshot, scope change) instead of keeping the first render's.
+  const [seenInitial, setSeenInitial] = useState(initial);
+  if (seenInitial !== initial) {
+    setSeenInitial(initial);
+    setData(initial);
+  }
   const [running, setRunning] = useState(false);
   const [label, setLabel] = useState("");
   const [check, setCheck] = useState<string | null>(initialCheck);
@@ -84,7 +90,16 @@ export function DossierFindingsView({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ label }),
       });
-      const body = (await response.json().catch(() => ({}))) as DossierFindingsDto & { error?: string };
+      const body = (await response.json().catch(() => ({}))) as DossierFindingsDto & { error?: string; code?: string };
+      if (response.status === 409 && body.code === "scope_not_confirmed") {
+        // The page was loaded before a scope edit cleared the confirmation:
+        // show the "confirm the scope" state instead of a bare error.
+        setData((current) => ({ ...current, scopeConfirmed: false }));
+        toast.error(body.error ?? "Confirm the scope again, then run the checks.", {
+          action: { label: "Open Scope", onClick: () => router.push(dossierHref(dossierId, "scope")) },
+        });
+        return;
+      }
       if (!response.ok) throw new Error(body.error ?? "The checks could not run");
       setData(body);
       setLabel("");

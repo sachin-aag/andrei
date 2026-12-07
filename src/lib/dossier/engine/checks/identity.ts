@@ -267,8 +267,12 @@ export function checkTradeName(ctx: CheckContext): CheckRunResult {
   const brand = tradeName.split(/\s+/)[0]!;
   const canonical = (value: string) => value.normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
   const pattern = new RegExp(`\\b${escape(brand)}\\b[^;,.|()\\n]*`, "g");
+  // Other products named on purpose: previous generations and accessories (Annex II 1.2, Art. 32(2)(c)).
+  const otherProduct = /\b(replaces?|replaced|previous|earlier|predecessor|former|generation|instrument set|accessor(?:y|ies))\b/i;
   const found = occurrences(ctx, (line) =>
-    [...line.matchAll(pattern)]
+    otherProduct.test(line)
+      ? []
+      : [...line.matchAll(pattern)]
       .map((m) => m[0].split(/\s+(?:is|are|was|for|in|with|by|from|–|-)\s+/i)[0]!.trim())
       .filter((name) => name.split(/\s+/).length >= 3)
   );
@@ -299,7 +303,9 @@ export function checkClassification(ctx: CheckContext): CheckRunResult {
   const expectedClass = ctx.scope.deviceClass;
   const expectedRule = ruleOf(ctx.scope.classificationRule);
   if (!expectedClass) return { checkId: "C-04", findings: [], skipped: "The scope has no class." };
-  const classes = occurrences(ctx, (line) => [...line.matchAll(/\bClass\s+([A-D])\b(?!\s+or\b)/g)].map((m) => m[1]!));
+  const classPattern = ctx.scope.product === "md" ? /\bClass\s+(III|IIb|IIa|Is|Im|Ir|I)\b(?!\s+or\b)/g : /\bClass\s+([A-D])\b(?!\s+or\b)/g;
+  // FDA classes (I–III) in US submission documents are not the EU class.
+  const classes = occurrences(ctx, (line) => [...line.matchAll(classPattern)].map((m) => m[1]!)).filter((o) => !o.doc.slots.every((slot) => slot.startsWith("us_")));
   // Only rules tied to Annex VIII ("Annex VIII, Rule 3(a)"), not "Rule 1 and Rule 2 do not apply".
   const rules = occurrences(ctx, (line) =>
     [...line.matchAll(/Annex VIII[,;]?\s*(?:Rule|rule)\s+(\d+(?:\s*\([a-z]\))?)/g)].map((m) => m[1]!.replace(/\s+/g, ""))

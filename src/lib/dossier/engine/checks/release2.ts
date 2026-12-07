@@ -334,12 +334,15 @@ export function checkPmsChain(ctx: CheckContext): CheckRunResult {
   const { lines } = documentLines(pms);
   const findings: FindingDraft[] = [];
 
-  // 1. PMPF declared not applicable while a PMPF plan exists and other documents rely on it.
-  const pmpfPlan = docBySlot(ctx, "pmpf");
-  const naLine = lines.findIndex((l) => /\bPMPF\b[^.]*\b(not applicable|n\/a|not required)\b/i.test(l) || /\bpost-market performance follow-up\b[^.]*\bnot applicable\b/i.test(l));
+  // 1. PMPF (IVDR) / PMCF (MDR) declared not applicable while its plan exists and other documents rely on it.
+  const md = ctx.scope.product === "md";
+  const follow = md ? "PMCF" : "PMPF";
+  const followUp = md ? /\bPMCF\b|\bpost-market clinical follow-up\b/i : /\bPMPF\b|\bpost-market performance follow-up\b/i;
+  const pmpfPlan = docBySlot(ctx, md ? "pmcf" : "pmpf");
+  const naLine = lines.findIndex((l) => followUp.test(l) && /\b(not applicable|n\/a|not required)\b/i.test(l));
   if (naLine >= 0 && pmpfPlan && pmpfPlan.versionId !== pms.versionId) {
-    const relying = uniqueDocs(docsInSlots(ctx, ["per", "ssp"])).flatMap((doc) => {
-      const index = documentLines(doc).lines.findIndex((l) => /\bPMPF\b/.test(l));
+    const relying = uniqueDocs(docsInSlots(ctx, md ? ["cer", "sscp"] : ["per", "ssp"])).flatMap((doc) => {
+      const index = documentLines(doc).lines.findIndex((l) => followUp.test(l));
       return index >= 0 ? [citeLine(doc, index, "context")] : [];
     });
     findings.push(
@@ -349,8 +352,8 @@ export function checkPmsChain(ctx: CheckContext): CheckRunResult {
         kind: "inconsistent",
         fieldType: "pmpf_applicability",
         subjectKey: name(pms),
-        title: `The PMS plan says "${lines[naLine]}", but a PMPF plan exists and ${relying.length ? relying.map((c) => c.docNumber).join(", ") : "other documents"} rely on it`,
-        message: `${docLabel(pms)} states "${lines[naLine]}" with no justification. ${docLabel(pmpfPlan)} is a PMPF plan${relying.length ? `, and ${relying.map((c) => c.docNumber).join(" and ")} refer to PMPF activities` : ""}. Annex III 1(b) requires the PMS plan to include the PMPF plan, or a justification why PMPF is not applicable.`,
+        title: `The PMS plan says "${lines[naLine]}", but a ${follow} plan exists and ${relying.length ? relying.map((c) => c.docNumber).join(", ") : "other documents"} rely on it`,
+        message: `${docLabel(pms)} states "${lines[naLine]}" with no justification. ${docLabel(pmpfPlan)} is a ${follow} plan${relying.length ? `, and ${relying.map((c) => c.docNumber).join(" and ")} refer to ${follow} activities` : ""}. Annex III ${md ? "1.1(b)" : "1(b)"} requires the PMS plan to include the ${follow} plan, or a justification why ${follow} is not applicable.`,
         referenceValue: null,
         citations: [citeLine(pms, naLine, "deviation"), citeLine(pmpfPlan, 0, "reference"), ...relying],
         catalogueRefs: ["PM-1(b)-x", "PE-B.8"],
@@ -358,13 +361,21 @@ export function checkPmsChain(ctx: CheckContext): CheckRunResult {
     );
   }
 
-  // 2. PSUR frequency for class C / D: at least annually (Article 81).
+  // 2. PSUR frequency: IVDR Art. 81 (C, D at least annually); MDR Art. 86 (IIb, III annually; IIa every two years).
   const deviceClass = ctx.scope.deviceClass;
-  if (deviceClass === "C" || deviceClass === "D") {
+  const limit: { months: number; article: string; wording: string } | null =
+    deviceClass === "C" || deviceClass === "D"
+      ? { months: 12, article: "Article 81", wording: "at least annually" }
+      : deviceClass === "IIb" || deviceClass === "III"
+        ? { months: 12, article: "Article 86", wording: "at least annually" }
+        : deviceClass === "IIa"
+          ? { months: 24, article: "Article 86", wording: "at least every two years" }
+          : null;
+  if (limit) {
     lines.forEach((line, index) => {
       if (!/\b(PSUR|periodic safety update)\b/i.test(line)) return;
       const months = FREQUENCY.find(([pattern]) => pattern.test(line))?.[1];
-      if (months == null || months <= 12) return;
+      if (months == null || months <= limit.months) return;
       const phrase = FREQUENCY.find(([pattern]) => pattern.test(line))![0].exec(line)![0];
       findings.push(
         finding({
@@ -373,9 +384,9 @@ export function checkPmsChain(ctx: CheckContext): CheckRunResult {
           kind: "inconsistent",
           fieldType: "psur_frequency",
           subjectKey: name(pms),
-          title: `The PMS plan updates the PSUR "${phrase}"; class ${deviceClass} needs it at least annually`,
-          message: `${docLabel(pms)} says the PSUR is prepared ${phrase}. For class ${deviceClass} devices Article 81 requires the PSUR to be updated at least annually.`,
-          referenceValue: "At least annually (Article 81)",
+          title: `The PMS plan updates the PSUR "${phrase}"; class ${deviceClass} needs it ${limit.wording}`,
+          message: `${docLabel(pms)} says the PSUR is prepared ${phrase}. For class ${deviceClass} devices ${limit.article} requires the PSUR to be updated ${limit.wording}.`,
+          referenceValue: `${limit.wording[0]!.toUpperCase()}${limit.wording.slice(1)} (${limit.article})`,
           citations: [citeLine(pms, index, "deviation", { value: phrase })],
           catalogueRefs: ["PM-2(b)"],
         })

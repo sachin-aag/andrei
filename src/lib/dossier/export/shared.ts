@@ -1,4 +1,4 @@
-import { activeMarkets, MARKET_LABEL } from "@/lib/dossier/frameworks";
+import { activeFrameworks, activeMarkets, catalogueNames, MARKET_LABEL } from "@/lib/dossier/frameworks";
 import type { DossierFindingDto, DossierFindingState } from "@/lib/dossier/dto";
 import type { DossierScope } from "@/lib/dossier/scope";
 import { DOSSIER_PURPOSE_LABELS, US_PATHWAY_LABEL } from "@/lib/dossier/scope";
@@ -13,8 +13,12 @@ export const STATE_LABEL: Record<DossierFindingState, string> = {
   accepted_risk: "Risk accepted",
 };
 
-export const REPORT_DISCLAIMER =
-  "Produced by Andrei from the documents in the snapshot. Every finding quotes the passages it rests on. The requirement catalogue (IVDR Catalogue v1) is a draft not yet reviewed by an IVD regulatory expert; findings support, and do not replace, the manufacturer's own review.";
+/** Footer note naming the catalogues this dossier was checked against (an MDR dossier is not "IVDR"). */
+export function reportDisclaimer(scope: DossierScope): string {
+  const frameworks = activeFrameworks(scope);
+  const many = frameworks.length > 1;
+  return `Produced by Andrei from the documents in the snapshot. Every finding quotes the passages it rests on. The requirement catalogue${many ? "s" : ""} (${catalogueNames(frameworks)}) ${many ? "are drafts" : "is a draft"} not yet reviewed by a regulatory affairs expert; findings support, and do not replace, the manufacturer's own review.`;
+}
 
 export function reportFileStem(report: Pick<DossierReportData, "dossier" | "snapshot">): string {
   const name = report.dossier.name.replace(/[^\w.-]+/g, "_").replace(/_+/g, "_").slice(0, 60);

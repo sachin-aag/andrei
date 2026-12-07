@@ -94,3 +94,13 @@ describe("describeDocumentChange", () => {
     ).toBe("ND-LB-201 replaced by a_andrei-fixes.docx");
   });
 });
+
+describe("scopeFieldLabel", () => {
+  it("names a scope field from a validation path as the form does", async () => {
+    const { scopeFieldLabel } = await import("@/lib/dossier/snapshot-diff");
+    expect(scopeFieldLabel(["scope", "nbNumber"])).toBe("Notified body number");
+    expect(scopeFieldLabel(["scope", "us", "productCode"])).toBe("Product code");
+    expect(scopeFieldLabel(["scope", "variants", 0, "catalogueNumber"])).toBe("Variants");
+    expect(scopeFieldLabel(["confirm"])).toBeNull();
+  });
+});

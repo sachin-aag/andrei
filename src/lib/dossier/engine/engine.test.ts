@@ -56,6 +56,28 @@ describe("document text", () => {
     ]);
   });
 
+  it("parses MDR GSPR numbering (10.4.1, 23.2(h), 23.4(aa))", () => {
+    const rows = parseGsprRows(
+      doc(
+        [
+          "2 Checklist",
+          "GSPR", "Applies", "Method / standard", "Evidence", "Justification",
+          "10.4.1", "Y", "ISO 10993-18", "ND-MD-602 §4", "—",
+          "23.2(h)", "Y", "Annex VI", "ND-MD-202 §1", "—",
+          "23.4(aa)", "Y", "Article 18", "ND-MD-203 §1–2", "—",
+          "17.2", "N/A", "—", "—", "The device contains no software.",
+          "3 Common specifications",
+        ].join("\n")
+      )
+    );
+    expect(rows.map((r) => [r.key, r.applies, r.justification])).toEqual([
+      ["10.4.1", "yes", ""],
+      ["23.2(h)", "yes", ""],
+      ["23.4(aa)", "yes", ""],
+      ["17.2", "no", "The device contains no software."],
+    ]);
+  });
+
   it("parses GSPR rows, including N/A rows whose justification cell is empty", () => {
     const rows = parseGsprRows(
       doc(
@@ -161,4 +183,13 @@ describe("citations", () => {
       for (const citation of finding.citations) expect(citation.quote.trim()).not.toBe(citation.section);
     }
   }, 60_000);
+});
+
+describe("headings that start with a device acronym", () => {
+  it("reads \"3 EO sterilisation\" and \"4 RF output\" as sections", async () => {
+    const { documentLines } = await import("@/lib/dossier/engine/text");
+    const body = ["1 Scope", "Electrosurgical pencil.", "2 Packaging", "Tyvek pouch.", "3 EO sterilisation", "Validated per ISO 11135.", "4 RF output", "Up to 120 W."].join("\n");
+    const view = documentLines({ text: { body, headers: "", firstPage: body, source: "docx" } });
+    expect(view.sections.map((s) => s.number)).toEqual(["1", "2", "3", "4"]);
+  });
 });

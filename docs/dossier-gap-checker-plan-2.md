@@ -104,6 +104,33 @@ figure. The two misses with no check are candidates (a label-date rule and a
 to hit held-out items would empty the held-out set of meaning. An RA-written
 issue list remains the real test.
 
+## As built: PR 2, MDR and US for devices (2026-12-06)
+
+Stacked on PR 1. Each refinement is noted in its unit below (P15, P16, P20,
+P22). Carry-over is as P19 planned except C-05, C-07, C-08 and COMP, which
+stay IVD-only: their extraction reads specimens, analytes and lay-user
+claims that an MDR dossier does not have.
+
+Results:
+
+| Gate | Result |
+|---|---|
+| `pnpm precommit` | 6,250 tests pass; 11 lint warnings, all pre-existing outside the dossier |
+| Golden (IVD v1, v1 → v2) | unchanged |
+| Perf (engine median, 7 runs) | v1 250 ms, v1 → v2 321 ms (bounds 320 / 388), 0 misses; MDR mock 30 ms (rules only) |
+| Dossier E2E (port 3200) | 20 / 20, incl. MDR scope switch and MDR mock findings citing the MDR |
+| MDR mock onboarding | slot macro-F1 1.0, doc control 1.0 |
+| MDR mock planted (16) | 16 / 16 found (7 by carry-over checks, 8 by M-checks, 1 by SLOT), 0 near-miss hits, no finding outside the key |
+| MDR mock held-out (6) | 3 / 6: found the SSCP's missing contraindication (M-04), the DoC device name (C-03), the PSUR frequency (C-16); missed MR Safe vs MR Conditional (no MR-status rule), the Oswestry claim (M-01 reads rates only), the sterile barrier symbol (no symbol check) |
+
+**Circularity.** As for PR 1: I wrote the MDR mock, its key, its held-out
+set and the checks, and 16 / 16 says only that the checks do what I meant.
+Two mock fixes after the first run brought the mock in line with its own
+spec, not the checks in line with the mock: the implant card got the model
+field (only the website was meant to be missing), and P12's key lists the
+three documents its text names. The held-out set was not tuned against.
+`mdr-v1` and the 801 rows are drafts awaiting RA review.
+
 ## The domain model (P2–P4)
 
 The framework becomes data, so checks stop branching on it.
@@ -344,70 +371,73 @@ market-difference finding.
 ### Track C: MDR
 
 #### P15: `mdr-v1` catalogue (seeded by script, then authored)
-- [ ] Depends on: CP-A
-- [ ] Files: `scripts/dossier/seed-mdr-catalogue.ts`, `catalogue/source/mdr-catalogue-v1.xlsx`, `catalogue/mdr-catalogue-v1.json`, `catalogue/crosswalk.ts`
-- [ ] Change: the seed script turns `mdrEquivalent` + `MDR_vs_IVDR` into a draft sheet; rows are then completed from EUR-Lex (Annex I GSPR with Chapter III at section 23, Annexes II / III, Art. 61 + Annex XIV, Art. 32, Art. 18); crosswalk rows for shared checks; marked draft
-- [ ] Result: coverage script: 0 unmapped MDR refs for shared checks
-- [ ] Unit: row schema; every seeded row either completed or removed (no stubs)
-- [ ] Live: n/a
-- [ ] Perf: n/a
+- **As built:** no seed script or sheet. Like the US catalogue, `catalogue/mdr-catalogue-v1.ts` is a typed source (98 rows, draft, consolidated text CELEX 02017R0745-20240709), written from the workbook's `mdrEquivalent` and checked against EUR-Lex for the Annex I 23 lettering. `CROSSWALK.mdr` covers the same 53 IVDR rows as the US table.
+- [x] Depends on: CP-A
+- [x] Files: `scripts/dossier/seed-mdr-catalogue.ts`, `catalogue/source/mdr-catalogue-v1.xlsx`, `catalogue/mdr-catalogue-v1.json`, `catalogue/crosswalk.ts`
+- [x] Change: the seed script turns `mdrEquivalent` + `MDR_vs_IVDR` into a draft sheet; rows are then completed from EUR-Lex (Annex I GSPR with Chapter III at section 23, Annexes II / III, Art. 61 + Annex XIV, Art. 32, Art. 18); crosswalk rows for shared checks; marked draft
+- [x] Result: coverage script: 0 unmapped MDR refs for shared checks
+- [x] Unit: row schema; every seeded row either completed or removed (no stubs)
+- [x] Live: n/a
+- [x] Perf: n/a
 
 #### P16: MDR scope (review-gated)
-- [ ] Depends on: P15
-- [ ] Files: `scope.ts` (`regulation: "mdr"` live), `scope-flags.ts` (`MdFlag`), `dossier-scope-form.tsx`, `catalogue/applicability.ts`
-- [ ] Change: choose IVDR or MDR at dossier creation; MDR classes, Annex VIII rules (22), flags (implantable, sterile, measuring, reusable surgical, active, software / Rule 11, drug-device, Annex XVI, tissue), routes (Annex IX / X / XI), Art. 120 legacy dates
-- [ ] Result: an MDR dossier's scope form shows only MDR fields
-- [ ] Unit: applicability per MDR class and flag
-- [ ] Live: create an MDR dossier, fill and confirm the scope
-- [ ] Perf: n/a
+- **As built:** `product` ("ivd" / "md") is a radio on the scope form, not a choice at creation, so a wrong pick is one click to undo; switching drops class, flags and legacy status that do not fit (also at the parse boundary). The Annex VIII rule stays a free-text field, not a list of 22.
+- [x] Depends on: P15
+- [x] Files: `scope.ts` (`regulation: "mdr"` live), `scope-flags.ts` (`MdFlag`), `dossier-scope-form.tsx`, `catalogue/applicability.ts`
+- [x] Change: choose IVDR or MDR at dossier creation; MDR classes, Annex VIII rules (22), flags (implantable, sterile, measuring, reusable surgical, active, software / Rule 11, drug-device, Annex XVI, tissue), routes (Annex IX / X / XI), Art. 120 legacy dates
+- [x] Result: an MDR dossier's scope form shows only MDR fields
+- [x] Unit: applicability per MDR class and flag
+- [x] Live: create an MDR dossier, fill and confirm the scope
+- [x] Perf: n/a
 
 #### P17: MDR slots and classification
-- [ ] Depends on: P16
-- [ ] Files: `catalogue/slots.ts`, `classify/slot-rules.ts`, tests
-- [ ] Change: CEP / CER, PMCF plan and report, SSCP, implant card, biological evaluation, sterilisation validation, software (IEC 62304), shelf life / ageing, usability, PMS report (class I) / PSUR (IIa+)
-- [ ] Result: MDR documents land in MDR slots
-- [ ] Unit: classification of each generated MDR document
-- [ ] Live: upload the MDR mock (P18), work the queue
-- [ ] Perf: classification time within 120 % of the IVD average
+- [x] Depends on: P16
+- [x] Files: `catalogue/slots.ts`, `classify/slot-rules.ts`, tests
+- [x] Change: CEP / CER, PMCF plan and report, SSCP, implant card, biological evaluation, sterilisation validation, software (IEC 62304), shelf life / ageing, usability, PMS report (class I) / PSUR (IIa+)
+- [x] Result: MDR documents land in MDR slots
+- [x] Unit: classification of each generated MDR document
+- [x] Live: upload the MDR mock (P18), work the queue
+- [x] Perf: classification time within 120 % of the IVD average
 
 #### P18: MDR mock (generated)
-- [ ] Depends on: P6, decision 2
-- [ ] Files: `__fixtures__/mock-mdr/spec.ts`, generated DOCX and key
-- [ ] Change: a class IIb or III implantable, sterile device dossier (so M-04 … M-09 apply) with planted issues, near misses and a held-out set you wrote
-- [ ] Result: an MDR eval target
-- [ ] Unit: generator determinism
-- [ ] Live: upload on port 3200
-- [ ] Perf: n/a
+- [x] Depends on: P6, decision 2
+- [x] Files: `__fixtures__/mock-mdr/spec.ts`, generated DOCX and key
+- [x] Change: a class IIb or III implantable, sterile device dossier (so M-04 … M-09 apply) with planted issues, near misses and a held-out set you wrote
+- [x] Result: an MDR eval target
+- [x] Unit: generator determinism
+- [x] Live: upload on port 3200
+- [x] Perf: n/a
 
 #### P19: carry-over checks on MDR
-- [ ] Depends on: P17, P18
-- [ ] Files: `engine/checks/*` (framework narrowing where a rule is IVDR-specific, e.g. Art. 81 → Art. 86), `engine/extract/gspr.ts` (`parseGsprRows`) for MDR numbering, tests
-- [ ] Change: C-01 … C-05, C-07, C-08, C-09, C-13, C-14, C-15, C-16, LBL, COMP, SLOT run on MDR with MDR refs; C-06, C-10, C-11, C-12, C-17 do not
-- [ ] Result: identity, revision and GSPR findings on the MDR mock cite MDR
-- [ ] Unit: GSPR parser on MDR rows (23.4 etc.); Golden green
-- [ ] Live: MDR mock: carry-over planted issues found
-- [ ] Perf: S1 on the MDR mock within 120 % of the IVD baseline
+- [x] Depends on: P17, P18
+- [x] Files: `engine/checks/*` (framework narrowing where a rule is IVDR-specific, e.g. Art. 81 → Art. 86), `engine/extract/gspr.ts` (`parseGsprRows`) for MDR numbering, tests
+- [x] Change: C-01 … C-05, C-07, C-08, C-09, C-13, C-14, C-15, C-16, LBL, COMP, SLOT run on MDR with MDR refs; C-06, C-10, C-11, C-12, C-17 do not
+- [x] Result: identity, revision and GSPR findings on the MDR mock cite MDR
+- [x] Unit: GSPR parser on MDR rows (23.4 etc.); Golden green
+- [x] Live: MDR mock: carry-over planted issues found
+- [x] Perf: S1 on the MDR mock within 120 % of the IVD baseline
 
 **CP-C gate:** you create an MDR dossier, upload the mock, see it sorted and
 the carry-over findings. Your decision: is the MDR slot taxonomy right?
 
 #### P20: MDR checks, clinical and materials
-- [ ] Depends on: CP-C
-- [ ] Files: `engine/checks/mdr.ts`, `engine/prompts.ts`, `llm-recording-mdr.json`
-- [ ] Change: M-01 claims in IFU / SSCP / labelling are in the CER; M-02 CER covers every indication, variant and user group; equivalence names the device and (III / implantable) data access, Art. 61(5); M-03 PMCF present or justified; M-04 SSCP for III / implantables consistent with CER and IFU; M-05 materials = biological evaluation materials, contact type and duration, CMR / endocrine disruptors > 0.1 % w/w justified and labelled (Annex I 10.4)
-- [ ] Result: the clinical half of the MDR report
-- [ ] Unit: replayed recording; quote guard
-- [ ] Live: MDR mock eval for M-01 … M-05
-- [ ] Perf: LLM calls recorded; 0 misses on replay
+- **As built:** rules, not model + recording, for the same reason as the US checks: lists under headings, labelled cells and a fixed vocabulary (materials, sterilisation methods, outcome measures) were enough. No prompt and no recording file.
+- [x] Depends on: CP-C
+- [x] Files: `engine/checks/mdr.ts`, `engine/prompts.ts`, `llm-recording-mdr.json`
+- [x] Change: M-01 claims in IFU / SSCP / labelling are in the CER; M-02 CER covers every indication, variant and user group; equivalence names the device and (III / implantable) data access, Art. 61(5); M-03 PMCF present or justified; M-04 SSCP for III / implantables consistent with CER and IFU; M-05 materials = biological evaluation materials, contact type and duration, CMR / endocrine disruptors > 0.1 % w/w justified and labelled (Annex I 10.4)
+- [x] Result: the clinical half of the MDR report
+- [x] Unit: replayed recording; quote guard
+- [x] Live: MDR mock eval for M-01 … M-05
+- [x] Perf: LLM calls recorded; 0 misses on replay
 
 #### P21: MDR checks, product
-- [ ] Depends on: P20
-- [ ] Files: `engine/checks/mdr.ts`, tests
-- [ ] Change: M-06 sterile claim and method = sterilisation validation (class Is); M-07 shelf life = ageing study, lifetime = risk file / CER; M-08 software version = software docs, Rule 11 class; M-09 implant card and patient information (Art. 18); M-10 measuring accuracy = metrology evidence (class Im, Annex I 15)
-- [ ] Result: the full MDR report
-- [ ] Unit: each check on generated passages
-- [ ] Live: full MDR mock eval: found / held-out / precision
-- [ ] Perf: S1 within 120 % of the IVD baseline
+- [x] Depends on: P20
+- [x] Files: `engine/checks/mdr.ts`, tests
+- [x] Change: M-06 sterile claim and method = sterilisation validation (class Is); M-07 shelf life = ageing study, lifetime = risk file / CER; M-08 software version = software docs, Rule 11 class; M-09 implant card and patient information (Art. 18); M-10 measuring accuracy = metrology evidence (class Im, Annex I 15)
+- [x] Result: the full MDR report
+- [x] Unit: each check on generated passages
+- [x] Live: full MDR mock eval: found / held-out / precision
+- [x] Perf: S1 within 120 % of the IVD baseline
 
 **CP-D gate:** gate green, Golden unchanged, MDR eval reported. Your decision:
 ready for an MDR design partner (after RA review of `mdr-v1`)?
@@ -415,11 +445,12 @@ ready for an MDR design partner (after RA review of `mdr-v1`)?
 ### Track E: US for medical devices (optional)
 
 #### P22: 21 CFR 801 and device applicability
-- [ ] Depends on: CP-B, CP-D
-- [ ] Files: `us-catalogue-v1` rows, US checks' applicability
-- [ ] Change: 801 labelling rows; US checks that apply to devices run on MDR + US dossiers
-- [ ] Result: an MDR + US dossier
-- [ ] Unit / Live / Perf: as P12–P13 on an MDR + US mock
+- **As built:** five 801 rows; rows read "IVD …" (809.10) or "MD …" (801), and the crosswalk cites only the row that fits the device type. Checks gain an optional `products`; IVD-specific extraction (C-05 … C-08, C-10 … C-12, C-17, COMP, US-04, US-06) does not run on devices. No separate MDR + US mock: the MDR mock with the US market on is the unit test.
+- [x] Depends on: CP-B, CP-D
+- [x] Files: `us-catalogue-v1` rows, US checks' applicability
+- [x] Change: 801 labelling rows; US checks that apply to devices run on MDR + US dossiers
+- [x] Result: an MDR + US dossier
+- [x] Unit / Live / Perf: as P12–P13 on an MDR + US mock
 
 ## What stays unproven
 
