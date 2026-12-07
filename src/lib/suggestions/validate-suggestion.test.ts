@@ -156,6 +156,27 @@ describe("validateSuggestionLocate", () => {
     expect(v.mergeStatus).toBe("noop");
   });
 
+  it("keeps a body insert pending when a citation-only second cannot locate", () => {
+    const current = doc(
+      para("A TRA was performed in accordance with ISO 10993-17 [1].")
+    );
+    const comment = aiFixComment({
+      anchorText: "A TRA was performed in accordance with ISO 10993-17 [1].",
+      content: serializeAiFixCommentContent({
+        deleteText: "",
+        insertText: " The assessment addresses the cohort of concern [1].",
+        reasoning: "cohort",
+        second: {
+          anchorText: "this citation anchor is not in the document",
+          deleteText: "",
+          insertText: "Citations:\n1. [TMA-10.pdf, p. 1]",
+        },
+      }),
+    });
+    const section = { narrative: current };
+    expect(frozenPayloadStillPending(comment, "define", section)).toBe(true);
+  });
+
   it("returns locatable for a split body edit plus end citation", () => {
     const comment = aiFixComment({
       anchorText: "hello",

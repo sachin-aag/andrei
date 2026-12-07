@@ -268,7 +268,7 @@ export async function acceptAllSuggestions(args: {
   // once the in-memory doc has moved — otherwise Apply all leaves 3 of 10
   // open, and accepting the remainder writes then re-injects them.
   const commentByIdForRetry = new Map(args.comments.map((row) => [row.id, row]));
-  let retryProgressed = appliedIds.length > 0 && skippedIds.length > 0;
+  let retryProgressed = skippedIds.length > 0;
   while (retryProgressed) {
     retryProgressed = false;
     for (const id of [...skippedIds]) {

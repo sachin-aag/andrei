@@ -1,4 +1,5 @@
 import type { JSONContent } from "@tiptap/core";
+import { isAcceptedDeletion } from "@/lib/tiptap/live-view";
 import {
   isCitationAppendInsert,
   isCitationListHeading,
@@ -439,6 +440,8 @@ export function flattenForAnchor(doc: JSONContent): AnchorIndex {
     listIndex: number,
     itemIndex: number
   ) {
+    // Accepted deletions are revision history: never anchorable text.
+    if (isAcceptedDeletion(node)) return;
     if (node.type === "hardBreak") {
       flat += "\n";
       return;
@@ -721,7 +724,10 @@ function insertRestatesUniqueAnchor(anchor: string, insert: string): boolean {
     .trim();
   const i = tableMentionAgnostic(insert);
   if (a.length < 24) return false;
-  return i === a || i.startsWith(`${a} `);
+  // The anchor's own trailing punctuation was dropped above, so the insert
+  // may continue with it: "…commissioned. The next sentence" restates
+  // "…commissioned." just as much as "…commissioned The next sentence".
+  return i.startsWith(a) && /^[.,;:]*(\s|$)/.test(i.slice(a.length));
 }
 
 export function locateEdit(text: string, edit: SuggestionEdit): LocateResult {
@@ -864,6 +870,16 @@ function applySingleEditToPlainText(
   return { status: "located", text: next };
 }
 
+export function isCitationOnlyPart(edit: SuggestionEdit): boolean {
+  const insert = normalizeSuggestionInsertText(edit.insertText ?? "");
+  return (
+    isCitationAppendInsert(insert) &&
+    !(edit.deleteText ?? "").trim() &&
+    !edit.insertImage &&
+    !edit.removeImage
+  );
+}
+
 export function applyEditToPlainText(
   text: string,
   edit: SuggestionEdit
@@ -878,31 +894,53 @@ export function applyEditToPlainText(
     };
   }
   let current = text;
-  let lastStatus: LocateStatus = "empty_edit";
+  let lastApplyable: { status: LocateStatus; text: string } | null = null;
   for (const part of parts) {
     const result = applySingleEditToPlainText(current, part);
-    if (!isApplyableStatus(result.status)) return result;
+    if (!isApplyableStatus(result.status)) {
+      if (lastApplyable && isCitationOnlyPart(part)) {
+        return {
+          status: lastApplyable.status,
+          text: normalizeTrailingCitationBlockInText(lastApplyable.text),
+        };
+      }
+      return result;
+    }
     current = result.text;
-    lastStatus = result.status;
+    lastApplyable = result;
   }
   return {
-    status: lastStatus,
+    status: lastApplyable?.status ?? "empty_edit",
     text: normalizeTrailingCitationBlockInText(current),
   };
+}
+
+function probeEditParts(
+  parts: readonly SuggestionEdit[],
+  probeOne: (part: SuggestionEdit) => LocateStatus
+): LocateStatus {
+  let sawLocated = false;
+  let lastApplyable: LocateStatus | null = null;
+  for (const part of parts) {
+    const status = probeOne(part);
+    if (!isApplyableStatus(status)) {
+      if (lastApplyable && isCitationOnlyPart(part)) {
+        return sawLocated ? "located" : lastApplyable;
+      }
+      return status;
+    }
+    if (status === "located") sawLocated = true;
+    lastApplyable = status;
+  }
+  if (!lastApplyable) return "empty_edit";
+  return sawLocated ? "located" : "append";
 }
 
 export function probePlainEdit(
   text: string,
   edit: SuggestionEdit
 ): LocateStatus {
-  const parts = suggestionEditParts(edit);
-  let sawLocated = false;
-  for (const part of parts) {
-    const status = locateEdit(text, part).status;
-    if (!isApplyableStatus(status)) return status;
-    if (status === "located") sawLocated = true;
-  }
-  return sawLocated ? "located" : "append";
+  return probeEditParts(suggestionEditParts(edit), (part) => locateEdit(text, part).status);
 }
 
 function markIdMatches(
@@ -1518,14 +1556,17 @@ export function applyEditToRichDoc(
     return applySingleEditToRichDoc(doc, parts[0]!, attrs);
   }
   let current = doc;
-  let lastStatus: LocateStatus = "empty_edit";
+  let lastApplyable: { status: LocateStatus; doc: JSONContent } | null = null;
   for (const part of parts) {
     const result = applySingleEditToRichDoc(current, part, attrs);
-    if (!isApplyableStatus(result.status)) return result;
+    if (!isApplyableStatus(result.status)) {
+      if (lastApplyable && isCitationOnlyPart(part)) return lastApplyable;
+      return result;
+    }
     current = result.doc;
-    lastStatus = result.status;
+    lastApplyable = result;
   }
-  return { status: lastStatus, doc: current };
+  return lastApplyable ?? { status: "empty_edit", doc };
 }
 
 function probeSingleRichEdit(
@@ -1554,14 +1595,9 @@ export function probeRichEdit(
   doc: JSONContent,
   edit: SuggestionEdit
 ): LocateStatus {
-  const parts = suggestionEditParts(edit);
-  let sawLocated = false;
-  for (const part of parts) {
-    const status = probeSingleRichEdit(doc, part);
-    if (!isApplyableStatus(status)) return status;
-    if (status === "located") sawLocated = true;
-  }
-  return sawLocated ? "located" : "append";
+  return probeEditParts(suggestionEditParts(edit), (part) =>
+    probeSingleRichEdit(doc, part)
+  );
 }
 
 export function isApplyableStatus(status: LocateStatus): boolean {

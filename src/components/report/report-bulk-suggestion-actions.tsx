@@ -154,6 +154,9 @@ export function ReportBulkSuggestionActions() {
       for (const id of result.appliedIds) {
         captureEvent("ai_suggestion_accepted", { suggestionId: id, bulk: true });
       }
+      for (const id of result.skippedIds) {
+        captureEvent("ai_suggestion_skipped", { suggestionId: id, bulk: true });
+      }
 
       const message = formatBulkApplyToast(
         result.appliedIds.length,

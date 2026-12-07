@@ -74,7 +74,7 @@ describe("generic document type", () => {
 
   it("requires ATX headings when the assistant drafts the body", () => {
     const def = getDocumentType("generic_document");
-    expect(def.prompts.promptVersion).toBe("generic-document-v4");
+    expect(def.prompts.promptVersion).toBe("generic-document-v5");
     expect(def.chat.draftingGuidance).toContain("Document structure (required)");
     expect(def.chat.draftingGuidance).toContain("`#` document title");
     expect(def.chat.draftingGuidance).toContain("titled sections");

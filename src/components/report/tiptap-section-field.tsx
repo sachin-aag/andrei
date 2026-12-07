@@ -106,7 +106,7 @@ import {
   parseAiRedraftCommentContent,
 } from "@/lib/ai/suggestion-gating";
 import { buildInactiveSuggestionCss } from "@/lib/tiptap/inactive-suggestion-css";
-import { buildRedraftPreviewDoc } from "@/lib/tiptap/redraft-preview";
+import { buildTrackedDiffDoc } from "@/lib/suggestions/tracked-diff";
 import { injectMergePreview, resolveSuggestionMerge } from "@/lib/suggestions/resolve-merge";
 import { readSuggestionRecord } from "@/lib/suggestions/suggestion-record";
 import { markdownToDoc } from "@/lib/tiptap/markdown-to-doc";
@@ -1352,7 +1352,7 @@ export function TiptapSectionField({
             });
           } else if (comment.kind === "ai_redraft") {
             const redraft = parseAiRedraftCommentContent(comment.content);
-            json = buildRedraftPreviewDoc(
+            json = buildTrackedDiffDoc(
               json,
               markdownToDoc(redraft.markdown, markdownOptions),
               {

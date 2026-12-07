@@ -13,7 +13,7 @@ import {
   type TableOperationContext,
   type TableOperationResult,
 } from "@/lib/suggestions/table-operation";
-import type { RedraftPreviewAttrs } from "@/lib/tiptap/redraft-preview";
+import type { InjectAttrs } from "@/lib/suggestions/locator";
 import {
   suggestionDeleteMarkName,
   suggestionInsertMarkName,
@@ -73,7 +73,7 @@ function rowCells(row: JSONContent): JSONContent[] {
 function markAllText(
   node: JSONContent,
   markName: string,
-  attrs: RedraftPreviewAttrs
+  attrs: InjectAttrs
 ): void {
   if (node.type === "text") {
     node.marks = [...(node.marks ?? []), { type: markName, attrs: { ...attrs } }];
@@ -98,7 +98,7 @@ function markAllText(
 function markCaptionBeforeTable(
   doc: JSONContent,
   table: JSONContent,
-  attrs: RedraftPreviewAttrs
+  attrs: InjectAttrs
 ): void {
   const content = doc.content ?? [];
   const at = content.findIndex((node) => node === table);
@@ -113,7 +113,7 @@ function markRows(
   rows: JSONContent[],
   indexes: readonly number[],
   markName: string,
-  attrs: RedraftPreviewAttrs
+  attrs: InjectAttrs
 ): void {
   for (const index of indexes) {
     const row = rows[index];
@@ -125,7 +125,7 @@ function markColumn(
   rows: JSONContent[],
   col: number,
   markName: string,
-  attrs: RedraftPreviewAttrs
+  attrs: InjectAttrs
 ): void {
   for (const row of rows) {
     const cell = rowCells(row)[col];
@@ -268,7 +268,7 @@ export function cellTextDiff(before: string, after: string): CellDiffRun[] {
 function markedRun(
   text: string,
   markName: string | null,
-  attrs: RedraftPreviewAttrs
+  attrs: InjectAttrs
 ): JSONContent | null {
   if (!text) return null;
   return {
@@ -281,7 +281,7 @@ function markedRun(
 function paintCellEditPreview(
   cell: JSONContent,
   edit: TableCellEdit,
-  attrs: RedraftPreviewAttrs
+  attrs: InjectAttrs
 ): void {
   const before = cellPlainText(cell);
   const listed = cellContentFromInsert(edit.insertText);
@@ -331,7 +331,7 @@ function paintCellEditPreview(
 export function buildTableOperationPreviewDoc(
   doc: JSONContent,
   operation: TableOperation,
-  attrs: RedraftPreviewAttrs,
+  attrs: InjectAttrs,
   context?: TableOperationContext
 ): TableOperationResult {
   if (

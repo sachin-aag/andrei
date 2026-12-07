@@ -61,7 +61,7 @@ function parkCitations(field: FieldContent): FieldContent {
  * Index pairs of a longest common subsequence. The shared prefix and suffix
  * are trimmed first so a local edit in a long field stays cheap.
  */
-function lcsPairs(a: readonly string[], b: readonly string[]): Map<number, number> {
+export function lcsPairs(a: readonly string[], b: readonly string[]): Map<number, number> {
   const pairs = new Map<number, number>();
   let start = 0;
   while (start < a.length && start < b.length && a[start] === b[start]) {
@@ -555,10 +555,42 @@ function mergeDivergedField(
   };
 }
 
+const CITATION_AWARE: PlanOptions = { excludeCitations: false };
+
+/**
+ * True when parked merge output is not the live field. Citation-stripped
+ * plans can report zero ops while intent still adds a source or a sentence
+ * the planner dropped; Apply all must write that result instead of falling
+ * through to locate.
+ */
+export function mergedFieldDiffersFromCurrent(
+  current: FieldContent,
+  merged: FieldContent
+): boolean {
+  return (
+    canonicalField(merged, CITATION_AWARE) !==
+    canonicalField(current, CITATION_AWARE)
+  );
+}
+
+function emptyPlanResult(
+  current: FieldContent,
+  merged: FieldContent
+): ThreeWayMergeResult {
+  if (!mergedFieldDiffersFromCurrent(current, merged)) {
+    return { status: "noop", operations: [], merged };
+  }
+  return {
+    status: "clean",
+    operations: planFieldDiff(current, merged, CITATION_AWARE),
+    merged,
+  };
+}
+
 /**
  * Three-way merge. Citations are stripped before the diff and parked once
- * on the result. Zero operations → noop (caller may dismiss via D-A3, not
- * `resolved`).
+ * on the result. Zero operations → noop only when `merged` is already the
+ * live field (caller may dismiss via D-A3, not `resolved`).
  */
 export function mergeField(
   base: FieldContent,
@@ -574,16 +606,15 @@ export function mergeField(
   if (canonicalField(currentN, planOpts) === canonicalField(intentN, planOpts)) {
     const parkedCurrent = parkCitations(current);
     const parkedIntent = parkCitations(intent);
-    const citationAwareOpts: PlanOptions = { excludeCitations: false };
     if (
-      canonicalField(parkedCurrent, citationAwareOpts) ===
-      canonicalField(parkedIntent, citationAwareOpts)
+      canonicalField(parkedCurrent, CITATION_AWARE) ===
+      canonicalField(parkedIntent, CITATION_AWARE)
     ) {
       return { status: "noop", operations: [], merged: parkedCurrent };
     }
     const operations = planFieldDiff(currentN, parkedIntent, planOpts);
     if (operations.length === 0) {
-      return { status: "noop", operations: [], merged: parkedIntent };
+      return emptyPlanResult(current, parkedIntent);
     }
     return { status: "clean", operations, merged: parkedIntent };
   }
@@ -594,7 +625,7 @@ export function mergeField(
     const parked = parkCitations(intent);
     const operations = planFieldDiff(currentN, parked, planOpts);
     if (operations.length === 0) {
-      return { status: "noop", operations: [], merged: parked };
+      return emptyPlanResult(current, parked);
     }
     return { status: "clean", operations, merged: parked };
   }
@@ -603,6 +634,6 @@ export function mergeField(
   const merged = parkCitations(structural);
   const operations = planFieldDiff(currentN, merged, planOpts);
   if (conflicts.length > 0) return { status: "conflict", operations, merged, conflicts };
-  if (operations.length === 0) return { status: "noop", operations: [], merged };
+  if (operations.length === 0) return emptyPlanResult(current, merged);
   return { status: "clean", operations, merged };
 }

@@ -435,4 +435,41 @@ describe("tableRef vs typed Table N", () => {
     expect(JSON.stringify(result.merged)).toContain("tableRef");
     expect(JSON.stringify(result.merged)).not.toMatch(/"text":"Table 8"/);
   });
+
+  it("writes a citation-only intent when the citation-stripped plan is empty", () => {
+    const current = markdownToDoc(
+      "A TRA was performed in accordance with ISO 10993-17 [TMA-06.xlsx, p. 1]."
+    );
+    const intent = markdownToDoc(
+      "A TRA was performed in accordance with ISO 10993-17 [TMA-06.xlsx, p. 1] [TMA-10.pdf, p. 1]."
+    );
+    const result = mergeField(current, current, intent);
+    expect(result.status).toBe("clean");
+    expect(JSON.stringify(result.merged)).toContain("TMA-10");
+  });
+
+  it("keeps an earlier insert-only sentence when a later heading is added", () => {
+    const positioned =
+      "Once positioned across the target vascular site, the catheter connects to an infusion pump.";
+    const base = doc(para(positioned));
+    const current = doc(
+      para(
+        `${positioned} The device is sterilized via <Sterilization method> for single use only.`
+      )
+    );
+    const intent = doc(
+      para(positioned),
+      {
+        type: "heading",
+        attrs: { level: 3 },
+        content: [{ type: "text", text: "2.4 Sterilization" }],
+      },
+      para("The device is sterilized via ethylene oxide (EtO) for single use only.")
+    );
+    const result = mergeField(base, current, intent);
+    const text = JSON.stringify(result.merged);
+    expect(text).toContain("Sterilization method");
+    expect(text).toContain("ethylene oxide");
+    expect(text).toContain("2.4 Sterilization");
+  });
 });

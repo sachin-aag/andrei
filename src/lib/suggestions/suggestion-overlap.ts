@@ -4,6 +4,7 @@ import { isRichTargetField } from "@/lib/ai/suggest-target-fields";
 import { parseAiFixCommentContent } from "@/lib/ai/suggestion-gating";
 import {
   flattenForAnchor,
+  isCitationOnlyPart,
   locateEdit,
   locateScopedEdit,
   suggestionEditParts,
@@ -145,14 +146,20 @@ export function spanForSuggestionComment(args: {
         locateScopedEdit(index, part),
         index.text.length
       );
-      if (!range) return null;
+      if (!range) {
+        if (ranges.length > 0 && isCitationOnlyPart(part)) continue;
+        return null;
+      }
       ranges.push(range);
     }
   } else {
     const plain = getPlainTextFieldValue(args.sectionContent, path);
     for (const part of parts) {
       const range = locateToRange(locateEdit(plain, part), plain.length);
-      if (!range) return null;
+      if (!range) {
+        if (ranges.length > 0 && isCitationOnlyPart(part)) continue;
+        return null;
+      }
       ranges.push(range);
     }
   }

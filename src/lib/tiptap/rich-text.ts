@@ -1,4 +1,5 @@
 import type { JSONContent } from "@tiptap/core";
+import { isAcceptedDeletion } from "@/lib/tiptap/live-view";
 import {
   suggestionDeleteMarkName,
   suggestionInsertMarkName,
@@ -351,6 +352,8 @@ export function richJsonToPlainText(
   const parts: string[] = [];
 
   function walk(node: JSONContent, blockSep: string) {
+    // Accepted deletions are revision history, not text a reader sees.
+    if (isAcceptedDeletion(node)) return;
     if (node.type === "text") {
       parts.push(node.text ?? "");
       return;

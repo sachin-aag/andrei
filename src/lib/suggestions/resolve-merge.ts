@@ -26,8 +26,8 @@ import {
 import { resolveSuggestionFieldPath } from "@/lib/suggestions/resolve-suggestion-field-path";
 import { setPlainTextFieldValue } from "@/lib/suggestions/plain-text-field-value";
 import { setRichFieldValue } from "@/lib/suggestions/rich-field-value";
-import { buildRedraftPreviewDoc } from "@/lib/tiptap/redraft-preview";
-import { commitNarrativeSuggestionMarks } from "@/lib/suggestions/apply-narrative-suggestion";
+import { buildTrackedDiffDoc } from "@/lib/suggestions/tracked-diff";
+import type { SuggestionKind } from "@/lib/tiptap/suggestion-marks";
 import {
   collectPendingSuggestionMarkIds,
   injectSuggestionMarks,
@@ -127,7 +127,7 @@ export function injectMergePreview(args: {
     args.wholeField ||
     args.operations.some((op) => op.classification === "rewrite");
   if (rewrite || args.operations.length === 0) {
-    return buildRedraftPreviewDoc(args.current, args.intent, args.attrs);
+    return buildTrackedDiffDoc(args.current, args.intent, args.attrs);
   }
   let doc = args.current;
   for (const op of args.operations) {
@@ -159,23 +159,27 @@ export function injectMergePreview(args: {
       args.attrs.id
     )
   ) {
-    return buildRedraftPreviewDoc(args.current, args.intent, args.attrs);
+    return buildTrackedDiffDoc(args.current, args.intent, args.attrs);
   }
   return doc;
 }
 
+/**
+ * Persist a merged field as accepted tracked changes over the changed ranges
+ * only. Earlier revisions in `current` stay as they are.
+ */
 export function persistMergedAsTrackedChange(args: {
   current: JSONContent;
   merged: JSONContent;
   commentId: string;
   createdAt: string;
+  kind?: SuggestionKind;
 }): JSONContent {
-  const preview = buildRedraftPreviewDoc(args.current, args.merged, {
+  return buildTrackedDiffDoc(args.current, args.merged, {
     id: args.commentId,
     authorId: AI_AUTHOR_ID,
-    status: "pending",
+    status: "accepted",
     createdAt: args.createdAt,
-    kind: "redraft",
+    kind: args.kind ?? "fix",
   });
-  return commitNarrativeSuggestionMarks(preview, args.commentId);
 }

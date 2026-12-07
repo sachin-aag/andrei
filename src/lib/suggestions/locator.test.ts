@@ -281,6 +281,40 @@ describe("locator — locateEdit / probe", () => {
   });
 });
 
+describe("locator — insert that restates its anchor", () => {
+  const text =
+    "Existing supplier data will be reviewed before any new testing is commissioned. Endpoints follow.";
+
+  it("replaces the anchor when the insert repeats it, trailing period included", () => {
+    const located = locateEdit(text, {
+      anchorText: "before any new testing is commissioned.",
+      deleteText: "",
+      insertText:
+        "before any new testing is commissioned. The evaluation is repeated if materials change.",
+    });
+    expect(located.status).toBe("located");
+    if (located.status !== "located") return;
+    expect(located.deleteStart).toBe(located.anchorStart);
+    expect(applyEditToPlainText(text, {
+      anchorText: "before any new testing is commissioned.",
+      deleteText: "",
+      insertText:
+        "before any new testing is commissioned. The evaluation is repeated if materials change.",
+    }).text.split("before any new testing").length - 1).toBe(1);
+  });
+
+  it("still appends when the insert only shares a prefix word", () => {
+    const located = locateEdit(text, {
+      anchorText: "before any new testing is commissioned.",
+      deleteText: "",
+      insertText: "before any new testing is commissionedx and more.",
+    });
+    expect(located.status).toBe("located");
+    if (located.status !== "located") return;
+    expect(located.deleteStart).toBe(located.anchorEnd);
+  });
+});
+
 describe("locator — apply (gate ≡ apply)", () => {
   it("probe status matches apply status for rich and plain", () => {
     const doc: JSONContent = {
@@ -769,6 +803,20 @@ describe("locator — split edits", () => {
     ).toBe("not_found");
   });
 
+  it("probes locatable when a citation-only second cannot locate", () => {
+    const edit: SuggestionEdit = {
+      anchorText: "hello",
+      deleteText: "",
+      insertText: " there",
+      second: {
+        anchorText: "this citation anchor is not in the document",
+        deleteText: "",
+        insertText: "Citations:\n1. [TMA-10.pdf, p. 1]",
+      },
+    };
+    expect(probePlainEdit("hello world", edit)).toBe("located");
+  });
+
   it("appends a citation-only insert on a new line", () => {
     const result = applyEditToPlainText("The requirement is met.", {
       anchorText: "",
@@ -832,6 +880,55 @@ describe("locator — split edits", () => {
       type: "paragraph",
       text: "",
     });
+  });
+
+  it("keeps the body insert when a citation-only second cannot locate", () => {
+    const field = {
+      type: "doc" as const,
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            {
+              type: "text",
+              text: "A TRA was performed in accordance with ISO 10993-17 [1].",
+            },
+          ],
+        },
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "Citations:" }],
+        },
+        {
+          type: "orderedList",
+          content: [
+            {
+              type: "listItem",
+              content: [
+                {
+                  type: "paragraph",
+                  content: [{ type: "text", text: "1. [TMA-06.xlsx, p. 1]" }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const edit: SuggestionEdit = {
+      anchorText: "A TRA was performed in accordance with ISO 10993-17 [1].",
+      deleteText: "",
+      insertText: " The assessment addresses the cohort of concern [1].",
+      second: {
+        anchorText: "this citation anchor is not in the document",
+        deleteText: "",
+        insertText: "Citations:\n1. [TMA-10.pdf, p. 1]",
+      },
+    };
+    const result = applyEditToRichDoc(field, edit, ATTRS);
+    expect(isApplyableStatus(result.status)).toBe(true);
+    expect(flattenForAnchor(result.doc).text).toContain("cohort of concern");
+    expect(probeRichEdit(field, edit)).toBe("located");
   });
 });
 

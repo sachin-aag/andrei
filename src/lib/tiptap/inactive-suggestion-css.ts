@@ -4,6 +4,8 @@
  * inserted run is hidden (it is a proposal, not text yet) and its struck-through
  * run reads as ordinary prose.
  *
+ * Accepted AI marks (tracked changes already applied) are never neutralised.
+ *
  * Every selector is scoped to `[data-suggestion-author="ai"]`. Human
  * track-change marks carry an id too, so unscoped rules would hide the
  * reviewer's own typing — the text stays in the document and saves, but never
@@ -14,7 +16,9 @@ export function buildInactiveSuggestionCss(
 ): string {
   if (!activeSuggestionId) return "";
 
-  const otherAiRun = `[data-active-suggestion-id="${activeSuggestionId}"] [data-suggestion-author="ai"][data-eval-id]:not([data-eval-id="${activeSuggestionId}"])`;
+  // Accepted marks are committed tracked changes (history), not proposals:
+  // they keep their struck / inserted look while another card is previewed.
+  const otherAiRun = `[data-active-suggestion-id="${activeSuggestionId}"] [data-suggestion-author="ai"][data-eval-id]:not([data-eval-id="${activeSuggestionId}"]):not([status="accepted"])`;
 
   return `
 ${otherAiRun}.suggestion-insert,
