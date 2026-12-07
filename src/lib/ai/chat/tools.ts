@@ -1,4 +1,8 @@
 import { tool, type ToolSet, type UIMessage } from "ai";
+import {
+  isRewordWrittenAsInsert,
+  REWORD_AS_INSERT_MESSAGE,
+} from "@/lib/ai/chat/reword-as-insert";
 import { z } from "zod";
 import { and, desc, eq } from "drizzle-orm";
 import { createId } from "@paralleldrive/cuid2";
@@ -461,6 +465,7 @@ export type ProposeEditResult =
   | { status: "invalid_section"; message: string }
   | { status: "invalid_field"; message: string; allowedFields: string[] }
   | { status: "review_incomplete"; message: string }
+  | { status: "reword_as_insert"; message: string }
   | OverclaimBounceResult
   | UnsupportedFactsToolResult;
 
@@ -3081,6 +3086,15 @@ export function buildChatTools(opts: {
             editDeleteText = repaired.deleteText;
             editInsertText = repaired.insertText;
           }
+        }
+        if (
+          isRewordWrittenAsInsert({
+            anchorText: editAnchorText,
+            deleteText: editDeleteText,
+            insertText: editInsertText,
+          })
+        ) {
+          return { status: "reword_as_insert", message: REWORD_AS_INSERT_MESSAGE };
         }
         await ensureEvidence();
         const insertGrounding = await writeGrounding(
