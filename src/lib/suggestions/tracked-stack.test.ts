@@ -174,13 +174,13 @@ describe("tracked Apply on a field with accepted revisions", () => {
     ["base frozen as plain text", () => addSentenceCardPlain("rvf6j005")],
   ] as const) {
     describe(label, () => {
-      it.fails("adds one insert and no delete for a one-sentence card", () => {
+      it("adds one insert and no delete for a one-sentence card", () => {
         const next = applyTracked(afterTrackedRedraft(), makeCard());
         expect(marksWithId(next, "rvf6j005", "suggestionInsert").join("")).toBe(SENTENCE);
         expect(marksWithId(next, "rvf6j005", "suggestionDelete")).toEqual([]);
       });
 
-      it.fails("keeps the redraft paragraph once and the headers deleted", () => {
+      it("keeps the redraft paragraph once and the headers deleted", () => {
         const next = applyTracked(afterTrackedRedraft(), makeCard());
         const json = JSON.stringify(next);
         expect(countOf(json, PARAGRAPH)).toBe(1);
@@ -189,7 +189,7 @@ describe("tracked Apply on a field with accepted revisions", () => {
         expect(liveText(next)).toBe(`\n${PARAGRAPH}\n${SENTENCE}\n`);
       });
 
-      it.fails("grows by about the sentence, not by the field", () => {
+      it("grows by about the sentence, not by the field", () => {
         const before = JSON.stringify(afterTrackedRedraft()).length;
         const next = applyTracked(afterTrackedRedraft(), makeCard());
         expect(JSON.stringify(next).length).toBeLessThan(before + SENTENCE.length + 400);
@@ -197,7 +197,7 @@ describe("tracked Apply on a field with accepted revisions", () => {
     });
   }
 
-  it.fails("four stacked cards grow linearly and never duplicate", () => {
+  it("four stacked cards grow linearly and never duplicate", () => {
     let field = afterTrackedRedraft();
     const sizes = [JSON.stringify(field).length];
     for (let i = 1; i <= 4; i++) {
@@ -224,7 +224,7 @@ describe("tracked Apply on a field with accepted revisions", () => {
     expect(countOf(flattenForAnchor(field).text, HEADERS)).toBe(1);
   });
 
-  it.fails("tracked and final Apply agree on the live text (oracle)", () => {
+  it("tracked and final Apply agree on the live text (oracle)", () => {
     const start = afterTrackedRedraft();
     const edits: Array<[string, (f: JSONContent) => JSONContent]> = [
       ["append paragraph", (f) => ({ ...f, content: [...(f.content ?? []), para(SENTENCE)] })],
@@ -253,11 +253,45 @@ describe("tracked Apply on a field with accepted revisions", () => {
       const intent = edit(structuredClone(start));
       const tracked = applyTracked(start, card(`o-${label}`, structuredClone(start), intent, ""));
       const final = applyFinal(start, card(`o-${label}`, structuredClone(start), intent, ""));
-      expect(liveText(tracked), label).toBe(liveText(final).replace(HEADERS, ""));
+      // A removed block stays in tracked mode as an empty, struck shell.
+      const lines = (f: JSONContent) => liveText(f).split("\n").filter(Boolean);
+      expect(lines(tracked), label).toEqual(lines(final));
     }
   });
 
-  it.fails("a human pending insert stays visible and unmarked by the AI", () => {
+  it("two rewordings of one sentence, applied back to back, keep one (BEP run)", () => {
+    // QA518-BIO-020 purpose section: a formal reword card, then a concise
+    // reword card of the same sentence from a later turn, both frozen from the
+    // same field and applied 68 ms apart (Apply all) in tracked mode.
+    const ORIGINAL = "This plan describes how we check the device is safe for skin contact.";
+    const FORMAL = "This plan defines the biological safety evaluation of the device for skin contact.";
+    const CONCISE = "This plan covers the device's biological safety for skin contact.";
+    const start = doc(para(ORIGINAL), para(PARAGRAPH));
+    const formal = card("formal", structuredClone(start), doc(para(FORMAL), para(PARAGRAPH)), FORMAL);
+    const concise = card("concise", structuredClone(start), doc(para(CONCISE), para(PARAGRAPH)), CONCISE);
+
+    let field = applyTracked(start, formal);
+    const second = applySuggestionToContent({
+      section: "body",
+      comment: concise,
+      sectionContent: { narrative: field },
+      applyMode: "tracked_change",
+    });
+    if (second.ok) field = getRichFieldValue(second.nextSection, "narrative");
+
+    const live = liveText(field);
+    expect(live).toContain(FORMAL);
+    expect(live).not.toContain(CONCISE);
+    expect(live).not.toContain(ORIGINAL);
+    expect(countOf(JSON.stringify(field), PARAGRAPH)).toBe(1);
+    // The second card conflicts on the same words and changes nothing.
+    expect(marksWithId(field, "concise", "suggestionInsert")).toEqual([]);
+    expect(marksWithId(field, "formal", "suggestionDelete").join("")).toBe(
+      "describes how we check the device is safe"
+    );
+  });
+
+  it("a human pending insert stays visible and unmarked by the AI", () => {
     const start = doc(
       para(PARAGRAPH),
       para("Reviewer note.", [mark("suggestionInsert", "h1", "pending", "user-1")])
