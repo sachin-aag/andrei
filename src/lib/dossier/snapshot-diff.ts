@@ -102,7 +102,7 @@ const SIGNIFICANT_SLOTS: Record<string, string> = {
   design: "design information",
 };
 
-const documentKey = (version: DiffVersion) => version.docNumber ?? `file:${version.filename}`;
+export const documentKey = (version: DiffVersion) => version.docNumber ?? `file:${version.filename}`;
 
 const show = (value: unknown): string => {
   if (value == null || value === "") return "—";

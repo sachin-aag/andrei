@@ -657,6 +657,9 @@ test.describe("dossiers", () => {
     await expect(page.getByTestId("diff-new")).toContainText("100 IFU/mL");
     await expect(page.getByTestId("diff-new")).toContainText("ND-LB-201 rev D");
     await expect(page.getByTestId("diff-counts").locator('[data-count="Reopened"]')).toContainText("0");
+    // "What changed": a plain-language summary (rule-written here: the E2E model stub has no summary recording).
+    await expect(page.getByTestId("diff-summary-headline")).toContainText("revised", { timeout: 30_000 });
+    await expect(page.getByTestId("diff-summary")).toContainText("ND-LB-201");
 
     // P8: readiness on the overview, reports, attestation, audit trail.
     await dossierTab(page, "Overview").click();

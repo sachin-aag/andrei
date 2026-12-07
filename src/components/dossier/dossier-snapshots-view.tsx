@@ -1,13 +1,15 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ArrowRight, CheckCircle2, CircleDot, RotateCcw, Sparkle } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, CircleDot, Loader2, RotateCcw, Sparkle, Sparkles } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { dossierHref, snapshotName } from "@/lib/dossier/dto";
 import type { SnapshotDiffView, SnapshotRef } from "@/lib/dossier/server/snapshot-diff";
 import type { DiffFinding } from "@/lib/dossier/snapshot-diff";
+import type { DiffSummary } from "@/lib/dossier/diff-summary";
 
 const SEVERITY_DOT: Record<string, string> = {
   high: "bg-[var(--destructive)]",
@@ -65,6 +67,8 @@ export function DossierSnapshotsView({ dossierId, view }: { dossierId: string; v
           Findings are matched by what they are about (check, field, subject, documents), never by their values, so a
           corrected value closes the finding and a new wrong value is a new one.
         </p>
+
+        <ChangeSummary dossierId={dossierId} fromId={from.id} toId={to.id} />
 
         <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--border)] sm:grid-cols-4" data-testid="diff-counts">
           <Count label="Verified" hint="closed by the revisions" value={diff.verified.length} tone="good" />
@@ -320,5 +324,58 @@ function FindingList({
         </ul>
       )}
     </section>
+  );
+}
+
+/** "What changed": the model's plain-language summary of the diff (rule-written without a model), loaded after the page. */
+function ChangeSummary({ dossierId, fromId, toId }: { dossierId: string; fromId: string; toId: string }) {
+  const key = `${fromId}:${toId}`;
+  const [result, setResult] = useState<{ key: string; summary: DiffSummary | null; failed: boolean } | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    const params = new URLSearchParams({ from: fromId, to: toId });
+    fetch(`/api/dossiers/${dossierId}/snapshots/summary?${params.toString()}`, { signal: controller.signal })
+      .then(async (response) => {
+        const body = (await response.json().catch(() => ({}))) as { summary?: DiffSummary };
+        setResult({ key, summary: response.ok ? (body.summary ?? null) : null, failed: !response.ok });
+      })
+      .catch((error: unknown) => {
+        if ((error as Error)?.name !== "AbortError") setResult({ key, summary: null, failed: true });
+      });
+    return () => controller.abort();
+  }, [dossierId, fromId, toId, key]);
+
+  const current = result?.key === key ? result : null;
+  return (
+    <div className="mt-4 rounded-lg border border-[var(--border)] bg-[var(--card)] p-4" data-testid="diff-summary" aria-live="polite">
+      <p className="flex items-center gap-2 text-sm font-semibold">
+        <Sparkles className="size-4 text-[var(--brand-600)]" aria-hidden />
+        What changed
+        {current?.summary && (
+          <span className="text-xs font-normal text-[var(--muted-foreground)]">{current.summary.source === "ai" ? "AI summary of the facts below" : "Summary of the facts below"}</span>
+        )}
+      </p>
+      {!current ? (
+        <p className="mt-2 flex items-center gap-2 text-sm text-[var(--muted-foreground)]">
+          <Loader2 className="size-3.5 animate-spin" aria-hidden />
+          Summarising the changes…
+        </p>
+      ) : current.summary ? (
+        <>
+          <p className="mt-2 text-sm" data-testid="diff-summary-headline">
+            {current.summary.headline}
+          </p>
+          {current.summary.points.length > 0 && (
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-[var(--muted-foreground)]">
+              {current.summary.points.map((point) => (
+                <li key={point}>{point}</li>
+              ))}
+            </ul>
+          )}
+        </>
+      ) : (
+        <p className="mt-2 text-sm text-[var(--muted-foreground)]">The summary could not be made. The counts and lists below are complete.</p>
+      )}
+    </div>
   );
 }
