@@ -260,6 +260,7 @@ test.describe("dossiers", () => {
 
     await page.reload();
     await expect(us.getByLabel("Product code")).toHaveValue("MKZ", { timeout: 30_000 });
+    await expect(page.locator(`form[data-testid="dossier-scope-form"][data-hydrated="true"]`)).toHaveCount(1);
     await expect(us.getByLabel("Regulation number")).toHaveValue("866.3390");
     await expect(us.getByLabel("Predicate 510(k) number")).toHaveValue("K201234");
     await page.getByRole("button", { name: "Confirm scope" }).click();
@@ -283,6 +284,8 @@ test.describe("dossiers", () => {
     await expect(page.getByTestId("dossier-scope-save-status")).toContainText("Draft saved", { timeout: 15_000 });
     await page.reload();
     await expect(form.getByLabel("Manufacturer name")).toHaveValue("Neckar Diagnostics GmbH", { timeout: 30_000 });
+    // The server-rendered value shows before hydration; typing before then is lost.
+    await expect(page.locator(`form[data-testid="dossier-scope-form"][data-hydrated="true"]`)).toHaveCount(1);
 
     // Leave before the 1.5 s debounce fires: the keepalive save still lands.
     await form.getByLabel("Trade name").fill("NeckarAmp CT/NG");

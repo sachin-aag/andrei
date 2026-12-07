@@ -1,6 +1,6 @@
 "use client";
 
-import { cloneElement, isValidElement, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { cloneElement, isValidElement, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, Check, CheckCircle2, Loader2, Plus, Sparkles, Trash2 } from "lucide-react";
@@ -160,6 +160,9 @@ export function DossierScopeForm({
   const [prefilling, setPrefilling] = useState(false);
   const disabled = !canEdit;
   const savedClass = useRef(initialScope.deviceClass);
+  // Set once React owns the inputs: text typed into the server-rendered form before then is lost on hydration.
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => formRef.current?.setAttribute("data-hydrated", "true"), []);
 
   // The newest edits, for the confirm handler: an edit typed while the confirm
   // request is in flight is not part of what was confirmed.
@@ -171,6 +174,11 @@ export function DossierScopeForm({
   function update<K extends keyof DossierScope>(key: K, value: DossierScope[K]) {
     setScope((current) => ({ ...current, [key]: value }));
     // Any edit unconfirms (the server clears it on the next save too).
+    setConfirmedAt(null);
+  }
+
+  function updateUs(patch: Partial<DossierScope["us"]>) {
+    setScope((current) => ({ ...current, us: { ...current.us, ...patch } }));
     setConfirmedAt(null);
   }
 
@@ -378,6 +386,7 @@ export function DossierScopeForm({
           void confirmScope();
         }}
         data-testid="dossier-scope-form"
+        ref={formRef}
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -608,7 +617,7 @@ export function DossierScopeForm({
             disabled={disabled}
             flag={flag}
             hintFor={(key) => usHintFor(key)}
-            onChange={(us) => update("us", us)}
+            onChange={updateUs}
           />
         )}
 
@@ -939,9 +948,10 @@ function UsScopeSection({
   disabled: boolean;
   flag: (name: string) => boolean;
   hintFor: (key: UsHintKey) => BoundHint | undefined;
-  onChange: (us: UsScope) => void;
+  /** A patch, merged into the newest state: two edits before a re-render must not overwrite each other. */
+  onChange: (patch: Partial<UsScope>) => void;
 }) {
-  const set = <K extends keyof UsScope>(key: K, value: UsScope[K]) => onChange({ ...us, [key]: value });
+  const set = <K extends keyof UsScope>(key: K, value: UsScope[K]) => onChange({ [key]: value } as Partial<UsScope>);
   const predicates = us.predicates.length > 0 ? us.predicates : [{ submissionNumber: "", name: "", manufacturer: "" }];
   const setPredicate = (index: number, patch: Partial<UsPredicate>) =>
     set(
