@@ -16,12 +16,14 @@ import { useReportData } from "@/providers/report-provider";
 import {
   investigationOtherTools,
   investigationToolsUsed,
+  bioMetadata,
   elrMetadata,
   firMetadata,
   qraMetadata,
   type ReportRecord,
 } from "@/types/report";
 import type { QraMetadata } from "@/lib/document-types/qra/sections";
+import type { BioMetadata } from "@/lib/document-types/bio/sections";
 import type { ElrMetadata } from "@/lib/document-types/elr/sections";
 import type { FirMetadata } from "@/lib/document-types/fir/sections";
 import {
@@ -576,6 +578,151 @@ function QraIdentityForm({
   );
 }
 
+function BioIdentityForm({
+  report,
+  setReport,
+  readOnly,
+}: {
+  report: ReportRecord;
+  setReport: React.Dispatch<React.SetStateAction<ReportRecord>>;
+  readOnly: boolean;
+}) {
+  const toPatch = useCallback(
+    (v: { date: string; documentNo: string; meta: BioMetadata }) => {
+      const date = identityDatePatch(v.date);
+      return {
+        ...(date ? { date } : {}),
+        documentNo: v.documentNo.trim(),
+        metadata: v.meta,
+      };
+    },
+    []
+  );
+  const applyToReport = useCallback(
+    (v: { date: string; documentNo: string; meta: BioMetadata }) => {
+      setReport((r) => ({
+        ...r,
+        date: v.date,
+        documentNo: v.documentNo,
+        metadata: mergeIdentityMetadata(r, v.meta),
+      }));
+    },
+    [setReport]
+  );
+  const { value, update, status, lastSavedAt } = useIdentityFormSave({
+    reportId: report.id,
+    reportUpdatedAt: report.updatedAt,
+    readOnly,
+    incoming: {
+      date: identityDateInputValue(report.date),
+      documentNo: report.documentNo,
+      meta: bioMetadata(report),
+    },
+    toPatch,
+    applyToReport,
+  });
+  const { date, documentNo, meta } = value;
+  const setDocumentNoLive = (next: string) => {
+    update((prev) => ({ ...prev, documentNo: next }));
+  };
+  const setDateLive = (next: string) => {
+    update((prev) => ({ ...prev, date: next }));
+  };
+  const setMetaKey = (key: keyof BioMetadata) => (next: string) => {
+    update((prev) => ({ ...prev, meta: { ...prev.meta, [key]: next } }));
+  };
+
+  return (
+    <IdentityHeaderShell>
+      <Card>
+        <CardContent className="space-y-4 p-5">
+          <IdentitySaveRow
+            readOnly={readOnly}
+            status={status}
+            lastSavedAt={lastSavedAt}
+          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <IdentityField
+              id="bio-ba-no"
+              fieldKey="documentNo"
+              label="BA Number"
+              value={documentNo}
+              disabled={readOnly}
+              onChange={setDocumentNoLive}
+            />
+            <IdentityField
+              id="bio-date"
+              fieldKey="date"
+              label="Date"
+              value={date}
+              disabled={readOnly}
+              onChange={setDateLive}
+            />
+            <IdentityField
+              id="bio-revision"
+              fieldKey="revision"
+              label="Revision"
+              value={meta.revision}
+              disabled={readOnly}
+              onChange={setMetaKey("revision")}
+            />
+            <IdentityField
+              id="bio-phase"
+              fieldKey="developmentPhase"
+              label="Development phase"
+              value={meta.developmentPhase}
+              disabled={readOnly}
+              onChange={setMetaKey("developmentPhase")}
+            />
+            <div className="sm:col-span-2">
+              <IdentityField
+                id="bio-device-name"
+                fieldKey="deviceName"
+                label="Device name"
+                value={meta.deviceName}
+                disabled={readOnly}
+                onChange={setMetaKey("deviceName")}
+              />
+            </div>
+            <IdentityField
+              id="bio-device-family"
+              fieldKey="deviceFamily"
+              label="Device family"
+              value={meta.deviceFamily}
+              disabled={readOnly}
+              onChange={setMetaKey("deviceFamily")}
+            />
+            <IdentityField
+              id="bio-indication"
+              fieldKey="indication"
+              label="Indication"
+              value={meta.indication}
+              disabled={readOnly}
+              onChange={setMetaKey("indication")}
+            />
+            <IdentityField
+              id="bio-regulatory"
+              fieldKey="regulatoryTargets"
+              label="Regulatory targets"
+              value={meta.regulatoryTargets}
+              disabled={readOnly}
+              onChange={setMetaKey("regulatoryTargets")}
+            />
+            <IdentityField
+              id="bio-evaluator"
+              fieldKey="evaluator"
+              label="Evaluator"
+              value={meta.evaluator}
+              disabled={readOnly}
+              onChange={setMetaKey("evaluator")}
+            />
+          </div>
+        </CardContent>
+      </Card>
+    </IdentityHeaderShell>
+  );
+}
+
 function FirIdentityForm({
   report,
   setReport,
@@ -1020,6 +1167,16 @@ export function ReportHeader() {
   if (report.documentType === "quality_risk_assessment") {
     return (
       <QraIdentityForm
+        key={report.id}
+        report={report}
+        setReport={setReport}
+        readOnly={readOnly}
+      />
+    );
+  }
+  if (report.documentType === "biocompatibility_assessment") {
+    return (
+      <BioIdentityForm
         key={report.id}
         report={report}
         setReport={setReport}

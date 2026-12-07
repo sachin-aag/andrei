@@ -16,6 +16,8 @@ export function reportExportDocxFileName(
       return `Mechanical_DV_Report_${safe}${suffix}.docx`;
     case "quality_risk_assessment":
       return `Quality_Risk_Assessment_${safe}${suffix}.docx`;
+    case "biocompatibility_assessment":
+      return `Biocompatibility_Assessment_${safe}${suffix}.docx`;
     case "equipment_lifecycle_report":
       return `Equipment_Lifecycle_Report_${safe}${suffix}.docx`;
     case "vendor_qualification":
@@ -45,6 +47,8 @@ export function reportExportDocxArchiveName(documentType: DocumentType): string 
       return "mechanical-dv-report.docx";
     case "quality_risk_assessment":
       return "quality-risk-assessment.docx";
+    case "biocompatibility_assessment":
+      return "biocompatibility-assessment.docx";
     case "equipment_lifecycle_report":
       return "equipment-lifecycle-report.docx";
     case "vendor_qualification":

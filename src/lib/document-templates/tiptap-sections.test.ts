@@ -10,7 +10,7 @@ describe("demo TipTap gallery sections", () => {
   it("uses unique prefixed keys and no angle-bracket placeholders", () => {
     const keys = allDemoTiptapSectionKeys();
     expect(new Set(keys).size).toBe(keys.length);
-    expect(Object.keys(DEMO_TIPTAP_SECTIONS_BY_TEMPLATE_ID)).toHaveLength(14);
+    expect(Object.keys(DEMO_TIPTAP_SECTIONS_BY_TEMPLATE_ID)).toHaveLength(16);
     for (const spec of allDemoTiptapSections()) {
       expect(spec.key).toMatch(/^[a-z]+_[a-z0-9_]+$/);
       expect(spec.placeholder).not.toMatch(/<[^<>]+>/);

@@ -589,6 +589,13 @@
       "when": 1789591200010,
       "tag": "0080_dossier_finding_markets",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1789677600000,
+      "tag": "0081_biocompatibility_assessment_document_type",
+      "breakpoints": true
     }
   ]
 }

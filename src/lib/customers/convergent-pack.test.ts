@@ -75,6 +75,7 @@ describe("Convergent customer pack", () => {
       "investigation_report",
       "design_verification",
       "generic_document",
+      "biocompatibility_assessment",
     ]);
     expect(MJ_PACK.enabledDocumentTypes).toEqual([
       "investigation_report",

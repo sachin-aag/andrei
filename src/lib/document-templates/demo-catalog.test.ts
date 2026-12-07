@@ -31,13 +31,14 @@ describe("demo document templates", () => {
     expect(isDocumentTemplatesEnabled(AMI_PACK)).toBe(false);
   });
 
-  it("lists five gallery sections", () => {
+  it("lists six gallery sections", () => {
     expect(DEMO_TEMPLATE_SECTIONS.map((section) => section.id)).toEqual([
       "supply_chain",
       "design",
       "operations",
       "quality",
       "ma_integration",
+      "biocompatibility",
     ]);
   });
 
@@ -56,6 +57,30 @@ describe("demo document templates", () => {
       "complaint-capa-migration",
     ]);
     expect(ma.every((t) => t.documentType === "generic_document")).toBe(true);
+  });
+
+  it("lists Biocompatibility templates with Total Material Assessment first", () => {
+    const bio = listedDemoTemplatesInSection("biocompatibility");
+    expect(bio.map((t) => t.id)).toEqual([
+      "total-material-assessment",
+      "biological-evaluation-plan",
+      "chemical-characterization-report",
+      "toxicological-risk-assessment",
+      "extractables-leachables-protocol",
+      "material-equivalence-justification",
+      "restricted-substance-pfas-screen",
+      "biological-testing-summary",
+      "biocompatibility-change-impact",
+      "material-composition-declaration",
+    ]);
+    expect(demoTemplateById("total-material-assessment")?.documentType).toBe(
+      "biocompatibility_assessment"
+    );
+    expect(
+      bio
+        .slice(1)
+        .every((t) => t.documentType === "generic_document")
+    ).toBe(true);
   });
 
   it("hides the blank document from section grids", () => {
@@ -112,8 +137,10 @@ describe("demo document templates", () => {
     );
     expect(ready.map((template) => template.id).toSorted()).toEqual([
       "approved-supplier-list",
+      "biological-evaluation-plan",
       "capa",
       "change-control",
+      "chemical-characterization-report",
       "design-specs",
       "design-verification",
       "deviations",
@@ -126,6 +153,7 @@ describe("demo document templates", () => {
       "risk-file-transfer",
       "supplier-control-procedure",
       "supplier-risk-classification",
+      "total-material-assessment",
       "user-requirements",
     ]);
     expect(
@@ -140,7 +168,7 @@ describe("demo document templates", () => {
         template.documentType === "generic_document" &&
         isDemoTemplateExportReady(template)
     );
-    expect(completeGeneric).toHaveLength(14);
+    expect(completeGeneric).toHaveLength(16);
 
     const seenKeys = new Set<string>();
     for (const template of completeGeneric) {

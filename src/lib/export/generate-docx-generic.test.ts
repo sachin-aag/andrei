@@ -129,7 +129,7 @@ describe("generic document DOCX export", () => {
         template.documentType === "generic_document" &&
         isDemoTemplateExportReady(template)
     );
-    expect(completeGeneric).toHaveLength(14);
+    expect(completeGeneric).toHaveLength(16);
 
     for (const template of completeGeneric) {
       const sections = (template.tiptapSections ?? []).map((spec) => ({

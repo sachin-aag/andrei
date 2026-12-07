@@ -1,5 +1,9 @@
 import type PizZip from "pizzip";
 import type { DocumentType } from "@/db/schema";
+import {
+  BIO_SECTION_KEYS,
+  BIO_SECTION_LABELS,
+} from "@/lib/document-types/bio/sections";
 
 /**
  * Map a template heading paragraph onto a Word outline style so
@@ -165,6 +169,11 @@ export const FIR_TOC_HEADINGS: readonly TocHeadingSpec[] = [
   heading("List of Attachment:", "Heading1"),
 ];
 
+/** Demo biocompatibility assessment (`biocompatibility-assessment-template.docx`). */
+export const BIO_TOC_HEADINGS: readonly TocHeadingSpec[] = BIO_SECTION_KEYS.map(
+  (key) => heading(BIO_SECTION_LABELS[key], "Heading1")
+);
+
 export const ELR_TOC_HEADINGS: readonly TocHeadingSpec[] = [
   heading("1.0 PURPOSE", "Heading1"),
   heading("2.0 SCOPE", "Heading1"),
@@ -212,6 +221,8 @@ export function tocHeadingSpecsForDocumentType(
       return INVESTIGATION_TOC_HEADINGS;
     case "quality_risk_assessment":
       return QRA_TOC_HEADINGS;
+    case "biocompatibility_assessment":
+      return BIO_TOC_HEADINGS;
     case "equipment_lifecycle_report":
       return ELR_TOC_HEADINGS;
     case "vendor_qualification":
