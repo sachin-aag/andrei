@@ -242,7 +242,7 @@ export function DossierScopeForm({
   async function confirmScope() {
     if (missing.length > 0) {
       setShowMissing(true);
-      toast.error(`Fill in ${missing.join(", ")} to confirm the scope`);
+      // Keep this in the footer, not a toast: bottom-right toasts sit on Confirm.
       requestAnimationFrame(() => {
         const first = document.querySelector<HTMLElement>('[data-missing="true"]');
         first?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -393,16 +393,18 @@ export function DossierScopeForm({
   }
 
   return (
-    <div className="mx-auto flex max-w-6xl gap-8 px-6 py-6">
-      <form
-        className="min-w-0 flex-1 space-y-8"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void confirmScope();
-        }}
-        data-testid="dossier-scope-form"
-        ref={formRef}
-      >
+    <form
+      className="absolute inset-0 flex min-h-0 flex-col overflow-hidden"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void confirmScope();
+      }}
+      data-testid="dossier-scope-form"
+      ref={formRef}
+    >
+      <div className="min-h-0 flex-1 overflow-auto" data-testid="dossier-scope-scroll">
+        <div className="mx-auto flex max-w-6xl gap-8 px-6 py-6">
+          <div className="min-w-0 flex-1 space-y-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold">Device scope</h2>
@@ -735,52 +737,58 @@ export function DossierScopeForm({
           </Field>
         </Section>
 
-        {canEdit && (
-          <div className="sticky bottom-0 -mx-6 flex items-center justify-end gap-2 border-t border-[var(--border)] bg-[var(--background)] px-6 py-3">
-            {missing.length > 0 && (
-              <span
-                className={cn("mr-auto text-xs", showMissing ? "text-[var(--destructive)]" : "text-[var(--muted-foreground)]")}
-                data-testid="dossier-scope-missing"
-              >
-                To confirm, fill in: {missing.join(", ")}
-              </span>
-            )}
-            <Button type="submit" disabled={confirming}>
-              {confirming && <Loader2 className="size-4 animate-spin" aria-hidden />}
-              Confirm scope
-            </Button>
           </div>
-        )}
-      </form>
 
-      <aside className="hidden w-72 shrink-0 lg:block" data-testid="dossier-applicable-slots">
-        <div className="sticky top-6 rounded-lg border border-[var(--border)] bg-[var(--card)] p-4">
-          <h3 className="text-sm font-semibold">Slots that apply</h3>
-          <p className="mt-1 text-xs text-[var(--muted-foreground)]">
-            {slotsByState.required.length} required for this scope
-            {scope.deviceClass ? ` (class ${scope.deviceClass})` : ""}. Updates as you change class and flags.
-          </p>
-          <ul className="mt-3 max-h-[60vh] space-y-1 overflow-auto text-xs">
-            {slotsByState.required.map((slot) => (
-              <li key={slot.key} className="flex justify-between gap-2" data-slot={slot.key}>
-                <span>{slotLabelForScope(slot, applicability)}</span>
-                <span className="shrink-0 text-[var(--muted-foreground)]">{SLOT_GROUP_LABELS[slot.group]}</span>
-              </li>
-            ))}
-          </ul>
-          {slotsByState.notApplicable.length > 0 && (
-            <p className="mt-3 text-xs text-[var(--muted-foreground)]">
-              Not applicable: {slotsByState.notApplicable.map((slot) => slot.label).join("; ")}
-            </p>
-          )}
-          {fileCount === 0 && confirmedAt && (
-            <Link href={dossierHref(dossierId, "documents")} className="mt-4 block text-sm font-medium text-[var(--brand-600)] hover:underline">
-              Next: upload the files →
-            </Link>
-          )}
+          <aside className="hidden w-72 shrink-0 lg:block" data-testid="dossier-applicable-slots">
+            <div className="sticky top-4 flex max-h-[calc(100dvh-14rem)] flex-col overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--card)] p-4">
+              <h3 className="text-sm font-semibold">Slots that apply</h3>
+              <p className="mt-1 text-xs text-[var(--muted-foreground)]">
+                {slotsByState.required.length} required for this scope
+                {scope.deviceClass ? ` (class ${scope.deviceClass})` : ""}. Updates as you change class and flags.
+              </p>
+              <ul className="mt-3 min-h-0 flex-1 space-y-1 overflow-auto text-xs">
+                {slotsByState.required.map((slot) => (
+                  <li key={slot.key} className="flex justify-between gap-2" data-slot={slot.key}>
+                    <span>{slotLabelForScope(slot, applicability)}</span>
+                    <span className="shrink-0 text-[var(--muted-foreground)]">{SLOT_GROUP_LABELS[slot.group]}</span>
+                  </li>
+                ))}
+              </ul>
+              {slotsByState.notApplicable.length > 0 && (
+                <p className="mt-3 shrink-0 text-xs text-[var(--muted-foreground)]">
+                  Not applicable: {slotsByState.notApplicable.map((slot) => slot.label).join("; ")}
+                </p>
+              )}
+              {fileCount === 0 && confirmedAt && (
+                <Link href={dossierHref(dossierId, "documents")} className="mt-4 block shrink-0 text-sm font-medium text-[var(--brand-600)] hover:underline">
+                  Next: upload the files →
+                </Link>
+              )}
+            </div>
+          </aside>
         </div>
-      </aside>
-    </div>
+      </div>
+
+      {canEdit && (
+        <div
+          className="flex shrink-0 items-center justify-end gap-2 border-t border-[var(--border)] bg-[var(--background)] px-6 py-3"
+          data-testid="dossier-scope-footer"
+        >
+          {missing.length > 0 && (
+            <span
+              className={cn("mr-auto text-xs", showMissing ? "text-[var(--destructive)]" : "text-[var(--muted-foreground)]")}
+              data-testid="dossier-scope-missing"
+            >
+              To confirm, fill in: {missing.join(", ")}
+            </span>
+          )}
+          <Button type="submit" disabled={confirming}>
+            {confirming && <Loader2 className="size-4 animate-spin" aria-hidden />}
+            Confirm scope
+          </Button>
+        </div>
+      )}
+    </form>
   );
 }
 
