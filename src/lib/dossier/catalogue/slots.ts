@@ -519,6 +519,17 @@ export function getSlot(key: string): SlotDefinition | undefined {
   return SLOT_BY_KEY.get(key);
 }
 
+/**
+ * The slot's label, or the key in words when this build does not know it
+ * (a file classified by a newer catalogue): never show `software_lifecycle`.
+ */
+export function slotDisplayLabel(key: string): string {
+  const known = SLOT_BY_KEY.get(key)?.label;
+  if (known) return known;
+  const words = key.replace(/[_-]+/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 export function isSlotKey(key: string): boolean {
   return SLOT_BY_KEY.has(key);
 }
