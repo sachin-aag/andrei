@@ -217,19 +217,26 @@ test.describe("dossiers", () => {
     await expect(page).toHaveURL(/\/documents$/, { timeout: 30_000 });
     await expect(page.getByTestId("dossier-name").locator("..")).toContainText("Class C");
     await dossierTab(page, "Scope").click();
-    await expect(page.getByTestId("dossier-scope-status")).toContainText("Confirmed");
+    const scoped = page.locator(`form[data-testid="dossier-scope-form"][data-hydrated="true"]`);
+    await expect(scoped).toHaveCount(1);
+    await expect(scoped.getByTestId("dossier-scope-status")).toContainText("Confirmed");
 
     // An edit typed while the confirm is in flight is not confirmed: the badge must agree with the server.
-    await form.getByLabel("Notified body name").fill("TÜV");
-    await confirm.click();
-    await form.getByLabel("Notified body name").pressSequentially(" SÜD");
-    await expect(page.getByTestId("dossier-scope-status")).toContainText("Not confirmed");
+    await scoped.getByLabel("Notified body name").fill("TÜV");
+    await scoped.getByRole("button", { name: "Confirm scope" }).click();
+    await scoped.getByLabel("Notified body name").pressSequentially(" SÜD");
+    await expect(page).toHaveURL(/\/scope/);
+    await expect(scoped.getByTestId("dossier-scope-status")).toContainText("Not confirmed");
     await expect(async () => {
       const body = (await (await page.request.get(`/api/dossiers/${dossierId}/scope`)).json()) as { scope: { nbName: string } };
       expect(body.scope.nbName).toContain("SÜD");
     }).toPass({ timeout: 15_000 });
     await page.reload();
-    await expect(page.getByTestId("dossier-scope-status")).toContainText("Not confirmed", { timeout: 30_000 });
+    // During a reload the server-rendered form and the hydrated one can both be in the
+    // page for a moment: read from the hydrated one only.
+    const reloaded = page.locator(`form[data-testid="dossier-scope-form"][data-hydrated="true"]`);
+    await expect(reloaded).toHaveCount(1, { timeout: 30_000 });
+    await expect(reloaded.getByTestId("dossier-scope-status")).toContainText("Not confirmed");
   });
 
   test("scope form: the US market opens the FDA fields; values persist; EU-only sections hide", async ({ page }) => {
