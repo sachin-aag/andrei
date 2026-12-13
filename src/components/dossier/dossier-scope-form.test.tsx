@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
+import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { DossierScopeForm } from "@/components/dossier/dossier-scope-form";
 import { dossierHref } from "@/lib/dossier/dto";
-import { dossierScopeSchema, type DossierScope } from "@/lib/dossier/scope";
+import { dossierScopeSchema, EMPTY_DOSSIER_SCOPE, type DossierScope } from "@/lib/dossier/scope";
 
 const push = vi.fn();
 const refresh = vi.fn();
@@ -64,8 +67,6 @@ vi.mock("@/components/ui/select", () => ({
   SelectSeparator: () => <hr />,
 }));
 
-import { DossierScopeForm } from "@/components/dossier/dossier-scope-form";
-
 const CONFIRMED_AT = "2026-12-10T12:00:00.000Z";
 const DOSSIER_ID = "dossier-scope-form";
 
@@ -113,6 +114,51 @@ function renderForm(overrides: { initialConfirmedAt?: string | null; fileCount?:
     />
   );
 }
+
+describe("DossierScopeForm layout", () => {
+  it("keeps the confirm bar out of the scrolling pane so it cannot cover the form", () => {
+    render(
+      <DossierScopeForm
+        dossierId="d1"
+        canEdit
+        initialScope={EMPTY_DOSSIER_SCOPE}
+        initialConfirmedAt={null}
+        fileCount={0}
+      />
+    );
+
+    const footer = screen.getByTestId("dossier-scope-footer");
+    const scroller = screen.getByTestId("dossier-scope-scroll");
+
+    expect(footer).toHaveClass("shrink-0");
+    expect(footer).not.toHaveClass("sticky");
+    expect(scroller).toHaveClass("overflow-auto");
+    expect(scroller.contains(footer)).toBe(false);
+    expect(screen.getByRole("button", { name: "Confirm scope" })).toBeVisible();
+  });
+
+  it("names missing fields in the footer instead of a toast over Confirm", async () => {
+    const user = userEvent.setup();
+    HTMLElement.prototype.scrollIntoView = vi.fn();
+    render(
+      <DossierScopeForm
+        dossierId="d1"
+        canEdit
+        initialScope={EMPTY_DOSSIER_SCOPE}
+        initialConfirmedAt={null}
+        fileCount={0}
+      />
+    );
+
+    await user.click(screen.getByRole("button", { name: "Confirm scope" }));
+
+    expect(toast.error).not.toHaveBeenCalled();
+    const missing = screen.getByTestId("dossier-scope-missing");
+    expect(missing).toHaveTextContent("To confirm, fill in:");
+    expect(missing).toHaveClass("text-[var(--destructive)]");
+    await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+  });
+});
 
 describe("DossierScopeForm confirm navigation", () => {
   beforeEach(() => {

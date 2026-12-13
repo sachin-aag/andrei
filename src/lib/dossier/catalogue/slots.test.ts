@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DeviceFlag } from "@/lib/dossier/catalogue/scope-flags";
 import {
+  slotDisplayLabel,
   DOSSIER_SLOTS,
   SCORED_SLOTS,
   getSlot,
@@ -96,5 +97,14 @@ describe("MDR slots (plan 2, P17)", () => {
   });
   it("keeps the IVD slot list unchanged", () => {
     expect(requiredSlots({ deviceClass: "C", flags: [] }).some((s) => s.applicability?.products?.includes("md") && !s.applicability.products.includes("ivd"))).toBe(false);
+  });
+});
+
+describe("slotDisplayLabel", () => {
+  it("uses the catalogue label for a known slot", () => {
+    expect(slotDisplayLabel("usability")).toBe("Usability engineering file (IEC 62366-1)");
+  });
+  it("puts an unknown key in words instead of showing underscores", () => {
+    expect(slotDisplayLabel("future_slot_key")).toBe("Future slot key");
   });
 });

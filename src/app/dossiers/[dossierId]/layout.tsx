@@ -37,7 +37,7 @@ export default async function DossierLayout({
           deviceClass={deviceClassOf(dossier)}
           canEdit={permission === "edit"}
         />
-        <div className="min-h-0 flex-1 overflow-auto">{children}</div>
+        <div className="relative min-h-0 flex-1 overflow-auto">{children}</div>
       </div>
     </AppShell>
   );

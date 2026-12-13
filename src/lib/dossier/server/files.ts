@@ -23,7 +23,7 @@ import {
   UNSUPPORTED_DOSSIER_FILE_MESSAGE,
 } from "@/lib/dossier/file-status";
 import type { DossierFileDto, DossierFolderDto, DossierRegisterRowDto } from "@/lib/dossier/dto";
-import { getSlot } from "@/lib/dossier/catalogue/slots";
+import { slotDisplayLabel } from "@/lib/dossier/catalogue/slots";
 import { touchDossier } from "@/lib/dossier/server/dossiers";
 import { getAttachmentStorage } from "@/lib/storage/attachments";
 
@@ -335,7 +335,7 @@ export async function listDossierFiles(dossierId: string): Promise<{
         currentRevision: current?.revision ?? null,
         currentIssueDate: current?.issueDate ?? null,
         versionCount: versions.length,
-        slotLabels: slotKeys.map((key) => getSlot(key)?.label ?? key),
+        slotLabels: slotKeys.map((key) => slotDisplayLabel(key)),
       };
     })
     .filter((row) => row.versionCount > 0);

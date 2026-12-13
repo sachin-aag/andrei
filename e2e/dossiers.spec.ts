@@ -185,6 +185,30 @@ test.describe("dossiers", () => {
     await expect(page.getByTestId("dossier-onboarding-steps")).toContainText("18 files uploaded, 1 could not be read");
   });
 
+  test("scope form: scrolling the fields does not cover them with the confirm bar", async ({ page }) => {
+    dossierId = await createDossierViaUi(page, uniqueDossierName("Scope scroll"));
+    await dossierTab(page, "Scope").click();
+
+    const scroller = page.getByTestId("dossier-scope-scroll");
+    const footer = page.getByTestId("dossier-scope-footer");
+    await expect(footer).toBeVisible();
+
+    await scroller.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+
+    await expect(page.getByRole("heading", { level: 2, name: "Device scope" })).not.toBeInViewport();
+    await expect(footer).toBeInViewport();
+
+    const purpose = page.getByText("Dossier purpose", { exact: true });
+    await expect(purpose).toBeInViewport();
+    const purposeBox = await purpose.boundingBox();
+    const footerBox = await footer.boundingBox();
+    expect(purposeBox).toBeTruthy();
+    expect(footerBox).toBeTruthy();
+    expect(purposeBox!.y + purposeBox!.height).toBeLessThanOrEqual(footerBox!.y + 1);
+  });
+
   test("scope form: class drives slots, confirm needs identity fields", async ({ page }) => {
     dossierId = await createDossierViaUi(page, uniqueDossierName("Scope"));
     await dossierTab(page, "Scope").click();
@@ -203,6 +227,8 @@ test.describe("dossiers", () => {
     const confirm = page.getByRole("button", { name: "Confirm scope" });
     await confirm.click();
     await expect(page.getByTestId("dossier-scope-missing")).toContainText("Manufacturer, Basic UDI-DI");
+    // Missing-field feedback lives in the footer. A toast here covers Confirm (bottom-right).
+    await expect(page.locator("[data-sonner-toast]")).toHaveCount(0);
     await expect(form.locator('[data-missing="true"]')).toHaveCount(4);
     await expect(page.getByTestId("dossier-scope-status")).toContainText("Not confirmed");
 

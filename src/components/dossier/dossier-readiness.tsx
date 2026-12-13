@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BadgeCheck, Download, FileSpreadsheet, ScrollText } from "lucide-react";
-import { getSlot } from "@/lib/dossier/catalogue/slots";
+import { slotDisplayLabel } from "@/lib/dossier/catalogue/slots";
 import { cn } from "@/lib/utils";
 import { dossierHref, snapshotName } from "@/lib/dossier/dto";
 import type { ReadinessArea } from "@/lib/dossier/readiness";
@@ -90,7 +90,7 @@ export function DossierReadiness({ report, attestationCurrent }: { report: Dossi
                     {area.slots.notApplicable > 0 && `, ${area.slots.notApplicable} not applicable`}
                     {area.slots.missingKeys.length > 0 && (
                       <span className="text-[var(--destructive)]">
-                        . Missing: {area.slots.missingKeys.map((key) => getSlot(key)?.label ?? key).join(", ")}
+                        . Missing: {area.slots.missingKeys.map((key) => slotDisplayLabel(key)).join(", ")}
                       </span>
                     )}
                   </p>
