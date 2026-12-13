@@ -45,3 +45,12 @@ export function listItemParagraphs(texts: string[]) {
     content: texts.map((text) => paragraphNode(text)),
   };
 }
+
+/**
+ * Top-level numbered lists in a field continue one sequence (1, 2, 3 across
+ * paragraphs and bullet lists between them) until a heading or table. Word
+ * export and the editor's OrderedListContinuation share this rule.
+ */
+export function breaksOrderedListSequence(typeName: string): boolean {
+  return typeName === "heading" || typeName === "table";
+}

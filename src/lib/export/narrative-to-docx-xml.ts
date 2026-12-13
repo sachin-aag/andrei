@@ -10,6 +10,7 @@ import {
   tableNeedsLandscapePage,
 } from "@/lib/export/docx-page-setup";
 import { allocateListNumId } from "@/lib/export/docx-numbering";
+import { breaksOrderedListSequence } from "@/lib/tiptap/list-style";
 import { resolveOmmlFromMathAttrs } from "@/lib/math/omml-mathml";
 import {
   flattenQuantityMathInDoc,
@@ -108,10 +109,6 @@ function isEmptyExportNode(node: JSONContent | undefined): boolean {
  * and page-local notes stay inside the current numbered list so Word prints
  * 3 after 2 instead of restarting at 1.
  */
-function breaksOrderedListSequence(node: JSONContent): boolean {
-  return node.type === "heading" || node.type === "table";
-}
-
 function isTableTitleNode(node: JSONContent): boolean {
   if (node.type !== "paragraph" && node.type !== "heading") return false;
   const text = nodePlainText(node).trim();
@@ -218,7 +215,7 @@ export function narrativeToDocxXmlWithContext(
 
   for (let i = 0; i < nodes.length; i++) {
     const node = nodes[i]!;
-    if (breaksOrderedListSequence(node)) {
+    if (breaksOrderedListSequence(node.type ?? "")) {
       continuedOrderedNumId = null;
     }
     if (node.type === "table") {

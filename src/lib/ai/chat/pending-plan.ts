@@ -501,7 +501,11 @@ export function resolvePlanAtTurnStart(input: {
   now?: Date;
   report?: ChatIdentityReport | null;
 }): ChatPendingPlan | null {
-  const existing = input.existing;
+  const existing = withoutSectionsMissingFromReport(
+    input.existing,
+    input.documentType,
+    input.sections
+  );
   if (input.autoContinue && existing && !existing.paused) {
     return existing;
   }
@@ -536,6 +540,39 @@ export function resolvePlanAtTurnStart(input: {
     return pauseChatPendingPlan(existing, "new_user_message");
   }
   return existing;
+}
+
+/**
+ * A Document queue seeded before section matching was scoped to the report
+ * can hold other templates' sections. Nothing can draft them, so Resume would
+ * run a turn that does nothing and pause again. Drop them; an emptied queue
+ * ends.
+ */
+function withoutSectionsMissingFromReport(
+  plan: ChatPendingPlan | null,
+  documentType: DocumentType,
+  sections: Partial<Record<SectionType, Record<string, unknown> | undefined>>
+): ChatPendingPlan | null {
+  if (!plan || documentType !== "generic_document") return plan;
+  const present = new Set(Object.keys(sections));
+  if (present.size === 0) return plan;
+  const items = plan.items.filter(
+    (item) =>
+      isChatIdentitySection(item.sectionKey) || present.has(item.sectionKey)
+  );
+  if (items.length === plan.items.length) return plan;
+  const next = items.find((item) => item.state !== "done");
+  if (!next) return null;
+  const needsCurrent =
+    !plan.paused && !items.some((item) => item.state === "in_progress");
+  return {
+    ...plan,
+    items: needsCurrent
+      ? items.map((item) =>
+          item === next ? { ...item, state: "in_progress" as const } : item
+        )
+      : items,
+  };
 }
 
 export function pauseChatPendingPlan(

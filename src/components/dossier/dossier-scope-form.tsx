@@ -124,6 +124,10 @@ function withValue(target: keyof DossierScope, value: string): Partial<DossierSc
   return { [target]: value };
 }
 
+function sameScope(a: DossierScope, b: DossierScope): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
 function holdsValue(scope: DossierScope, target: keyof DossierScope, value: string): boolean {
   const current = scope[target];
   const same = (a: string) => a.trim().toLowerCase() === value.trim().toLowerCase();
@@ -174,25 +178,33 @@ export function DossierScopeForm({
   useEffect(() => formRef.current?.setAttribute("data-hydrated", "true"), []);
 
   // The newest edits, for the confirm handler: an edit typed while the confirm
-  // request is in flight is not part of what was confirmed.
+  // request is in flight is not part of what was confirmed. Write the ref in
+  // the same tick as the keystroke — waiting for layout would miss a confirm
+  // that returns before React paints.
   const latestScope = useRef(initialScope);
   useLayoutEffect(() => {
     latestScope.current = scope;
   }, [scope]);
 
+  function writeScope(next: DossierScope) {
+    latestScope.current = next;
+    setScope(next);
+  }
+
   function update<K extends keyof DossierScope>(key: K, value: DossierScope[K]) {
-    setScope((current) => ({ ...current, [key]: value }));
+    writeScope({ ...latestScope.current, [key]: value });
     // Any edit unconfirms (the server clears it on the next save too).
     setConfirmedAt(null);
   }
 
   function updateUs(patch: Partial<DossierScope["us"]>) {
-    setScope((current) => ({ ...current, us: { ...current.us, ...patch } }));
+    const current = latestScope.current;
+    writeScope({ ...current, us: { ...current.us, ...patch } });
     setConfirmedAt(null);
   }
 
   function commit(next: DossierScope) {
-    setScope(next);
+    writeScope(next);
     setConfirmedAt(null);
   }
 
@@ -209,7 +221,7 @@ export function DossierScopeForm({
       const data = (await response.json().catch(() => ({}))) as { error?: string; confirmedAt?: string | null };
       if (!response.ok) throw new Error(data.error ?? "Could not save the scope");
       // The badge follows the server: a draft that matches the confirmed scope keeps it, a change clears it.
-      if (JSON.stringify(value) === JSON.stringify(latestScope.current)) setConfirmedAt(data.confirmedAt ?? null);
+      if (sameScope(value, latestScope.current)) setConfirmedAt(data.confirmedAt ?? null);
       // The header's class badge is server-rendered.
       if (value.deviceClass !== savedClass.current) {
         savedClass.current = value.deviceClass;
@@ -250,6 +262,11 @@ export function DossierScopeForm({
       });
       return;
     }
+    const confirmed = latestScope.current;
+    // Re-confirming an already-onboarded scope must stay on Scope. Navigating
+    // to Documents on every confirm raced an edit typed after the click: the
+    // fetch returned, we left the tab, and reload had no badge.
+    const stayOnScope = wasConfirmed;
     // Let any pending draft land first, while autosave is still enabled:
     // disabling it aborts an in-flight save on the client, but the server
     // may still apply it after the confirmation.
@@ -259,7 +276,7 @@ export function DossierScopeForm({
       const response = await fetch(`/api/dossiers/${dossierId}/scope`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ scope, confirm: true }),
+        body: JSON.stringify({ scope: confirmed, confirm: true }),
       });
       const data = (await response.json().catch(() => ({}))) as {
         error?: string;
@@ -267,9 +284,9 @@ export function DossierScopeForm({
         scope?: DossierScope;
       };
       if (!response.ok) throw new Error(data.error ?? "Could not confirm the scope");
-      autosave.markPersisted(scope);
-      savedClass.current = scope.deviceClass;
-      if (JSON.stringify(latestScope.current) !== JSON.stringify(scope)) {
+      autosave.markPersisted(confirmed);
+      savedClass.current = confirmed.deviceClass;
+      if (!sameScope(latestScope.current, confirmed)) {
         // Edited while confirming: the edit saves as a draft next and clears the confirmation.
         setConfirmedAt(null);
         toast.message("Scope confirmed, but you changed it since. Confirm again after your edit.");
@@ -278,8 +295,17 @@ export function DossierScopeForm({
       setConfirmedAt(data.confirmedAt ?? null);
       if (data.confirmedAt) setWasConfirmed(true);
       toast.success("Scope confirmed");
-      // Navigate first, then refresh so the shared layout header (class badge) re-renders.
-      if (fileCount === 0) router.push(dossierHref(dossierId, "documents"));
+      // First confirm with no files: take them to upload. A later re-confirm
+      // stays here so an in-flight keystroke is not confirmed-and-navigated.
+      if (fileCount === 0 && !stayOnScope) {
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        if (!sameScope(latestScope.current, confirmed)) {
+          setConfirmedAt(null);
+          toast.message("Scope confirmed, but you changed it since. Confirm again after your edit.");
+          return;
+        }
+        router.push(dossierHref(dossierId, "documents"));
+      }
       router.refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not confirm the scope");
@@ -370,7 +396,7 @@ export function DossierScopeForm({
           filled += 1;
         }
       }
-      setScope(next);
+      writeScope(next);
       setHints(nextHints);
       if (filled > 0) setConfirmedAt(null);
       const conflicts = Object.values(nextHints).filter((hint) => hint && hint.alternatives.length > 0).length;

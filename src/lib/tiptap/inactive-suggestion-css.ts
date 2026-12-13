@@ -17,7 +17,7 @@ export function buildInactiveSuggestionCss(
   if (!activeSuggestionId) return "";
 
   // Accepted marks are committed tracked changes (history), not proposals:
-  // they keep their struck / inserted look while another card is previewed.
+  // globals.css already renders them as the text now reads, so leave them.
   const otherAiRun = `[data-active-suggestion-id="${activeSuggestionId}"] [data-suggestion-author="ai"][data-eval-id]:not([data-eval-id="${activeSuggestionId}"]):not([status="accepted"])`;
 
   return `

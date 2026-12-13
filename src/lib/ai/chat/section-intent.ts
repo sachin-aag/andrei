@@ -171,7 +171,23 @@ function sectionHitsFromText(
       addHit(hits, bySection, section.key, listed.index);
     }
   }
-  return hits;
+  return hitsInThisReport(hits, documentType, context);
+}
+
+/**
+ * A Document's patterns cover every gallery template's sections, so "purpose"
+ * matches a dozen templates. Keep only the sections this report has, or the
+ * remaining-section queue fills with sections nobody can draft.
+ */
+function hitsInThisReport(
+  hits: SectionHit[],
+  documentType: DocumentType,
+  context?: SectionIntentContext
+): SectionHit[] {
+  if (documentType !== "generic_document" || !context?.sections) return hits;
+  const present = new Set(Object.keys(context.sections));
+  if (present.size === 0) return hits;
+  return hits.filter((hit) => present.has(hit.section));
 }
 
 /** Best-effort section intent from the user's message (null if unclear). */

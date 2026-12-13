@@ -89,6 +89,7 @@ import {
   suggestionActionWidgetsRefreshMeta,
   type SuggestionActionWidgetState,
 } from "@/lib/tiptap/suggestion-action-widgets";
+import { OrderedListContinuation } from "@/lib/tiptap/ordered-list-continuation";
 import {
   collectPendingSuggestionMarkIds,
   injectSuggestionMarks,
@@ -648,6 +649,7 @@ export function TiptapSectionField({
           bulletList: false,
         }),
         BulletListWithStyle,
+        OrderedListContinuation,
         Subscript,
         Superscript,
         TextStyle,

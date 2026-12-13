@@ -626,6 +626,49 @@ describe("advancePlanAfterTurn", () => {
 });
 
 describe("resolvePlanAtTurnStart", () => {
+  it("drops other templates' sections from a Document queue so Resume can finish", () => {
+    const existing = {
+      kind: "section_queue" as const,
+      objective: "Draft purpose and scope",
+      paused: true,
+      pauseReason: "same_section_limit",
+      items: [
+        { sectionKey: "bep_purpose", label: "Purpose and scope", state: "done" as const },
+        { sectionKey: "scp_purpose", label: "Purpose", state: "queued" as const },
+        { sectionKey: "body", label: "Document", state: "queued" as const },
+        { sectionKey: "bep_schedule", label: "Evidence schedule", state: "queued" as const },
+      ],
+      createdAt: "2026-12-08T00:00:00.000Z",
+      promptVersion: "v",
+    };
+    const sections = { bep_purpose: {}, bep_schedule: emptyNarrative };
+    const resumed = resolvePlanAtTurnStart({
+      existing,
+      userText: CHAT_AUTO_CONTINUE_TEXT,
+      autoContinue: true,
+      writeIntent: true,
+      documentType: "generic_document",
+      sections,
+      promptVersion: "v",
+    });
+    expect(resumed?.paused).toBe(false);
+    expect(resumed?.items.map((i) => [i.sectionKey, i.state])).toEqual([
+      ["bep_purpose", "done"],
+      ["bep_schedule", "in_progress"],
+    ]);
+    expect(
+      resolvePlanAtTurnStart({
+        existing: { ...existing, items: existing.items.slice(0, 3) },
+        userText: CHAT_AUTO_CONTINUE_TEXT,
+        autoContinue: true,
+        writeIntent: false,
+        documentType: "generic_document",
+        sections,
+        promptVersion: "v",
+      })
+    ).toBeNull();
+  });
+
   it("seeds a queue on a multi-section write and keeps auto-continue on the same plan", () => {
     const seeded = resolvePlanAtTurnStart({
       existing: null,

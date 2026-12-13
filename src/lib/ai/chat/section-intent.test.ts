@@ -176,3 +176,22 @@ describe("detectSectionIntentFromText", () => {
     ).toBeNull();
   });
 });
+
+describe("Document section intent", () => {
+  const bep = Object.fromEntries(
+    ["bep_purpose", "bep_contact", "bep_schedule", "bep_approvals"].map((k) => [
+      k,
+      {},
+    ])
+  );
+
+  it("matches only the sections this report has, not every template's", () => {
+    expect(
+      detectSectionIntentsFromText(
+        "Redraft purpose and scope and the evidence schedule",
+        "generic_document",
+        { sections: bep }
+      )
+    ).toEqual(["bep_purpose", "bep_schedule"]);
+  });
+});

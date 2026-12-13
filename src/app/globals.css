@@ -932,6 +932,27 @@ body:has([data-suggestion-preview-held]) {
   background-color: rgb(22 101 52);
 }
 
+/*
+ * Applied tracked changes are history, not proposals. The editor shows the
+ * text as it now reads (accepted deletions hidden, accepted insertions as
+ * plain text, no sparkles); only the open card being previewed is styled and
+ * carries Apply / Reject. Word export still writes the full w:ins / w:del.
+ */
+.suggestion-delete[status="accepted"] {
+  display: none;
+}
+
+.suggestion-insert[status="accepted"] {
+  background-color: transparent;
+  border-bottom: 0;
+}
+
+.suggestion-insert-ai[status="accepted"]::before,
+.suggestion-insert-ai[status="accepted"]::after {
+  content: none;
+  display: none;
+}
+
 .suggestion-image-insert-ai {
   border-radius: 4px;
   outline: 2px solid rgb(22 101 52 / 0.7);
