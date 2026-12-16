@@ -122,6 +122,23 @@ describe("seedSectionQueuePlan", () => {
     );
   });
 
+  it("drafts investigation sections in DMAIC order: Measure before Analyze", () => {
+    const def = getDocumentType("investigation_report");
+    const draftOrder = def.chat.draftOrder;
+    expect(draftOrder.indexOf("define")).toBeLessThan(
+      draftOrder.indexOf("measure")
+    );
+    expect(draftOrder.indexOf("measure")).toBeLessThan(
+      draftOrder.indexOf("analyze")
+    );
+    expect(draftOrder.indexOf("analyze")).toBeLessThan(
+      draftOrder.indexOf("improve")
+    );
+    expect(draftOrder.indexOf("improve")).toBeLessThan(
+      draftOrder.indexOf("control")
+    );
+  });
+
   it("does not seed a one-section leftover", () => {
     expect(
       seedSectionQueuePlan({

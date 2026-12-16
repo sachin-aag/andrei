@@ -248,7 +248,7 @@ describe("buildChatSystemPrompt", () => {
   it("keeps the investigation draft order for investigation reports", () => {
     const prompt = buildChatSystemPrompt({ ...opts, mode: "agent" });
     expect(prompt).toContain(
-      "Prefer drafting the highest-signal sections first (Define, then Analyze)"
+      "Prefer drafting the highest-signal sections first (Define, then Measure)"
     );
     expect(prompt).toContain("select_analyze_method");
     expect(prompt).not.toContain("draft_identity");
