@@ -246,7 +246,98 @@ function isDocumentActivityTool(toolName: string): boolean {
   return DOCUMENT_ACTIVITY_TOOLS.has(toolName);
 }
 
+/**
+ * User-facing labels for edit statuses that are normal self-correction,
+ * not actual failures. These replace model-facing hints/messages.
+ */
+type EditStatusInfo = {
+  label: string;
+  tone: "muted" | "warn";
+  userMessage?: string;
+};
+
+const RETRYABLE_EDIT_STATUSES: Record<string, EditStatusInfo> = {
+  unsupported_facts: {
+    label: "Checking sources before saving",
+    tone: "muted",
+    userMessage: "Looking up cited sources to verify facts.",
+  },
+  overclaim: {
+    label: "Rewriting a claim",
+    tone: "muted",
+    userMessage: "Rephrasing to avoid unsupported statements.",
+  },
+  section_changed: {
+    label: "Section changed, re-reading",
+    tone: "muted",
+    userMessage: "The section was updated; re-reading before editing.",
+  },
+  stale: {
+    label: "Re-reading for latest content",
+    tone: "muted",
+    userMessage: "Refreshing section content before continuing.",
+  },
+  not_found: {
+    label: "Text not found, trying again",
+    tone: "muted",
+    userMessage: "Could not locate the exact text; retrying with adjusted search.",
+  },
+  ambiguous: {
+    label: "Multiple matches found, adjusting",
+    tone: "muted",
+    userMessage: "Found multiple matching locations; narrowing down.",
+  },
+  field_filled: {
+    label: "Field already has content",
+    tone: "muted",
+    userMessage: "This field is already filled. Use propose_edit for targeted changes.",
+  },
+  review_incomplete: {
+    label: "Reviewing attachments first",
+    tone: "muted",
+    userMessage: "Walking through attachments before making edits.",
+  },
+  use_edit_table: {
+    label: "Switching to table editor",
+    tone: "muted",
+    userMessage: "Using the table editor for this content.",
+  },
+  invalid_field: {
+    label: "Invalid field specified",
+    tone: "warn",
+  },
+  invalid_section: {
+    label: "Invalid section specified",
+    tone: "warn",
+  },
+  cross_cell: {
+    label: "Edit spans multiple cells",
+    tone: "muted",
+    userMessage: "Adjusting edit to stay within a single cell.",
+  },
+  bad_scope: {
+    label: "Adjusting edit scope",
+    tone: "muted",
+    userMessage: "Refining the edit boundaries.",
+  },
+  empty_edit: {
+    label: "No changes needed",
+    tone: "muted",
+    userMessage: "The content already matches what was requested.",
+  },
+};
+
+function getEditStatusInfo(status: unknown): EditStatusInfo | null {
+  if (typeof status !== "string") return null;
+  return RETRYABLE_EDIT_STATUSES[status] ?? null;
+}
+
 function failureDetail(info: ChatToolPartInfo): string | undefined {
+  const status = info.output?.status;
+  const statusInfo = getEditStatusInfo(status);
+  if (statusInfo?.userMessage) {
+    return statusInfo.userMessage;
+  }
   const fromOutput =
     stringField(info.output?.hint) ??
     stringField(info.output?.message) ??
@@ -688,6 +779,20 @@ function buildEditNode(info: ChatToolPartInfo): ActivitySurfaceNode {
       tone: "muted",
       expandable: false,
       children: [],
+    };
+  }
+
+  const statusInfo = getEditStatusInfo(status);
+  if (statusInfo) {
+    return {
+      kind: "edit",
+      label: statusInfo.label,
+      pending: false,
+      tone: statusInfo.tone,
+      expandable: Boolean(statusInfo.userMessage),
+      children: statusInfo.userMessage
+        ? [{ kind: "detail", label: statusInfo.userMessage }]
+        : [],
     };
   }
 
