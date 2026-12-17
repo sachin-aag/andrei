@@ -306,7 +306,7 @@ describe("buildChatActivityBlocks", () => {
     expect(blocks[0].node.label).toBe("Thought");
   });
 
-  it("collapses edit failures to Edit attempted with hidden detail", () => {
+  it("shows calm labels for retryable edit statuses instead of 'Edit attempted'", () => {
     const blocks = buildChatActivityBlocks([
       toolPart(
         "edit_table",
@@ -317,21 +317,51 @@ describe("buildChatActivityBlocks", () => {
       toolPart(
         "edit_table",
         "output-available",
-        { section: "test_results" },
-        { status: "ambiguous", hint: "Multiple tables matched." }
+        { section: "qsr_rtm" },
+        {
+          status: "unsupported_facts",
+          message: "Call read_section then retry.",
+        }
       ),
     ] as never);
 
     expect(blocks).toHaveLength(2);
-    for (const block of blocks) {
-      expect(block.kind).toBe("activity");
-      if (block.kind !== "activity") continue;
-      expect(block.node.label).toBe("Edit attempted");
-      expect(block.node.expandable).toBe(true);
-      expect(block.node.children[0]).toEqual(
-        expect.objectContaining({ kind: "detail" })
-      );
-    }
+    if (blocks[0]?.kind !== "activity") return;
+    expect(blocks[0].node.label).toBe("Text not found, trying again");
+    expect(blocks[0].node.tone).toBe("muted");
+    expect(blocks[0].node.expandable).toBe(false);
+    expect(blocks[0].node.children).toHaveLength(0);
+
+    if (blocks[1]?.kind !== "activity") return;
+    expect(blocks[1].node.label).toBe("Checking sources before saving");
+    expect(blocks[1].node.tone).toBe("muted");
+    expect(blocks[1].node.children).toHaveLength(0);
+  });
+
+  it("keeps amber Edit attempted for unknown statuses and warns on invalid_field", () => {
+    const blocks = buildChatActivityBlocks([
+      toolPart(
+        "edit_table",
+        "output-available",
+        { section: "measure" },
+        { status: "invalid_field", message: "narrative is not editable." }
+      ),
+      toolPart(
+        "edit_table",
+        "output-available",
+        { section: "measure" },
+        { status: "some_new_unknown_status", hint: "Something unexpected." }
+      ),
+    ] as never);
+
+    expect(blocks).toHaveLength(2);
+    if (blocks[0]?.kind !== "activity") return;
+    expect(blocks[0].node.label).toBe("Invalid field specified");
+    expect(blocks[0].node.tone).toBe("warn");
+
+    if (blocks[1]?.kind !== "activity") return;
+    expect(blocks[1].node.label).toBe("Edit attempted");
+    expect(blocks[1].node.tone).toBe("warn");
   });
 
   it("groups consecutive section reads", () => {

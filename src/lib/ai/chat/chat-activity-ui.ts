@@ -246,7 +246,43 @@ function isDocumentActivityTool(toolName: string): boolean {
   return DOCUMENT_ACTIVITY_TOOLS.has(toolName);
 }
 
+/** Calm labels for self-correction. Unknown statuses stay "Edit attempted". */
+const MUTED_EDIT_LABELS: Record<string, string> = {
+  unsupported_facts: "Checking sources before saving",
+  overclaim: "Rewriting a claim",
+  section_changed: "Section changed, re-reading",
+  stale: "Re-reading for latest content",
+  not_found: "Text not found, trying again",
+  ambiguous: "Multiple matches found, adjusting",
+  field_filled: "Field already has content",
+  review_incomplete: "Reviewing attachments first",
+  use_edit_table: "Switching to table editor",
+  cross_cell: "Edit spans multiple cells",
+  bad_scope: "Adjusting edit scope",
+  empty_edit: "No changes needed",
+};
+
+const WARN_EDIT_LABELS: Record<string, string> = {
+  invalid_field: "Invalid field specified",
+  invalid_section: "Invalid section specified",
+};
+
+function editStatusPresentation(
+  status: unknown
+): { label: string; tone: "muted" | "warn" } | null {
+  if (typeof status !== "string") return null;
+  const muted = MUTED_EDIT_LABELS[status];
+  if (muted) return { label: muted, tone: "muted" };
+  const warn = WARN_EDIT_LABELS[status];
+  if (warn) return { label: warn, tone: "warn" };
+  return null;
+}
+
 function failureDetail(info: ChatToolPartInfo): string | undefined {
+  // Retryable statuses must not surface model-facing hints ("Call read_section…").
+  if (typeof info.output?.status === "string" && info.output.status in MUTED_EDIT_LABELS) {
+    return undefined;
+  }
   const fromOutput =
     stringField(info.output?.hint) ??
     stringField(info.output?.message) ??
@@ -686,6 +722,18 @@ function buildEditNode(info: ChatToolPartInfo): ActivitySurfaceNode {
       label: "Listed available Analytics plots",
       pending: false,
       tone: "muted",
+      expandable: false,
+      children: [],
+    };
+  }
+
+  const statusInfo = editStatusPresentation(status);
+  if (statusInfo) {
+    return {
+      kind: "edit",
+      label: statusInfo.label,
+      pending: false,
+      tone: statusInfo.tone,
       expandable: false,
       children: [],
     };
