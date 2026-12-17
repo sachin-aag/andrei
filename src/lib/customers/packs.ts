@@ -210,7 +210,7 @@ export const DEMO_PACK: CustomerPack = {
 
 export const CONVERGENT_PROMPT_VERSION = "convergent-dv-v7";
 export const MECHANICAL_PROMPT_VERSION = "convergent-mechanical-dv-v2";
-export const QRA_PROMPT_VERSION = "mj-qra-sop-010-r04-v1";
+export const QRA_PROMPT_VERSION = "mj-qra-sop-010-r04-v2";
 export const ELR_PROMPT_VERSION = "mj-elr-sop-014-r04-v20";
 export const VQ_PROMPT_VERSION = "3xper-vq-f04-v1";
 export const QSR_PROMPT_VERSION = "3xper-qsr-f06-v3";

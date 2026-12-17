@@ -79,7 +79,7 @@ describe("quality risk assessment definition", () => {
 
   it("uses the SOP prompt version and FMEA inventory", () => {
     const def = getDocumentType(TYPE);
-    expect(def.prompts.promptVersion).toBe("mj-qra-sop-010-r04-v1");
+    expect(def.prompts.promptVersion).toBe("mj-qra-sop-010-r04-v2");
     expect(def.documentNoLabel).toBe("RA Number");
     expect(def.chat.inventorySections).toEqual(["qra_fmea"]);
     expect(def.chat.draftingGuidance).toContain("never write RPN");
@@ -96,6 +96,17 @@ describe("quality risk assessment definition", () => {
       "narrative",
       "applicable",
     ]);
+  });
+
+  it("drafting guidance separates hard facts from forward-looking hazards", () => {
+    const def = getDocumentType(TYPE);
+    const guidance = def.chat.draftingGuidance!;
+    expect(guidance).toContain("Hard facts must be cited from attachments");
+    expect(guidance).toContain("Forward-looking hazard identification");
+    expect(guidance).toContain("Pharma hazard taxonomy");
+    expect(guidance).toContain("Equipment / instrument failure");
+    expect(guidance).toContain("Human / operator error");
+    expect(guidance).not.toContain("Do not invent batch numbers, equipment IDs, or failure modes");
   });
 });
 
