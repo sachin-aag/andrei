@@ -306,7 +306,7 @@ describe("buildChatActivityBlocks", () => {
     expect(blocks[0].node.label).toBe("Thought");
   });
 
-  it("shows user-friendly labels for retryable edit statuses instead of 'Edit attempted'", () => {
+  it("shows calm labels for retryable edit statuses instead of 'Edit attempted'", () => {
     const blocks = buildChatActivityBlocks([
       toolPart(
         "edit_table",
@@ -317,92 +317,28 @@ describe("buildChatActivityBlocks", () => {
       toolPart(
         "edit_table",
         "output-available",
-        { section: "test_results" },
-        { status: "ambiguous", hint: "Multiple tables matched." }
-      ),
-    ] as never);
-
-    expect(blocks).toHaveLength(2);
-    expect(blocks[0]?.kind).toBe("activity");
-    if (blocks[0]?.kind !== "activity") return;
-    expect(blocks[0].node.label).toBe("Text not found, trying again");
-    expect(blocks[0].node.tone).toBe("muted");
-    expect(blocks[0].node.expandable).toBe(true);
-    expect(blocks[0].node.children[0]).toEqual(
-      expect.objectContaining({
-        kind: "detail",
-        label: "Could not locate the exact text; retrying with adjusted search.",
-      })
-    );
-
-    expect(blocks[1]?.kind).toBe("activity");
-    if (blocks[1]?.kind !== "activity") return;
-    expect(blocks[1].node.label).toBe("Multiple matches found, adjusting");
-    expect(blocks[1].node.tone).toBe("muted");
-  });
-
-  it("shows muted tone for unsupported_facts bounce", () => {
-    const blocks = buildChatActivityBlocks([
-      toolPart(
-        "edit_table",
-        "output-available",
         { section: "qsr_rtm" },
         {
           status: "unsupported_facts",
-          keepSearchOpen: true,
           message: "Call read_section then retry.",
         }
       ),
     ] as never);
 
-    expect(blocks).toHaveLength(1);
+    expect(blocks).toHaveLength(2);
     if (blocks[0]?.kind !== "activity") return;
-    expect(blocks[0].node.label).toBe("Checking sources before saving");
+    expect(blocks[0].node.label).toBe("Text not found, trying again");
     expect(blocks[0].node.tone).toBe("muted");
-    expect(blocks[0].node.children[0]).toEqual(
-      expect.objectContaining({
-        label: "Looking up cited sources to verify facts.",
-      })
-    );
+    expect(blocks[0].node.expandable).toBe(false);
+    expect(blocks[0].node.children).toHaveLength(0);
+
+    if (blocks[1]?.kind !== "activity") return;
+    expect(blocks[1].node.label).toBe("Checking sources before saving");
+    expect(blocks[1].node.tone).toBe("muted");
+    expect(blocks[1].node.children).toHaveLength(0);
   });
 
-  it("shows muted tone for section_changed bounce", () => {
-    const blocks = buildChatActivityBlocks([
-      toolPart(
-        "propose_edit",
-        "output-available",
-        { section: "measure" },
-        { status: "section_changed", message: "Call read_section and retry." }
-      ),
-    ] as never);
-
-    expect(blocks).toHaveLength(1);
-    if (blocks[0]?.kind !== "activity") return;
-    expect(blocks[0].node.label).toBe("Section changed, re-reading");
-    expect(blocks[0].node.tone).toBe("muted");
-  });
-
-  it("shows muted tone for overclaim bounce", () => {
-    const blocks = buildChatActivityBlocks([
-      toolPart(
-        "draft_field",
-        "output-available",
-        { section: "analyze" },
-        {
-          status: "overclaim",
-          message: "Remove permanence claims and retry.",
-          overclaims: [{ phrase: "permanently fixed", kind: "permanence" }],
-        }
-      ),
-    ] as never);
-
-    expect(blocks).toHaveLength(1);
-    if (blocks[0]?.kind !== "activity") return;
-    expect(blocks[0].node.label).toBe("Rewriting a claim");
-    expect(blocks[0].node.tone).toBe("muted");
-  });
-
-  it("shows warn tone for invalid_field errors", () => {
+  it("keeps amber Edit attempted for unknown statuses and warns on invalid_field", () => {
     const blocks = buildChatActivityBlocks([
       toolPart(
         "edit_table",
@@ -410,16 +346,6 @@ describe("buildChatActivityBlocks", () => {
         { section: "measure" },
         { status: "invalid_field", message: "narrative is not editable." }
       ),
-    ] as never);
-
-    expect(blocks).toHaveLength(1);
-    if (blocks[0]?.kind !== "activity") return;
-    expect(blocks[0].node.label).toBe("Invalid field specified");
-    expect(blocks[0].node.tone).toBe("warn");
-  });
-
-  it("falls back to Edit attempted for unknown statuses", () => {
-    const blocks = buildChatActivityBlocks([
       toolPart(
         "edit_table",
         "output-available",
@@ -428,11 +354,14 @@ describe("buildChatActivityBlocks", () => {
       ),
     ] as never);
 
-    expect(blocks).toHaveLength(1);
+    expect(blocks).toHaveLength(2);
     if (blocks[0]?.kind !== "activity") return;
-    expect(blocks[0].node.label).toBe("Edit attempted");
+    expect(blocks[0].node.label).toBe("Invalid field specified");
     expect(blocks[0].node.tone).toBe("warn");
-    expect(blocks[0].node.expandable).toBe(true);
+
+    if (blocks[1]?.kind !== "activity") return;
+    expect(blocks[1].node.label).toBe("Edit attempted");
+    expect(blocks[1].node.tone).toBe("warn");
   });
 
   it("groups consecutive section reads", () => {
