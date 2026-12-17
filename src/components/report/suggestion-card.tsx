@@ -177,11 +177,17 @@ function SuggestionTraceability({
     >
       <p className="font-medium text-[var(--foreground)]">Traceability</p>
       <p>
-        {verified > 0 ? `Verified ${verified}` : null}
+        {verified > 0
+          ? `${verified} ${verified === 1 ? "value" : "values"} verified`
+          : null}
         {verified > 0 && (unsourced > 0 || moved > 0) ? " · " : null}
-        {unsourced > 0 ? `Unsourced ${unsourced}` : null}
+        {unsourced > 0
+          ? `${unsourced} ${unsourced === 1 ? "value" : "values"} could not be verified`
+          : null}
         {unsourced > 0 && moved > 0 ? " · " : null}
-        {moved > 0 ? `Citation moved ${moved}` : null}
+        {moved > 0
+          ? `${moved} page ${moved === 1 ? "reference" : "references"} auto-corrected`
+          : null}
       </p>
       {computedTitles.length > 0 ? (
         <p data-testid="suggestion-traceability-computed">

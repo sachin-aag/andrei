@@ -151,16 +151,26 @@ describe("SuggestionCardFace", () => {
               kind: "identifier",
               status: "unsourced",
             },
+            {
+              text: "15 Jan 2026",
+              kind: "date",
+              status: "citation_moved",
+              cited: { filename: "report.pdf", page: 1 },
+              source: { filename: "report.pdf", page: 3, attachmentId: "att-1" },
+            },
           ],
         },
       },
     });
 
     expect(screen.getByTestId("suggestion-traceability")).toHaveTextContent(
-      "Verified 1"
+      "1 value verified"
     );
     expect(screen.getByTestId("suggestion-traceability")).toHaveTextContent(
-      "Unsourced 1"
+      "1 value could not be verified"
+    );
+    expect(screen.getByTestId("suggestion-traceability")).toHaveTextContent(
+      "1 page reference auto-corrected"
     );
     expect(
       screen.queryByTestId("suggestion-traceability-computed")
