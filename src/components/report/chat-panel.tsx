@@ -372,6 +372,33 @@ function textFromChatMessage(message: UIMessage | undefined): string {
     .trim();
 }
 
+export function getContinuationLabel(
+  messages: readonly UIMessage[],
+  index: number
+): string | null {
+  const current = messages[index];
+  if (current?.role !== "assistant") return null;
+  const prevUser = messages[index - 1];
+  if (prevUser?.role !== "user") return null;
+  const prevUserMetadata =
+    "metadata" in prevUser
+      ? (prevUser as { metadata?: unknown }).metadata
+      : undefined;
+  if (!chatUserTurnIsAutoContinue(prevUserMetadata)) return null;
+  for (let i = index - 2; i >= 0; i--) {
+    const msg = messages[i];
+    if (msg?.role !== "assistant") continue;
+    const metadata =
+      "metadata" in msg ? (msg as { metadata?: unknown }).metadata : undefined;
+    const continuation = continuationFromMetadata(metadata);
+    if (continuation?.nextLabel) {
+      return continuation.nextLabel;
+    }
+    break;
+  }
+  return null;
+}
+
 const MessageTurn = memo(function MessageTurn({
   message,
   chatTarget,
@@ -384,6 +411,7 @@ const MessageTurn = memo(function MessageTurn({
   showAnalyticsSwitch = false,
   onSwitchToAnalytics,
   composerOnAnalytics = false,
+  continuationLabel,
 }: {
   message: UIMessage;
   chatTarget: ChatMessageTarget | null;
@@ -396,6 +424,7 @@ const MessageTurn = memo(function MessageTurn({
   showAnalyticsSwitch?: boolean;
   onSwitchToAnalytics?: () => void;
   composerOnAnalytics?: boolean;
+  continuationLabel?: string | null;
 }) {
   const isUser = message.role === "user";
   const targetLabel = chatTarget ? chatMessageTargetLabel(chatTarget) : null;
@@ -471,6 +500,14 @@ const MessageTurn = memo(function MessageTurn({
       <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--muted-foreground)]">
         <Sparkles className="size-3 text-[var(--primary)]" />
         Assistant
+        {continuationLabel ? (
+          <>
+            <span aria-hidden="true">·</span>
+            <span data-testid="chat-continuation-label">
+              Continuing with {continuationLabel}
+            </span>
+          </>
+        ) : null}
         {targetLabel ? (
           <>
             <span aria-hidden="true">·</span>
@@ -2029,6 +2066,10 @@ export function ChatPanel({
                     if (replay) void send(replay, [], "analytics");
                   }}
                   composerOnAnalytics={targetingAnalytics}
+                  continuationLabel={getContinuationLabel(
+                    displayMessages,
+                    visibleStartIndex + i
+                  )}
                 />
               </Fragment>
             ))}

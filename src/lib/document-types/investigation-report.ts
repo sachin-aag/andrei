@@ -84,8 +84,8 @@ export function buildInvestigationReportDefinition(
       draftOrder: (
         [
           "define",
-          "analyze",
           "measure",
+          "analyze",
           "improve",
           "control",
           "conclusion",
