@@ -151,16 +151,26 @@ describe("SuggestionCardFace", () => {
               kind: "identifier",
               status: "unsourced",
             },
+            {
+              text: "15 Jan 2026",
+              kind: "date",
+              status: "citation_moved",
+              cited: { filename: "report.pdf", page: 1 },
+              source: { filename: "report.pdf", page: 3, attachmentId: "att-1" },
+            },
           ],
         },
       },
     });
 
-    expect(screen.getByTestId("suggestion-traceability-verified")).toHaveTextContent(
+    expect(screen.getByTestId("suggestion-traceability")).toHaveTextContent(
       "1 value verified"
     );
-    expect(screen.getByTestId("suggestion-traceability-unsourced")).toHaveTextContent(
+    expect(screen.getByTestId("suggestion-traceability")).toHaveTextContent(
       "1 value could not be verified"
+    );
+    expect(screen.getByTestId("suggestion-traceability")).toHaveTextContent(
+      "1 page reference auto-corrected"
     );
     expect(
       screen.queryByTestId("suggestion-traceability-computed")
@@ -231,172 +241,6 @@ describe("SuggestionCardFace", () => {
     expect(
       screen.getByTestId("suggestion-traceability-computed")
     ).toHaveTextContent("Computed by calculate (30.96 * 3)");
-  });
-
-  it("shows auto-corrected page references with expandable details", async () => {
-    const user = userEvent.setup();
-    renderFixCard({
-      kind: "fix",
-      comment,
-      linkedEval: undefined,
-      queueIndex: 1,
-      queueTotal: 1,
-      payload: {
-        deleteText: "",
-        insertText: "E/PR/070 on 15 Jan 2026",
-        reasoning: "Add the equipment ID and date.",
-        claimProvenance: {
-          policy: "block",
-          claims: [
-            {
-              text: "E/PR/070",
-              kind: "identifier",
-              status: "citation_moved",
-              cited: { filename: "protocol.pdf", page: 2 },
-              source: { filename: "protocol.pdf", page: 5, attachmentId: "att-1" },
-            },
-            {
-              text: "15 Jan 2026",
-              kind: "date",
-              status: "citation_moved",
-              cited: { filename: "report.pdf", page: 1 },
-              source: { filename: "report.pdf", page: 3, attachmentId: "att-2" },
-            },
-            {
-              text: "MF-25",
-              kind: "identifier",
-              status: "verified",
-            },
-          ],
-        },
-      },
-    });
-
-    expect(screen.getByTestId("suggestion-traceability-corrected")).toHaveTextContent(
-      "2 page references auto-corrected"
-    );
-    expect(screen.queryByTestId("suggestion-traceability-corrected-list")).not.toBeInTheDocument();
-
-    await user.click(screen.getByTestId("suggestion-traceability-corrected-toggle"));
-
-    const list = screen.getByTestId("suggestion-traceability-corrected-list");
-    expect(list).toBeInTheDocument();
-    expect(list).toHaveTextContent("E/PR/070");
-    expect(list).toHaveTextContent("protocol.pdf, p. 2 → protocol.pdf, p. 5");
-    expect(list).toHaveTextContent("15 Jan 2026");
-    expect(list).toHaveTextContent("report.pdf, p. 1 → report.pdf, p. 3");
-  });
-
-  it("uses singular form for single auto-corrected reference", () => {
-    renderFixCard({
-      kind: "fix",
-      comment,
-      linkedEval: undefined,
-      queueIndex: 1,
-      queueTotal: 1,
-      payload: {
-        deleteText: "",
-        insertText: "E/PR/070",
-        reasoning: "Add equipment ID.",
-        claimProvenance: {
-          policy: "block",
-          claims: [
-            {
-              text: "E/PR/070",
-              kind: "identifier",
-              status: "citation_moved",
-              cited: { filename: "protocol.pdf", page: 2 },
-              source: { filename: "protocol.pdf", page: 5, attachmentId: "att-1" },
-            },
-          ],
-        },
-      },
-    });
-
-    expect(screen.getByTestId("suggestion-traceability-corrected")).toHaveTextContent(
-      "1 page reference auto-corrected"
-    );
-  });
-
-  it("uses plural form for multiple verified values", () => {
-    renderFixCard({
-      kind: "fix",
-      comment,
-      linkedEval: undefined,
-      queueIndex: 1,
-      queueTotal: 1,
-      payload: {
-        deleteText: "",
-        insertText: "E/PR/070 and MF-25",
-        reasoning: "Add equipment IDs.",
-        claimProvenance: {
-          policy: "flag",
-          claims: [
-            {
-              text: "E/PR/070",
-              kind: "identifier",
-              status: "verified",
-            },
-            {
-              text: "MF-25",
-              kind: "identifier",
-              status: "verified",
-            },
-          ],
-        },
-      },
-    });
-
-    expect(screen.getByTestId("suggestion-traceability-verified")).toHaveTextContent(
-      "2 values verified"
-    );
-  });
-
-  it("displays all three traceability statuses together", () => {
-    renderFixCard({
-      kind: "fix",
-      comment,
-      linkedEval: undefined,
-      queueIndex: 1,
-      queueTotal: 1,
-      payload: {
-        deleteText: "",
-        insertText: "E/PR/070 on 15 Jan 2026 with batch MF-25-VIAL-01",
-        reasoning: "Add equipment details.",
-        claimProvenance: {
-          policy: "flag",
-          claims: [
-            {
-              text: "E/PR/070",
-              kind: "identifier",
-              status: "verified",
-            },
-            {
-              text: "15 Jan 2026",
-              kind: "date",
-              status: "citation_moved",
-              cited: { filename: "report.pdf", page: 1 },
-              source: { filename: "report.pdf", page: 3, attachmentId: "att-1" },
-            },
-            {
-              text: "MF-25-VIAL-01",
-              kind: "identifier",
-              status: "unsourced",
-            },
-          ],
-        },
-      },
-    });
-
-    expect(screen.getByTestId("suggestion-traceability-verified")).toHaveTextContent(
-      "1 value verified"
-    );
-    expect(screen.getByTestId("suggestion-traceability-unsourced")).toHaveTextContent(
-      "1 value could not be verified"
-    );
-    expect(screen.getByTestId("suggestion-traceability-corrected")).toHaveTextContent(
-      "1 page reference auto-corrected"
-    );
   });
 
   it("summarizes a table edit without listing cell text", () => {

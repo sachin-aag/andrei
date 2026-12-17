@@ -8,7 +8,7 @@ import {
   useState,
   type RefObject,
 } from "react";
-import { ArrowDown, Check, ChevronDown, ChevronRight, Info, Loader2, X } from "lucide-react";
+import { ArrowDown, Check, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   useReportComments,
@@ -19,12 +19,6 @@ import {
 import { useReportAttachments } from "@/providers/report-attachments-provider";
 import { useUserDirectory } from "@/providers/user-directory-provider";
 import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import {
   STATUS_COLOR,
@@ -155,39 +149,16 @@ function buildFrozenCard(
   };
 }
 
-function TraceabilityInfoTooltip({ children }: { children: React.ReactNode }) {
-  return (
-    <TooltipProvider delayDuration={200}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <button
-            type="button"
-            className="inline-flex items-center text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors"
-            aria-label="More information"
-          >
-            <Info className="size-3" />
-          </button>
-        </TooltipTrigger>
-        <TooltipContent side="top" className="max-w-[18rem]">
-          {children}
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  );
-}
-
 function SuggestionTraceability({
   provenance,
 }: {
   provenance: ClaimProvenance;
 }) {
-  const [expanded, setExpanded] = useState(false);
-
   const verified = provenance.claims.filter((c) => c.status === "verified").length;
   const unsourced = provenance.claims.filter((c) => c.status === "unsourced").length;
-  const movedClaims = provenance.claims.filter((c) => c.status === "citation_moved");
-  const moved = movedClaims.length;
-
+  const moved = provenance.claims.filter((c) => c.status === "citation_moved").length;
+  // A value a saved analysis computed is verified, but not off a page — name
+  // the analysis so the reader can check the derivation, not just the paper.
   const computedTitles = [
     ...new Set(
       provenance.claims.flatMap((claim) => {
@@ -199,102 +170,30 @@ function SuggestionTraceability({
       })
     ),
   ];
-
   return (
     <div
-      className="text-xs text-[var(--muted-foreground)] border-t border-[var(--border)] pt-2 space-y-1.5"
+      className="text-[10px] text-[var(--muted-foreground)] border-t border-[var(--border)] pt-2 space-y-0.5"
       data-testid="suggestion-traceability"
     >
       <p className="font-medium text-[var(--foreground)]">Traceability</p>
-
-      <div className="space-y-1">
-        {verified > 0 && (
-          <span
-            className="inline-flex items-center gap-1"
-            data-testid="suggestion-traceability-verified"
-          >
-            <span className="text-emerald-700">
-              {verified} {verified === 1 ? "value" : "values"} verified
-            </span>
-            <TraceabilityInfoTooltip>
-              <span>
-                {verified} {verified === 1 ? "number, date, or ID was" : "numbers, dates, and IDs were"} found
-                on the cited page in the attachments.
-              </span>
-            </TraceabilityInfoTooltip>
-          </span>
-        )}
-
-        {unsourced > 0 && (
-          <p
-            className="text-amber-700"
-            data-testid="suggestion-traceability-unsourced"
-          >
-            {unsourced} {unsourced === 1 ? "value" : "values"} could not be verified
-          </p>
-        )}
-
-        {moved > 0 && (
-          <div data-testid="suggestion-traceability-corrected">
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                className="inline-flex items-center gap-0.5 text-left hover:underline underline-offset-2"
-                onClick={() => setExpanded(!expanded)}
-                aria-expanded={expanded}
-                data-testid="suggestion-traceability-corrected-toggle"
-              >
-                {expanded ? (
-                  <ChevronDown className="size-3 shrink-0" />
-                ) : (
-                  <ChevronRight className="size-3 shrink-0" />
-                )}
-                <span>
-                  {moved} page {moved === 1 ? "reference" : "references"} auto-corrected
-                </span>
-              </button>
-              <TraceabilityInfoTooltip>
-                <span>
-                  {moved} {moved === 1 ? "value was" : "values were"} found on a different page than
-                  originally cited. Andrei automatically corrected the page reference.
-                </span>
-              </TraceabilityInfoTooltip>
-            </div>
-
-            {expanded && movedClaims.length > 0 && (
-              <ul
-                className="mt-1.5 ml-3.5 space-y-1 text-[11px]"
-                data-testid="suggestion-traceability-corrected-list"
-              >
-                {movedClaims.map((claim, index) => {
-                  const oldPage = claim.cited
-                    ? `${claim.cited.filename}, p. ${claim.cited.page}`
-                    : "unknown";
-                  const newPage = claim.source
-                    ? `${claim.source.filename}, p. ${claim.source.page}`
-                    : "unknown";
-                  return (
-                    <li key={index} className="leading-snug">
-                      <span className="font-medium text-[var(--foreground)]">
-                        {claim.text}
-                      </span>
-                      <span className="text-[var(--muted-foreground)]">
-                        : {oldPage} → {newPage}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
-        )}
-      </div>
-
-      {computedTitles.length > 0 && (
+      <p>
+        {verified > 0
+          ? `${verified} ${verified === 1 ? "value" : "values"} verified`
+          : null}
+        {verified > 0 && (unsourced > 0 || moved > 0) ? " · " : null}
+        {unsourced > 0
+          ? `${unsourced} ${unsourced === 1 ? "value" : "values"} could not be verified`
+          : null}
+        {unsourced > 0 && moved > 0 ? " · " : null}
+        {moved > 0
+          ? `${moved} page ${moved === 1 ? "reference" : "references"} auto-corrected`
+          : null}
+      </p>
+      {computedTitles.length > 0 ? (
         <p data-testid="suggestion-traceability-computed">
           Computed by {computedTitles.join(", ")}
         </p>
-      )}
+      ) : null}
     </div>
   );
 }
