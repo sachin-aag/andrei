@@ -54,12 +54,12 @@ function OperatingSiteTable({
         </span>
       </h3>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] text-sm">
+        <table className="w-full min-w-[760px] text-sm">
           <thead>
             <tr className="bg-[var(--secondary)] text-left">
-              <th className="px-4 py-2 font-medium">What to look at</th>
+              <th className="whitespace-nowrap px-4 py-2 font-medium">What to look at</th>
               {rows.map((row) => (
-                <th key={row.week} className="px-3 py-2 text-center font-medium">
+                <th key={row.week} className="whitespace-nowrap px-3 py-2 text-center font-medium">
                   <div>Week {row.week}</div>
                   <div className="text-xs font-normal text-[var(--muted-foreground)]">
                     {formatForecastDate(row.weekStart)}
@@ -77,12 +77,12 @@ function OperatingSiteTable({
               ] as const
             ).map(([label, valueOf]) => (
               <tr key={label} className="border-t border-[var(--border)]">
-                <th className="px-4 py-2 text-left font-medium">{label}</th>
+                <th className="whitespace-nowrap px-4 py-2 text-left font-medium">{label}</th>
                 {rows.map((row) => (
                   <td
                     key={row.week}
                     className={cn(
-                      "px-3 py-2 text-center tabular-nums",
+                      "whitespace-nowrap px-3 py-2 text-center tabular-nums",
                       label === "Utilisation" &&
                         row.utilisation >= 0.95 &&
                         "bg-amber-50 font-medium"
@@ -138,7 +138,7 @@ export function DemandSupplyForecastView({ plan }: { plan: ForecastPlan }) {
             <div className="text-xs text-[var(--muted-foreground)]">
               {site.country}
             </div>
-            <div className="mt-2 text-sm tabular-nums">
+            <div className="mt-2 whitespace-nowrap text-sm tabular-nums">
               {formatUnits(site.weeklyCapacity)} units / week
             </div>
           </div>
@@ -206,14 +206,14 @@ export function DemandSupplyForecastView({ plan }: { plan: ForecastPlan }) {
               Network demand vs plan
             </h3>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] text-sm">
+              <table className="w-full min-w-[760px] text-sm">
                 <thead>
                   <tr className="bg-[var(--secondary)] text-left">
-                    <th className="px-4 py-2 font-medium">What to look at</th>
+                    <th className="whitespace-nowrap px-4 py-2 font-medium">What to look at</th>
                     {plan.weeks.slice(0, OPERATING_WEEKS).map((week) => (
                       <th
                         key={week.week}
-                        className="px-3 py-2 text-center font-medium"
+                        className="whitespace-nowrap px-3 py-2 text-center font-medium"
                       >
                         Week {week.week}
                       </th>
@@ -229,11 +229,11 @@ export function DemandSupplyForecastView({ plan }: { plan: ForecastPlan }) {
                     ] as const
                   ).map(([label, valueOf]) => (
                     <tr key={label} className="border-t border-[var(--border)]">
-                      <th className="px-4 py-2 text-left font-medium">{label}</th>
+                      <th className="whitespace-nowrap px-4 py-2 text-left font-medium">{label}</th>
                       {plan.weeks.slice(0, OPERATING_WEEKS).map((week) => (
                         <td
                           key={week.week}
-                          className="px-3 py-2 text-center tabular-nums"
+                          className="whitespace-nowrap px-3 py-2 text-center tabular-nums"
                         >
                           {valueOf(week)}
                         </td>
@@ -255,18 +255,18 @@ export function DemandSupplyForecastView({ plan }: { plan: ForecastPlan }) {
               </p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[880px] text-sm">
+                <table className="w-full min-w-[1040px] text-sm">
                   <thead>
                     <tr className="bg-[var(--secondary)] text-left">
-                      <th className="px-4 py-2 font-medium">Order</th>
-                      <th className="px-3 py-2 font-medium">Customer</th>
-                      <th className="px-3 py-2 font-medium">Market</th>
-                      <th className="px-3 py-2 font-medium">Format</th>
-                      <th className="px-3 py-2 text-right font-medium">Quantity</th>
-                      <th className="px-3 py-2 text-right font-medium">Value</th>
-                      <th className="px-3 py-2 font-medium">Due</th>
-                      <th className="px-3 py-2 font-medium">Site</th>
-                      <th className="px-3 py-2 font-medium">Status</th>
+                      <th className="whitespace-nowrap px-4 py-2 font-medium">Order</th>
+                      <th className="whitespace-nowrap px-3 py-2 font-medium">Customer</th>
+                      <th className="whitespace-nowrap px-3 py-2 font-medium">Market</th>
+                      <th className="whitespace-nowrap px-3 py-2 font-medium">Format</th>
+                      <th className="whitespace-nowrap px-3 py-2 text-right font-medium">Quantity</th>
+                      <th className="whitespace-nowrap px-3 py-2 text-right font-medium">Value</th>
+                      <th className="whitespace-nowrap px-3 py-2 font-medium">Due</th>
+                      <th className="whitespace-nowrap px-3 py-2 font-medium">Site</th>
+                      <th className="whitespace-nowrap px-3 py-2 font-medium">Status</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -280,21 +280,21 @@ export function DemandSupplyForecastView({ plan }: { plan: ForecastPlan }) {
                             "bg-red-50/60"
                         )}
                       >
-                        <td className="px-4 py-2 font-medium">{order.orderNo}</td>
-                        <td className="px-3 py-2">{order.customer}</td>
-                        <td className="px-3 py-2">{order.market}</td>
-                        <td className="px-3 py-2">{order.format}</td>
-                        <td className="px-3 py-2 text-right tabular-nums">
+                        <td className="whitespace-nowrap px-4 py-2 font-medium">{order.orderNo}</td>
+                        <td className="whitespace-nowrap px-3 py-2">{order.customer}</td>
+                        <td className="whitespace-nowrap px-3 py-2">{order.market}</td>
+                        <td className="whitespace-nowrap px-3 py-2">{order.format}</td>
+                        <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">
                           {formatUnits(order.quantity)}
                         </td>
-                        <td className="px-3 py-2 text-right tabular-nums">
+                        <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">
                           {formatUsd(order.valueUsd)}
                         </td>
-                        <td className="px-3 py-2">
+                        <td className="whitespace-nowrap px-3 py-2">
                           {formatForecastDate(order.dueDate)}
                         </td>
-                        <td className="px-3 py-2">{order.site}</td>
-                        <td className="px-3 py-2">
+                        <td className="whitespace-nowrap px-3 py-2">{order.site}</td>
+                        <td className="whitespace-nowrap px-3 py-2">
                           <StatusCell status={order.status} />
                         </td>
                       </tr>
@@ -317,24 +317,24 @@ export function DemandSupplyForecastView({ plan }: { plan: ForecastPlan }) {
             </p>
           ) : (
             <div className="overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--card)]">
-              <table className="w-full min-w-[960px] text-sm">
+              <table className="w-full min-w-[1100px] text-sm">
                 <thead>
                   <tr className="bg-[var(--secondary)] text-left">
-                    <th className="px-3 py-2 font-medium">Week</th>
-                    <th className="px-3 py-2 font-medium">Starts</th>
-                    <th className="px-3 py-2 text-right font-medium">Demand</th>
-                    <th className="px-3 py-2 text-right font-medium">
+                    <th className="whitespace-nowrap px-3 py-2 font-medium">Week</th>
+                    <th className="whitespace-nowrap px-3 py-2 font-medium">Starts</th>
+                    <th className="whitespace-nowrap px-3 py-2 text-right font-medium">Demand</th>
+                    <th className="whitespace-nowrap px-3 py-2 text-right font-medium">
                       New Jersey
                     </th>
-                    <th className="px-3 py-2 text-right font-medium">
+                    <th className="whitespace-nowrap px-3 py-2 text-right font-medium">
                       Massachusetts
                     </th>
-                    <th className="px-3 py-2 text-right font-medium">
+                    <th className="whitespace-nowrap px-3 py-2 text-right font-medium">
                       Cambridge
                     </th>
-                    <th className="px-3 py-2 text-right font-medium">Planned</th>
-                    <th className="px-3 py-2 text-right font-medium">Capacity</th>
-                    <th className="px-3 py-2 text-right font-medium">
+                    <th className="whitespace-nowrap px-3 py-2 text-right font-medium">Planned</th>
+                    <th className="whitespace-nowrap px-3 py-2 text-right font-medium">Capacity</th>
+                    <th className="whitespace-nowrap px-3 py-2 text-right font-medium">
                       Utilisation
                     </th>
                   </tr>
@@ -355,31 +355,31 @@ export function DemandSupplyForecastView({ plan }: { plan: ForecastPlan }) {
                           week <= OPERATING_WEEKS && "bg-[var(--secondary)]/40"
                         )}
                       >
-                        <td className="px-3 py-1.5 font-medium tabular-nums">
+                        <td className="whitespace-nowrap px-3 py-1.5 font-medium tabular-nums">
                           {week}
                         </td>
-                        <td className="px-3 py-1.5 text-[var(--muted-foreground)]">
+                        <td className="whitespace-nowrap px-3 py-1.5 text-[var(--muted-foreground)]">
                           {formatForecastDate(summary.weekStart)}
                         </td>
-                        <td className="px-3 py-1.5 text-right tabular-nums">
+                        <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">
                           {formatUnits(summary.demand)}
                         </td>
-                        <td className="px-3 py-1.5 text-right tabular-nums">
+                        <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">
                           {formatUnits(plannedFor("new_jersey"))}
                         </td>
-                        <td className="px-3 py-1.5 text-right tabular-nums">
+                        <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">
                           {formatUnits(plannedFor("massachusetts"))}
                         </td>
-                        <td className="px-3 py-1.5 text-right tabular-nums">
+                        <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">
                           {formatUnits(plannedFor("cambridge"))}
                         </td>
-                        <td className="px-3 py-1.5 text-right tabular-nums">
+                        <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">
                           {formatUnits(summary.planned)}
                         </td>
-                        <td className="px-3 py-1.5 text-right tabular-nums">
+                        <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">
                           {formatUnits(summary.capacity)}
                         </td>
-                        <td className="px-3 py-1.5 text-right tabular-nums">
+                        <td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">
                           {percent(summary.utilisation)}
                         </td>
                       </tr>

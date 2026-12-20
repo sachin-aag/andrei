@@ -22,6 +22,12 @@ describe("DemandSupplyForecastView", () => {
     expect(screen.getByText(/Cambridge, United Kingdom/)).toBeInTheDocument();
     expect(screen.getByText("SO-2401")).toBeInTheDocument();
     expect(screen.getAllByText("Overdue").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("1,200,000")[0]?.closest("td")).toHaveClass(
+      "whitespace-nowrap"
+    );
+    expect(screen.getByText("SO-2401").closest("td")).toHaveClass(
+      "whitespace-nowrap"
+    );
 
     await user.click(screen.getByRole("tab", { name: /52-week forecast/i }));
     expect(
