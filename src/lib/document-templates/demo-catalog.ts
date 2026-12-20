@@ -40,7 +40,8 @@ export const DEMO_TEMPLATE_SECTIONS: readonly DemoTemplateSection[] = [
   {
     id: "supply_chain",
     title: "Supply Chain",
-    subtitle: "Vendor qualification and supplier documentation",
+    subtitle:
+      "Vendor qualification, supplier documentation, and demand and supply planning",
   },
   {
     id: "design",
@@ -91,6 +92,8 @@ export type DemoDocumentTemplate = {
   listed?: boolean;
   /** Full, ready-to-draft TipTap template with clean Word export. */
   complete?: boolean;
+  /** Opens a viewing page instead of the create-report dialog. */
+  viewerHref?: string;
 };
 
 function headings(markdown: string, limit = 5): string[] {
@@ -391,6 +394,23 @@ How and when effectiveness will be verified (e.g. next N lots, re-audit), and SC
 ## 7. Closure
 Open / Closed / Escalated (ASL impact), with quality approval.
 `,
+};
+
+const DEMAND_SUPPLY_FORECAST: DemoDocumentTemplate = {
+  id: "demand-supply-forecast",
+  section: "supply_chain",
+  title: "Demand & Supply Forecasting",
+  description:
+    "View-only Excel plan: 6-week operating plan for three US and UK sites, plus a 52-week forecast.",
+  documentType: "generic_document",
+  previewLines: [
+    "6-week operating plan",
+    "Three manufacturing sites",
+    "Open orders and late shipments",
+    "52-week strategic forecast",
+    "Download the Excel workbook",
+  ],
+  viewerHref: "/templates/demand-supply-forecast",
 };
 
 const USER_REQUIREMENTS: DemoDocumentTemplate = {
@@ -1374,6 +1394,7 @@ export const DEMO_DOCUMENT_TEMPLATES: readonly DemoDocumentTemplate[] = [
   PURCHASE_ORDER_PURCHASING_DATA,
   INCOMING_INSPECTION_COC_COA,
   SUPPLIER_CORRECTIVE_ACTION_REQUEST,
+  DEMAND_SUPPLY_FORECAST,
   USER_REQUIREMENTS,
   DESIGN_SPECS,
   DFMEA,

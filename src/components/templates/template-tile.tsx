@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   AlertCircle,
   AlertOctagon,
@@ -8,6 +9,7 @@ import {
   BarChart2,
   BookCheck,
   Building2,
+  ChartColumn,
   CheckSquare,
   ClipboardCheck,
   ClipboardList,
@@ -53,6 +55,7 @@ const TEMPLATE_ICONS: Record<string, React.ElementType> = {
   "purchase-order-purchasing-data": ClipboardList,
   "incoming-inspection-coc-coa": CheckSquare,
   "supplier-corrective-action-request": AlertCircle,
+  "demand-supply-forecast": ChartColumn,
   "user-requirements": ClipboardList,
   "design-specs": FileText,
   dfmea: AlertTriangle,
@@ -108,18 +111,13 @@ export function TemplateTile({
 }) {
   const Icon = TEMPLATE_ICONS[template.id] ?? FallbackIcon;
   const ready = isDemoTemplateExportReady(template);
-
-  return (
-    <button
-      type="button"
-      aria-label={template.title}
-      onClick={() => onSelect(template)}
-      className={cn(
-        "group relative flex flex-col items-center justify-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-5 text-center transition-colors",
-        "hover:border-[var(--brand-500)] hover:bg-[var(--secondary)]",
-        "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--ring)]"
-      )}
-    >
+  const className = cn(
+    "group relative flex flex-col items-center justify-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-5 text-center transition-colors",
+    "hover:border-[var(--brand-500)] hover:bg-[var(--secondary)]",
+    "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--ring)]"
+  );
+  const body = (
+    <>
       {ready ? (
         <TemplateReadyBadge className="absolute right-2 top-2" />
       ) : null}
@@ -131,6 +129,25 @@ export function TemplateTile({
       <span className="text-[13px] font-medium leading-snug text-[var(--foreground)]">
         {template.title}
       </span>
+    </>
+  );
+
+  if (template.viewerHref) {
+    return (
+      <Link href={template.viewerHref} aria-label={template.title} className={className}>
+        {body}
+      </Link>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      aria-label={template.title}
+      onClick={() => onSelect(template)}
+      className={className}
+    >
+      {body}
     </button>
   );
 }

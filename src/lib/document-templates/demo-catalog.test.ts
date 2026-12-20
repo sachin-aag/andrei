@@ -106,6 +106,7 @@ describe("demo document templates", () => {
       "purchase-order-purchasing-data",
       "incoming-inspection-coc-coa",
       "supplier-corrective-action-request",
+      "demand-supply-forecast",
     ]);
     expect(supply.every((t) => t.documentType === "generic_document")).toBe(
       true
@@ -160,6 +161,12 @@ describe("demo document templates", () => {
       isDemoTemplateExportReady(demoTemplateById("vendor-qualification")!)
     ).toBe(false);
     expect(isDemoTemplateExportReady(BLANK_DOCUMENT_TEMPLATE)).toBe(false);
+    expect(
+      isDemoTemplateExportReady(demoTemplateById("demand-supply-forecast")!)
+    ).toBe(false);
+    expect(demoTemplateById("demand-supply-forecast")?.viewerHref).toBe(
+      "/templates/demand-supply-forecast"
+    );
   });
 
   it("gives every complete generic template blank TipTap sections instead of a Word-like body", () => {
@@ -200,7 +207,8 @@ describe("demo document templates", () => {
       expect(templatePreviewLines(template).length).toBeGreaterThan(0);
       if (
         template.documentType === "generic_document" &&
-        !isDemoTemplateExportReady(template)
+        !isDemoTemplateExportReady(template) &&
+        !template.viewerHref
       ) {
         expect(template.outlineMarkdown?.includes("#")).toBe(true);
       }

@@ -63,6 +63,9 @@ test.describe("create report", () => {
       page.getByRole("button", { name: /^Supplier Corrective Action Request$/i })
     ).toBeVisible();
     await expect(
+      page.getByRole("link", { name: /^Demand & Supply Forecasting$/i })
+    ).toBeVisible();
+    await expect(
       page.getByRole("button", { name: /^Document & Template Transfer$/i })
     ).toBeVisible();
     await expect(

@@ -36,7 +36,9 @@ describe("TemplateGallery", () => {
       ).toBeInTheDocument();
       for (const template of listedDemoTemplatesInSection(section.id)) {
         expect(
-          screen.getByRole("button", { name: template.title })
+          screen.getByRole(template.viewerHref ? "link" : "button", {
+            name: template.title,
+          })
         ).toBeInTheDocument();
       }
     }
@@ -71,7 +73,9 @@ describe("TemplateGallery", () => {
 
     for (const section of DEMO_TEMPLATE_SECTIONS) {
       for (const template of listedDemoTemplatesInSection(section.id)) {
-        const tile = screen.getByRole("button", { name: template.title });
+        const tile = screen.getByRole(template.viewerHref ? "link" : "button", {
+          name: template.title,
+        });
         if (isDemoTemplateExportReady(template)) {
           expect(
             within(tile).getByRole("img", { name: "Complete template" })
@@ -83,6 +87,14 @@ describe("TemplateGallery", () => {
         }
       }
     }
+  });
+
+  it("opens the demand and supply forecast as a viewing page", () => {
+    render(<TemplateGallery managers={managers} />);
+
+    expect(
+      screen.getByRole("link", { name: /^Demand & Supply Forecasting$/i })
+    ).toHaveAttribute("href", "/templates/demand-supply-forecast");
   });
 
   it("opens the create dialog from a tile", async () => {
