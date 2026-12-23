@@ -2,9 +2,13 @@ import { auth } from "@/auth";
 import { NextResponse } from "next/server";
 import { expirePostHogCookiesOnResponse } from "@/lib/analytics/posthog-cookies";
 
+function isFreeTierSignupEnabled(): boolean {
+  return process.env.ENABLE_FREE_SIGNUP === "true";
+}
+
 /** Routes reachable without a session (includes Auth.js API for sign-in/out). */
 function isPublicAuthRoute(path: string): boolean {
-  return (
+  const basePublic =
     path === "/login" ||
     path === "/forgot-password" ||
     path === "/reset-password" ||
@@ -12,8 +16,26 @@ function isPublicAuthRoute(path: string): boolean {
     path.startsWith("/api/auth-pw/forgot-password") ||
     path.startsWith("/api/auth-pw/reset-password") ||
     path.startsWith("/api/test/") ||
-    path.startsWith("/api/internal/document-ingest/")
-  );
+    path.startsWith("/api/internal/document-ingest/");
+
+  if (basePublic) return true;
+
+  // Signup routes are public only when ENABLE_FREE_SIGNUP=true
+  if (isFreeTierSignupEnabled()) {
+    return (
+      path === "/signup" ||
+      path === "/signup/verify" ||
+      path.startsWith("/api/signup")
+    );
+  }
+
+  return false;
+}
+
+/** Check if path is a signup route that should redirect when disabled. */
+function isSignupRouteWhenDisabled(path: string): boolean {
+  if (isFreeTierSignupEnabled()) return false;
+  return path === "/signup" || path.startsWith("/signup/");
 }
 
 function isAllowedWhileMustChangePassword(path: string): boolean {
@@ -43,6 +65,14 @@ function proxied(
 export const proxy = auth((req) => {
   const path = req.nextUrl.pathname;
   const workspaceUserId = req.auth?.user?.workspaceUserId;
+
+  // Redirect signup routes to login when ENABLE_FREE_SIGNUP is disabled
+  if (isSignupRouteWhenDisabled(path)) {
+    if (path.startsWith("/api/")) {
+      return proxied(req, new NextResponse(null, { status: 404 }));
+    }
+    return proxied(req, NextResponse.redirect(new URL("/login", req.url)));
+  }
 
   if (!req.auth || !workspaceUserId) {
     if (isPublicAuthRoute(path)) {

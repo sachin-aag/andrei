@@ -27,6 +27,11 @@ const passwordSchemaDefaults = {
   deactivatedAt: null,
   sessionVersion: 0,
   lastLoginAt: null,
+  accountTier: "standard" as const,
+  monthlyRunLimit: null,
+  signupCountry: null,
+  company: null,
+  regulatoryFocus: null,
 };
 
 const engineerUser = {

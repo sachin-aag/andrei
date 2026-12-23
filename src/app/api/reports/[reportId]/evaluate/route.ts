@@ -30,6 +30,12 @@ import {
   aiBudgetExceededResponse,
   isAiBudgetExceededError,
 } from "@/lib/ai/usage";
+import {
+  assertFreeTierQuotaAvailable,
+  recordAiRun,
+  isFreeTierQuotaExceededError,
+  freeTierQuotaExceededResponse,
+} from "@/lib/signup";
 
 export const maxDuration = 60;
 
@@ -68,6 +74,16 @@ async function handleEvaluatePost(
     .filter((s) => evalSet.has(s));
 
   const runEvaluation = async (): Promise<Response> => {
+    // Check free-tier quota before running evaluation
+    try {
+      await assertFreeTierQuotaAvailable(user.id);
+    } catch (err) {
+      if (isFreeTierQuotaExceededError(err)) {
+        return freeTierQuotaExceededResponse(err);
+      }
+      throw err;
+    }
+
     const sectionRows = await db
       .select()
       .from(reportSections)
@@ -219,6 +235,9 @@ async function handleEvaluatePost(
       .select()
       .from(criteriaEvaluations)
       .where(eq(criteriaEvaluations.reportId, reportId));
+
+    // Record AI run for free-tier quota tracking
+    await recordAiRun(user.id);
 
     await recordAuditEvent({
       actor: auditActorFromUser(user),
