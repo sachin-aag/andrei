@@ -22,6 +22,8 @@ export async function getCurrentUser(): Promise<WorkspaceUser | null> {
         email: true,
         role: true,
         title: true,
+        accountTier: true,
+        monthlyRunLimit: true,
         deactivatedAt: true,
         sessionVersion: true,
       },
@@ -36,6 +38,8 @@ export async function getCurrentUser(): Promise<WorkspaceUser | null> {
       email: row.email,
       role: row.role,
       title: row.title,
+      accountTier: row.accountTier,
+      monthlyRunLimit: row.monthlyRunLimit,
     };
   } catch (error) {
     console.error(
