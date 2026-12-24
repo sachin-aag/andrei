@@ -603,6 +603,13 @@
       "when": 1798058714259,
       "tag": "0082_free_tier_signup",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1798145114260,
+      "tag": "0083_reconcile_free_tier_schema",
+      "breakpoints": true
     }
   ]
 }
