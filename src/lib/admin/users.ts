@@ -1,7 +1,8 @@
-import { asc } from "drizzle-orm";
+import { asc, and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { workspaceUsers } from "@/db/schema";
+import { workspaceUsers, monthlyAiRuns } from "@/db/schema";
 import type { UserRole } from "@/lib/auth/roles";
+import type { AccountTier } from "@/lib/auth/workspace-user";
 
 export type AdminUser = {
   id: string;
@@ -15,6 +16,8 @@ export type AdminUser = {
   lockedAt: Date | null;
   deactivatedAt: Date | null;
   lastLoginAt: Date | null;
+  accountTier: AccountTier;
+  monthlyRunLimit: number | null;
 };
 
 export function adminUserFromRow(
@@ -32,6 +35,8 @@ export function adminUserFromRow(
     lockedAt: row.lockedAt,
     deactivatedAt: row.deactivatedAt,
     lastLoginAt: row.lastLoginAt,
+    accountTier: row.accountTier ?? "standard",
+    monthlyRunLimit: row.monthlyRunLimit,
   };
 }
 
@@ -46,4 +51,31 @@ export async function findWorkspaceUserByEmail(email: string) {
   return db.query.workspaceUsers.findFirst({
     where: (t, { eq }) => eq(t.email, email.toLowerCase()),
   });
+}
+
+/**
+ * Get current year-month in YYYY-MM format.
+ */
+function getCurrentYearMonth(): string {
+  const now = new Date();
+  const year = now.getUTCFullYear();
+  const month = String(now.getUTCMonth() + 1).padStart(2, "0");
+  return `${year}-${month}`;
+}
+
+/**
+ * Get a user's AI run count for the current month.
+ */
+export async function getUserCurrentMonthAiRuns(userId: string): Promise<number> {
+  const yearMonth = getCurrentYearMonth();
+  const result = await db
+    .select({ count: sql<number>`COALESCE(${monthlyAiRuns.runCount}, 0)` })
+    .from(monthlyAiRuns)
+    .where(
+      and(
+        eq(monthlyAiRuns.userId, userId),
+        eq(monthlyAiRuns.yearMonth, yearMonth)
+      )
+    );
+  return Number(result[0]?.count ?? 0);
 }

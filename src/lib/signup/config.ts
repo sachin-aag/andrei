@@ -24,7 +24,7 @@ export const CONSENT_VERSIONS = {
 export type ConsentType = keyof typeof CONSENT_VERSIONS;
 
 /** Default monthly AI run limit for free-tier users. */
-export const FREE_TIER_MONTHLY_RUN_LIMIT = 50;
+export const FREE_TIER_MONTHLY_RUN_LIMIT = 5;
 
 /** Verification token expiry in hours. */
 export const VERIFICATION_TOKEN_EXPIRY_HOURS = 24;

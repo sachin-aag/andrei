@@ -14,6 +14,7 @@ const updateUserSchema = z.object({
   name: z.string().trim().min(1).optional(),
   email: z.string().trim().email().optional(),
   active: z.boolean().optional(),
+  monthlyRunLimit: z.number().int().min(0).max(10000).optional(),
 });
 
 async function requireAdmin() {
@@ -102,6 +103,16 @@ export async function PATCH(
       invalidateSessions = true;
     }
   }
+  if (parsed.data.monthlyRunLimit !== undefined) {
+    // Only allow setting monthlyRunLimit for free-tier users
+    if (existing.accountTier !== "free") {
+      return NextResponse.json(
+        { error: "Monthly run limit can only be set for free-tier users" },
+        { status: 400 }
+      );
+    }
+    updates.monthlyRunLimit = parsed.data.monthlyRunLimit;
+  }
 
   if (Object.keys(updates).length === 0) {
     return NextResponse.json({ user: adminUserFromRow(existing) });
@@ -141,6 +152,16 @@ export async function PATCH(
         summary: `Reactivated user ${updated.email}`,
         oldValue: { active: false },
         newValue: { active: true },
+      });
+    } else if (parsed.data.monthlyRunLimit !== undefined) {
+      await recordAuditEvent({
+        actor: auditActorFromUser(admin),
+        action: "user_updated",
+        entityType: "user",
+        entityId: userId,
+        summary: `Updated AI run quota for ${updated.email}: ${existing.monthlyRunLimit ?? "none"} → ${updated.monthlyRunLimit}`,
+        oldValue: { monthlyRunLimit: existing.monthlyRunLimit },
+        newValue: { monthlyRunLimit: updated.monthlyRunLimit },
       });
     } else {
       await recordAuditEvent({

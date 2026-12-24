@@ -127,9 +127,19 @@ export function QuotaCounter({
             />
           </div>
           {isExceeded && (
-            <p className="text-[10px] text-red-600">
-              Monthly limit reached. Resets next month.
-            </p>
+            <div className="space-y-1">
+              <p className="text-[10px] text-red-600">
+                Monthly limit reached.
+              </p>
+              <a
+                href="https://calendly.com/andrei-health/demo"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[10px] text-blue-600 hover:text-blue-800 underline"
+              >
+                Book a call for more AI runs →
+              </a>
+            </div>
           )}
         </div>
       )}

@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { History, Loader2, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { History, Loader2, Plus, ShieldCheck, Trash2, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -90,6 +90,9 @@ export function AdminUsersPanel({
   const [createForm, setCreateForm] = useState<CreateUserForm>(emptyCreateForm);
   const [resetUser, setResetUser] = useState<AdminUser | null>(null);
   const [deleteUser, setDeleteUser] = useState<AdminUser | null>(null);
+  const [quotaEditUser, setQuotaEditUser] = useState<AdminUser | null>(null);
+  const [quotaEditLimit, setQuotaEditLimit] = useState<string>("");
+  const [quotaEditCurrentRuns, setQuotaEditCurrentRuns] = useState<number>(0);
   const [pendingRoleUserId, setPendingRoleUserId] = useState<string | null>(null);
   const [pendingReactivateUserId, setPendingReactivateUserId] = useState<
     string | null
@@ -99,6 +102,8 @@ export function AdminUsersPanel({
   const [isDeleting, startDeleteTransition] = useTransition();
   const [isSavingExpiry, startExpirySaveTransition] = useTransition();
   const [isSavingInactivity, startInactivitySaveTransition] = useTransition();
+  const [isSavingQuota, startQuotaSaveTransition] = useTransition();
+  const [isLoadingQuota, setIsLoadingQuota] = useState(false);
 
   const updateUser = (updated: AdminUser) => {
     setUsers((current) =>
@@ -283,6 +288,53 @@ export function AdminUsersPanel({
       .finally(() => {
         setPendingReactivateUserId(null);
       });
+  };
+
+  const openQuotaDialog = useCallback(async (user: AdminUser) => {
+    setQuotaEditUser(user);
+    setQuotaEditLimit(String(user.monthlyRunLimit ?? 0));
+    setIsLoadingQuota(true);
+    try {
+      const res = await fetch(`/api/admin/users/${encodeURIComponent(user.id)}/quota`);
+      if (res.ok) {
+        const data = await res.json();
+        setQuotaEditCurrentRuns(data.currentMonthRuns ?? 0);
+      }
+    } catch {
+      // Silently fail - we can still edit the limit
+    } finally {
+      setIsLoadingQuota(false);
+    }
+  }, []);
+
+  const saveQuotaLimit = () => {
+    if (!quotaEditUser) return;
+    const limit = Number.parseInt(quotaEditLimit, 10);
+    if (!Number.isInteger(limit) || limit < 0 || limit > 10000) {
+      toast.error("Enter a whole number between 0 and 10000");
+      return;
+    }
+
+    startQuotaSaveTransition(async () => {
+      const response = await fetch(
+        `/api/admin/users/${encodeURIComponent(quotaEditUser.id)}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ monthlyRunLimit: limit }),
+        }
+      );
+
+      if (!response.ok) {
+        toast.error(await readError(response, "Could not update quota"));
+        return;
+      }
+
+      const data = (await response.json()) as { user: AdminUser };
+      updateUser(data.user);
+      toast.success(`Monthly AI run limit updated to ${limit}`);
+      setQuotaEditUser(null);
+    });
   };
 
   const deleteSelectedUser = () => {
@@ -534,6 +586,7 @@ export function AdminUsersPanel({
               <tr>
                 <th className="px-4 py-2 font-medium">User</th>
                 <th className="px-4 py-2 font-medium">Role</th>
+                <th className="px-4 py-2 font-medium">Account</th>
                 <th className="px-4 py-2 font-medium">Password</th>
                 <th className="px-4 py-2 font-medium">Last login</th>
                 <th className="px-4 py-2 font-medium" />
@@ -587,6 +640,29 @@ export function AdminUsersPanel({
                         ))}
                       </SelectContent>
                     </Select>
+                  </td>
+                  <td className="px-4 py-3">
+                    {user.accountTier === "free" ? (
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex items-center gap-1 rounded bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700">
+                          <Zap className="size-3" />
+                          Free
+                        </span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-6 px-2 text-xs"
+                          onClick={() => openQuotaDialog(user)}
+                        >
+                          {user.monthlyRunLimit ?? 0}/mo
+                        </Button>
+                      </div>
+                    ) : (
+                      <span className="text-[var(--muted-foreground)]">
+                        Standard
+                      </span>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-[var(--muted-foreground)]">
                     {user.hasPassword ? (
@@ -779,6 +855,84 @@ export function AdminUsersPanel({
                 <Trash2 className="size-4" />
               )}
               Deactivate user
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={quotaEditUser !== null}
+        onOpenChange={(open) => {
+          if (isSavingQuota) return;
+          if (!open) {
+            setQuotaEditUser(null);
+          }
+        }}
+      >
+        <DialogContent
+          onInteractOutside={(event) => {
+            if (isSavingQuota) event.preventDefault();
+          }}
+          onEscapeKeyDown={(event) => {
+            if (isSavingQuota) event.preventDefault();
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>Edit AI run quota</DialogTitle>
+            <DialogDescription>
+              Set the monthly AI run limit for {quotaEditUser?.name}.
+              {isLoadingQuota ? (
+                <span className="ml-1">Loading usage...</span>
+              ) : quotaEditCurrentRuns > 0 ? (
+                <span className="ml-1">
+                  Current usage this month: {quotaEditCurrentRuns} run
+                  {quotaEditCurrentRuns === 1 ? "" : "s"}.
+                </span>
+              ) : null}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-2">
+            <div className="grid gap-2">
+              <Label htmlFor="quota-edit-limit">Monthly AI run limit</Label>
+              <Input
+                id="quota-edit-limit"
+                type="number"
+                min={0}
+                max={10000}
+                inputMode="numeric"
+                value={quotaEditLimit}
+                disabled={isSavingQuota}
+                onChange={(event) => setQuotaEditLimit(event.target.value)}
+              />
+              <p className="text-xs text-[var(--muted-foreground)]">
+                Set the maximum number of AI runs allowed per month. The default
+                for new free-tier users is 5.
+              </p>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isSavingQuota}
+              onClick={() => setQuotaEditUser(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={
+                isSavingQuota ||
+                Number.parseInt(quotaEditLimit, 10) === quotaEditUser?.monthlyRunLimit
+              }
+              onClick={saveQuotaLimit}
+            >
+              {isSavingQuota ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Zap className="size-4" />
+              )}
+              Save quota
             </Button>
           </DialogFooter>
         </DialogContent>
