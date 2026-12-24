@@ -315,7 +315,7 @@ export const workspaceUsers = pgTable(
       .defaultNow(),
     /** Account tier: standard (default) or free (self-service signup). */
     accountTier: accountTierEnum("account_tier").notNull().default("standard"),
-    /** Monthly AI runs quota. Null means unlimited (standard tier). 50 is free-tier default. */
+    /** Monthly AI runs quota. Null means unlimited (standard tier). 5 is free-tier default. */
     monthlyRunLimit: integer("monthly_run_limit"),
     /** ISO-3166-1 alpha-2 country code from signup. Null for admin-created accounts. */
     signupCountry: text("signup_country"),

@@ -4,7 +4,10 @@ import { SignupForm } from "@/components/auth/signup-form";
 import { BrandLockup } from "@/components/brand/brand-lockup";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getCustomerPack } from "@/lib/customers/packs";
-import { isFreeTierSignupEnabled } from "@/lib/signup/config";
+import {
+  FREE_TIER_MONTHLY_RUN_LIMIT,
+  isFreeTierSignupEnabled,
+} from "@/lib/signup/config";
 
 export default async function SignupPage() {
   // Gate: redirect to login if free signup is disabled
@@ -53,7 +56,8 @@ export default async function SignupPage() {
               Create your free account
             </h1>
             <p className="text-sm text-[var(--muted-foreground)] mt-2">
-              Get started with 50 AI evaluations per month. Work email required.
+              Get started with {FREE_TIER_MONTHLY_RUN_LIMIT} AI runs per month.
+              Work email required.
             </p>
           </div>
           <SignupForm
