@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { AccountSwitchLink } from "@/components/auth/account-switch-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -342,12 +343,11 @@ export function SignupForm({ turnstileSiteKey: _turnstileSiteKey }: SignupFormPr
         {loading ? "Creating Account..." : "Create Free Account"}
       </Button>
 
-      <p className="text-center text-sm text-[var(--muted-foreground)]">
-        Already have an account?{" "}
-        <Link href="/login" className="text-[var(--brand-600)] hover:underline">
-          Sign in
-        </Link>
-      </p>
+      <AccountSwitchLink
+        prompt="Already have an account?"
+        href="/login"
+        action="Sign in"
+      />
     </form>
   );
 }

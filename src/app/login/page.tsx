@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { AccountSwitchLink } from "@/components/auth/account-switch-link";
 import { MagicLinkSent } from "@/components/auth/magic-link-sent";
 import { PasswordLoginForm } from "@/components/auth/password-login-form";
 import { BrandLockup } from "@/components/brand/brand-lockup";
 import { loginErrorMessage } from "@/lib/auth/login-error-message";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getCustomerPack } from "@/lib/customers/packs";
+import { isFreeTierSignupEnabled } from "@/lib/signup/config";
 
 export default async function LoginPage({
   searchParams,
@@ -24,6 +26,7 @@ export default async function LoginPage({
   const headlineLines = branding.loginHeadline.split("\n");
   const errorMessage = loginErrorMessage(error);
   const showMagicLinkSent = verify === "1" && !errorMessage;
+  const showSignupLink = isFreeTierSignupEnabled();
 
   return (
     <div className="min-h-screen flex">
@@ -81,6 +84,13 @@ export default async function LoginPage({
           ) : (
             <PasswordLoginForm redirectTo={callbackUrl ?? "/"} />
           )}
+          {showSignupLink ? (
+            <AccountSwitchLink
+              prompt="Don't have an account?"
+              href="/signup"
+              action="Sign up for free"
+            />
+          ) : null}
         </div>
       </div>
     </div>
