@@ -54,7 +54,7 @@ describe("SignupForm consents", () => {
     );
   });
 
-  it("renders required tos, optional marketing, PHI disclaimer, and live policy links", () => {
+  it("renders required tos, optional marketing, AI-training disclaimer, and live policy links", () => {
     render(<SignupForm />);
 
     expect(screen.getByText("Consents")).toBeInTheDocument();
@@ -75,9 +75,7 @@ describe("SignupForm consents", () => {
       })
     ).not.toBeChecked();
     expect(
-      screen.getByText(
-        /your data is never used to train ai models\. please do not upload protected health information \(phi\)\./i
-      )
+      screen.getByText("Your data is never used to train AI models.")
     ).toBeInTheDocument();
 
     const terms = screen.getByRole("link", { name: "Terms of Service" });

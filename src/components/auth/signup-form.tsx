@@ -287,8 +287,7 @@ export function SignupForm({ turnstileSiteKey: _turnstileSiteKey }: SignupFormPr
           </div>
         </div>
         <p className="text-xs text-[var(--muted-foreground)] leading-tight mt-3">
-          Your data is never used to train AI models. Please do not upload
-          protected health information (PHI).
+          Your data is never used to train AI models.
         </p>
       </div>
 
