@@ -26,6 +26,7 @@ import { InactivityLogout } from "@/components/auth/inactivity-logout";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { ProductWalkthroughProvider } from "@/components/walkthrough/product-walkthrough";
 import { getCustomerPack } from "@/lib/customers/packs";
+import { QuotaCounter } from "@/components/layout/quota-counter";
 
 function navWalkthroughTarget(href: string): string | undefined {
   switch (href) {
@@ -224,6 +225,8 @@ export function AppShell({
             );
           })}
         </nav>
+
+        <QuotaCounter accountTier={user.accountTier ?? "standard"} collapsed={collapsed} />
 
         <div className="border-t border-[var(--border)] p-3">
           <Link

@@ -130,6 +130,17 @@ export const userRoleEnum = pgEnum("user_role", [
   "qa",
 ]);
 
+export const accountTierEnum = pgEnum("account_tier", [
+  "standard",
+  "free",
+]);
+
+export const signupRequestStatusEnum = pgEnum("signup_request_status", [
+  "pending_verification",
+  "verified",
+  "expired",
+]);
+
 /** First-login product tour. `not_started` / `in_progress` show until completed or dismissed. */
 export const productTourStatusEnum = pgEnum("product_tour_status", [
   "not_started",
@@ -302,9 +313,20 @@ export const workspaceUsers = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
+    /** Account tier: standard (default) or free (self-service signup). */
+    accountTier: accountTierEnum("account_tier").notNull().default("standard"),
+    /** Monthly AI runs quota. Null means unlimited (standard tier). 5 is free-tier default. */
+    monthlyRunLimit: integer("monthly_run_limit"),
+    /** ISO-3166-1 alpha-2 country code from signup. Null for admin-created accounts. */
+    signupCountry: text("signup_country"),
+    /** Company/organization name from signup. */
+    company: text("company"),
+    /** Regulatory focus area selected at signup. */
+    regulatoryFocus: text("regulatory_focus"),
   },
   (t) => ({
     emailUnique: uniqueIndex("workspace_users_email_unique").on(t.email),
+    accountTierIdx: index("workspace_users_account_tier_idx").on(t.accountTier),
   })
 );
 
@@ -323,6 +345,160 @@ export const passwordPolicySettings = pgTable("password_policy_settings", {
     .notNull()
     .defaultNow(),
 });
+
+/**
+ * EU/EEA signup requests pending manual onboarding (GDPR compliance).
+ * These users need admin review before account creation.
+ */
+export const freeTierWaitlist = pgTable(
+  "free_tier_waitlist",
+  {
+    id: text("id").primaryKey().$defaultFn(() => createId()),
+    email: text("email").notNull(),
+    name: text("name").notNull(),
+    company: text("company"),
+    country: text("country").notNull(),
+    role: userRoleEnum("role").notNull().default("engineer"),
+    regulatoryFocus: text("regulatory_focus"),
+    passwordHash: text("password_hash").notNull(),
+    ipHash: text("ip_hash"),
+    userAgent: text("user_agent"),
+    tosVersion: text("tos_version").notNull(),
+    privacyVersion: text("privacy_version").notNull(),
+    consentedAt: timestamp("consented_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    /** Set when admin onboards or rejects the request. */
+    processedAt: timestamp("processed_at", { withTimezone: true }),
+    processedBy: text("processed_by"),
+    /** Resulting workspace_users.id if approved. */
+    resultingUserId: text("resulting_user_id"),
+  },
+  (t) => ({
+    emailIdx: index("free_tier_waitlist_email_idx").on(t.email),
+    createdAtIdx: index("free_tier_waitlist_created_at_idx").on(t.createdAt),
+  })
+);
+
+/**
+ * Non-EU/EEA signup requests pending email verification.
+ * Token-verified before creating workspace_users row.
+ */
+export const signupRequests = pgTable(
+  "signup_requests",
+  {
+    id: text("id").primaryKey().$defaultFn(() => createId()),
+    email: text("email").notNull(),
+    name: text("name").notNull(),
+    company: text("company"),
+    country: text("country").notNull(),
+    role: userRoleEnum("role").notNull().default("engineer"),
+    regulatoryFocus: text("regulatory_focus"),
+    passwordHash: text("password_hash").notNull(),
+    ipHash: text("ip_hash"),
+    userAgent: text("user_agent"),
+    tosVersion: text("tos_version").notNull(),
+    privacyVersion: text("privacy_version").notNull(),
+    consentedAt: timestamp("consented_at", { withTimezone: true }).notNull(),
+    /** SHA-256 hash of the verification token sent via email. */
+    verificationTokenHash: text("verification_token_hash").notNull(),
+    verificationTokenExpiresAt: timestamp("verification_token_expires_at", {
+      withTimezone: true,
+    }).notNull(),
+    status: signupRequestStatusEnum("status")
+      .notNull()
+      .default("pending_verification"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    /** Set when verification completes successfully. */
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    /** Resulting workspace_users.id after verification. */
+    resultingUserId: text("resulting_user_id"),
+  },
+  (t) => ({
+    emailIdx: index("signup_requests_email_idx").on(t.email),
+    tokenHashIdx: index("signup_requests_token_hash_idx").on(
+      t.verificationTokenHash
+    ),
+    statusIdx: index("signup_requests_status_idx").on(t.status),
+    createdAtIdx: index("signup_requests_created_at_idx").on(t.createdAt),
+  })
+);
+
+/**
+ * Consent audit log for regulatory compliance.
+ * Records each consent action with version, timestamp, and browser metadata.
+ */
+export const userConsents = pgTable(
+  "user_consents",
+  {
+    id: text("id").primaryKey().$defaultFn(() => createId()),
+    /** References workspace_users.id once account is created. Null during signup. */
+    userId: text("user_id"),
+    /** Email address at time of consent (for pre-account consents). */
+    email: text("email").notNull(),
+    /** Type of consent: tos, privacy, age_attestation, ai_training, retention_notice */
+    consentType: text("consent_type").notNull(),
+    /** Version string of the policy/document being consented to. */
+    consentVersion: text("consent_version").notNull(),
+    /** True = granted, False = withdrawn */
+    granted: boolean("granted").notNull(),
+    /** SHA-256 hash of IP address for audit without storing raw IP. */
+    ipHash: text("ip_hash"),
+    /** Browser user-agent string. */
+    userAgent: text("user_agent"),
+    /** Source of consent: signup, profile_update, etc. */
+    source: text("source").notNull().default("signup"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => ({
+    userIdIdx: index("user_consents_user_id_idx").on(t.userId),
+    emailIdx: index("user_consents_email_idx").on(t.email),
+    consentTypeIdx: index("user_consents_type_idx").on(t.consentType),
+    createdAtIdx: index("user_consents_created_at_idx").on(t.createdAt),
+  })
+);
+
+/**
+ * Monthly AI run counts for free-tier quota enforcement.
+ * One row per user per month (year_month format: YYYY-MM).
+ */
+export const monthlyAiRuns = pgTable(
+  "monthly_ai_runs",
+  {
+    id: text("id").primaryKey().$defaultFn(() => createId()),
+    userId: text("user_id")
+      .notNull()
+      .references(() => workspaceUsers.id, { onDelete: "cascade" }),
+    /** Format: YYYY-MM (e.g., "2026-12") */
+    yearMonth: text("year_month").notNull(),
+    runCount: integer("run_count").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => ({
+    userYearMonthUnique: uniqueIndex("monthly_ai_runs_user_year_month_unique").on(
+      t.userId,
+      t.yearMonth
+    ),
+    userIdIdx: index("monthly_ai_runs_user_id_idx").on(t.userId),
+  })
+);
+
+export const monthlyAiRunsRelations = relations(monthlyAiRuns, ({ one }) => ({
+  user: one(workspaceUsers, {
+    fields: [monthlyAiRuns.userId],
+    references: [workspaceUsers.id],
+  }),
+}));
 
 export type InvestigationReportMetadata = {
   toolsUsed: { sixM: boolean; fiveWhy: boolean; brainstorming: boolean };
@@ -2045,6 +2221,9 @@ export type ReviewFindingStatus =
   (typeof reviewFindingStatusEnum.enumValues)[number];
 export type ReviewFindingSeverity =
   (typeof reviewFindingSeverityEnum.enumValues)[number];
+export type AccountTier = (typeof accountTierEnum.enumValues)[number];
+export type SignupRequestStatus =
+  (typeof signupRequestStatusEnum.enumValues)[number];
 
 export * from "./auth";
 export * from "./dossier";

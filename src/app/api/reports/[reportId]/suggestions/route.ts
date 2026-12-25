@@ -55,6 +55,12 @@ import {
   aiBudgetExceededResponse,
   isAiBudgetExceededError,
 } from "@/lib/ai/usage";
+import {
+  assertFreeTierQuotaAvailable,
+  recordAiRun,
+  isFreeTierQuotaExceededError,
+  freeTierQuotaExceededResponse,
+} from "@/lib/signup";
 
 export const maxDuration = 120;
 
@@ -164,6 +170,16 @@ async function handleSuggestionsPost(
     gap.length === 0 ? "no_gap_criteria" : stale ? "stale_evaluation" : null;
 
   const runSuggestions = async (): Promise<Response> => {
+    // Check free-tier quota before generating suggestions
+    try {
+      await assertFreeTierQuotaAvailable(user.id);
+    } catch (err) {
+      if (isFreeTierQuotaExceededError(err)) {
+        return freeTierQuotaExceededResponse(err);
+      }
+      throw err;
+    }
+
     if (blockedReason) {
       setRouteObservationIO({
         output: {
@@ -421,6 +437,11 @@ async function handleSuggestionsPost(
       evaluationId: s.evaluationId,
       targetField: s.targetField,
     });
+  }
+
+  // Record AI run for free-tier quota tracking
+  if (applied.length > 0) {
+    await recordAiRun(user.id);
   }
 
   // Generation only creates open AI suggestion comments — the document is untouched
