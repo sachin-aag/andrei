@@ -60,14 +60,15 @@ describe("SignupForm consents", () => {
     expect(screen.getByText("Consents")).toBeInTheDocument();
     expect(screen.getAllByRole("checkbox")).toHaveLength(2);
     expect(
-      screen.getByText(
-        /confirm I'm 18\+ registering for business use, and accept account emails and 12-month inactivity deletion/i
-      )
+      screen.getByText(/and confirm I'm registering for business use\./i)
     ).toBeInTheDocument();
     expect(
       screen.getByRole("checkbox", {
-        name: /i agree to the terms of service and privacy policy, confirm i'm 18\+ registering for business use/i,
+        name: /i agree to the terms of service and privacy policy and confirm i'm registering for business use/i,
       })
+    ).toHaveAttribute("aria-required", "true");
+    expect(
+      screen.getByText("*", { selector: "label[for='tos'] span" })
     ).toBeInTheDocument();
     expect(
       screen.getByRole("checkbox", {

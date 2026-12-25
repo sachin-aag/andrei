@@ -6,7 +6,7 @@ const validCountryCodes = new Set<string>(COUNTRY_CODES.map((c) => c.code));
 /**
  * Signup consents: `tos` is the required checkbox. `marketing` is an optional
  * opt-in (defaults to false). `tos` covers Terms of Service, Privacy Policy,
- * 18+ business-use, account-related emails, and 12-month inactivity deletion.
+ * and business-use confirmation.
  */
 export const signupConsentsSchema = z.object({
   tos: z.literal(true),

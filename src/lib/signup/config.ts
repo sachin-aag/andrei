@@ -27,8 +27,8 @@ export type ConsentType = keyof typeof CONSENT_VERSIONS;
 
 /**
  * Consent types always written to `user_consents` at signup.
- * `tos` covers Terms of Service, Privacy Policy, 18+ business-use,
- * account-related emails, and 12-month inactivity deletion. `privacy` remains
+ * `tos` covers Terms of Service, Privacy Policy, and business-use
+ * confirmation. `privacy` remains
  * a document version stamped on waitlist / signup_requests, not a checkbox.
  * Optional `marketing` is recorded only when the opt-in is checked.
  */

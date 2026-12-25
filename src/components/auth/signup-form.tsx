@@ -250,7 +250,8 @@ export function SignupForm({ turnstileSiteKey: _turnstileSiteKey }: SignupFormPr
           <div className="flex items-start space-x-2">
             <Checkbox
               id="tos"
-              aria-label="I agree to the Terms of Service and Privacy Policy, confirm I'm 18+ registering for business use, and accept account emails and 12-month inactivity deletion."
+              aria-required="true"
+              aria-label="I agree to the Terms of Service and Privacy Policy and confirm I'm registering for business use."
               checked={consents.tos}
               onCheckedChange={(checked) =>
                 handleConsentChange("tos", checked === true)
@@ -266,8 +267,11 @@ export function SignupForm({ turnstileSiteKey: _turnstileSiteKey }: SignupFormPr
                 Privacy Policy
               </PolicyDocumentLink>
               <label htmlFor="tos">
-                , confirm I&apos;m 18+ registering for business use, and accept
-                account emails and 12-month inactivity deletion.
+                {" "}
+                and confirm I&apos;m registering for business use.{" "}
+                <span className="text-xs font-medium text-[var(--muted-foreground)]">
+                  *
+                </span>
               </label>
             </p>
           </div>
