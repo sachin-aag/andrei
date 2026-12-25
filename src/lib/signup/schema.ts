@@ -4,13 +4,13 @@ import { COUNTRY_CODES } from "./config";
 const validCountryCodes = new Set<string>(COUNTRY_CODES.map((c) => c.code));
 
 /**
- * Signup consents: one field per required checkbox.
- * `tos` covers Terms of Service, Privacy Policy, 18+ business-use,
- * account-related emails, and 12-month inactivity deletion.
+ * Signup consents: `tos` is the required checkbox. `marketing` is an optional
+ * opt-in (defaults to false). `tos` covers Terms of Service, Privacy Policy,
+ * 18+ business-use, account-related emails, and 12-month inactivity deletion.
  */
 export const signupConsentsSchema = z.object({
   tos: z.literal(true),
-  aiTraining: z.literal(true),
+  marketing: z.boolean().optional().default(false),
 });
 
 export type SignupConsents = z.infer<typeof signupConsentsSchema>;

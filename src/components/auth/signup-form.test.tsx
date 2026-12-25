@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SignupForm } from "@/components/auth/signup-form";
+import { PRIVACY_POLICY_URL, TERMS_OF_SERVICE_URL } from "@/lib/signup/config";
 
 vi.mock("next/link", () => ({
   default: function MockLink({
@@ -53,9 +54,10 @@ describe("SignupForm consents", () => {
     );
   });
 
-  it("renders two required consents with Terms and Privacy links", () => {
+  it("renders required tos, optional marketing, PHI disclaimer, and live policy links", () => {
     render(<SignupForm />);
 
+    expect(screen.getByText("Consents")).toBeInTheDocument();
     expect(screen.getAllByRole("checkbox")).toHaveLength(2);
     expect(
       screen.getByText(
@@ -69,19 +71,14 @@ describe("SignupForm consents", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("checkbox", {
-        name: /my data will not be used to train ai models/i,
+        name: /send me product updates and regulatory news from andrei health \(optional\)/i,
       })
+    ).not.toBeChecked();
+    expect(
+      screen.getByText(
+        /your data is never used to train ai models\. please do not upload protected health information \(phi\)\./i
+      )
     ).toBeInTheDocument();
-
-    expect(
-      screen.queryByRole("checkbox", { name: /at least 18 years of age/i })
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByText(/inactive accounts may be deleted/i)
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByText(/account-related communications via email/i)
-    ).not.toBeInTheDocument();
 
     const terms = screen.getByRole("link", { name: "Terms of Service" });
     const privacy = screen.getByRole("link", { name: "Privacy Policy" });
@@ -89,11 +86,11 @@ describe("SignupForm consents", () => {
       expect(link).toHaveAttribute("target", "_blank");
       expect(link).toHaveAttribute("rel", "noopener noreferrer");
     }
-    expect(terms).toHaveAttribute("href", "/terms");
-    expect(privacy).toHaveAttribute("href", "/privacy");
+    expect(terms).toHaveAttribute("href", TERMS_OF_SERVICE_URL);
+    expect(privacy).toHaveAttribute("href", PRIVACY_POLICY_URL);
   });
 
-  it("keeps submit disabled until both consents are checked", async () => {
+  it("enables submit after required tos even when marketing is unchecked", async () => {
     const user = userEvent.setup();
     render(<SignupForm />);
 
@@ -102,18 +99,49 @@ describe("SignupForm consents", () => {
 
     await user.click(
       screen.getByRole("checkbox", {
-        name: /i agree to the terms of service and privacy policy/i,
+        name: /send me product updates and regulatory news/i,
       })
     );
     expect(submit).toBeDisabled();
 
     await user.click(
-      screen.getByRole("checkbox", { name: /will not be used to train ai models/i })
+      screen.getByRole("checkbox", {
+        name: /i agree to the terms of service and privacy policy/i,
+      })
     );
     expect(submit).toBeEnabled();
   });
 
-  it("posts only the two consent fields", async () => {
+  it("posts tos true and marketing false by default", async () => {
+    const user = userEvent.setup();
+    render(<SignupForm />);
+
+    await user.type(screen.getByLabelText(/full name/i), "Jane Doe");
+    await user.type(screen.getByLabelText(/work email/i), "jane@acmepharma.com");
+    await user.type(screen.getByLabelText(/^password/i), "TempPass123!");
+    await user.type(screen.getByLabelText(/confirm password/i), "TempPass123!");
+
+    await user.click(
+      screen.getByRole("checkbox", {
+        name: /i agree to the terms of service and privacy policy/i,
+      })
+    );
+
+    await user.click(screen.getByRole("button", { name: /create free account/i }));
+
+    await waitFor(() => {
+      expect(fetch).toHaveBeenCalled();
+    });
+
+    const [, options] = vi.mocked(fetch).mock.calls[0] ?? [];
+    const body = JSON.parse(String((options as RequestInit).body));
+    expect(body.consents).toEqual({
+      tos: true,
+      marketing: false,
+    });
+  });
+
+  it("posts marketing true when the optional checkbox is checked", async () => {
     const user = userEvent.setup();
     render(<SignupForm />);
 
@@ -128,7 +156,9 @@ describe("SignupForm consents", () => {
       })
     );
     await user.click(
-      screen.getByRole("checkbox", { name: /will not be used to train ai models/i })
+      screen.getByRole("checkbox", {
+        name: /send me product updates and regulatory news/i,
+      })
     );
 
     await user.click(screen.getByRole("button", { name: /create free account/i }));
@@ -141,11 +171,8 @@ describe("SignupForm consents", () => {
     const body = JSON.parse(String((options as RequestInit).body));
     expect(body.consents).toEqual({
       tos: true,
-      aiTraining: true,
+      marketing: true,
     });
-    expect(body.consents).not.toHaveProperty("privacy");
-    expect(body.consents).not.toHaveProperty("ageAttestation");
-    expect(body.consents).not.toHaveProperty("retentionNotice");
   });
 
   it("does not toggle the Terms checkbox when the policy link is clicked", async () => {

@@ -7,6 +7,8 @@
 export {
   isFreeTierSignupEnabled,
   FREE_TIER_MONTHLY_RUN_LIMIT,
+  TERMS_OF_SERVICE_URL,
+  PRIVACY_POLICY_URL,
   CONSENT_VERSIONS,
   SIGNUP_CONSENT_TYPES,
 } from "./config";

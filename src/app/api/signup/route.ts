@@ -31,9 +31,17 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: `Invalid input: ${errors}` }, { status: 400 });
     }
 
-    const { email, name, password, country, company, regulatoryFocus, turnstileToken } =
-      parsed.data;
-    // Consents are validated via schema (all must be true); recorded in processSignup
+    const {
+      email,
+      name,
+      password,
+      country,
+      company,
+      regulatoryFocus,
+      turnstileToken,
+      consents,
+    } = parsed.data;
+    // `tos` is required by schema; optional `marketing` is recorded in processSignup
 
     // Validate work email
     const emailValidation = validateWorkEmail(email);
@@ -69,6 +77,7 @@ export async function POST(req: Request) {
       country,
       company,
       regulatoryFocus,
+      marketing: consents.marketing,
       ipAddress,
       userAgent,
     });

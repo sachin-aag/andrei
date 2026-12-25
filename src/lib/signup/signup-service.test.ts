@@ -72,7 +72,7 @@ describe("processSignup consents", () => {
     vi.mocked(db.query.freeTierWaitlist.findFirst).mockResolvedValue(undefined);
   });
 
-  it("records the two signup consents for a non-EU signup", async () => {
+  it("records tos only when marketing is off for a non-EU signup", async () => {
     const result = await processSignup({ ...baseRequest, country: "US" });
 
     expect(result).toEqual({
@@ -88,15 +88,12 @@ describe("processSignup consents", () => {
       granted: boolean;
     }>;
     expect(entries.map((entry) => entry.consentType)).toEqual([...SIGNUP_CONSENT_TYPES]);
-    expect(entries).toHaveLength(2);
+    expect(entries).toHaveLength(1);
+    expect(entries[0]?.consentType).toBe("tos");
     expect(entries.every((entry) => entry.granted)).toBe(true);
+    expect(entries.map((entry) => entry.consentType)).not.toContain("marketing");
+    expect(entries.map((entry) => entry.consentType)).not.toContain("ai_training");
     expect(entries.map((entry) => entry.consentType)).not.toContain("privacy");
-    expect(entries.map((entry) => entry.consentType)).not.toContain(
-      "age_attestation"
-    );
-    expect(entries.map((entry) => entry.consentType)).not.toContain(
-      "retention_notice"
-    );
 
     const requestValues = valuesFor(signupRequests) as {
       tosVersion: string;
@@ -106,8 +103,35 @@ describe("processSignup consents", () => {
     expect(requestValues.privacyVersion).toBe(CONSENT_VERSIONS.privacy);
   });
 
-  it("stamps ToS and Privacy versions on the EU waitlist without extra consent rows", async () => {
-    const result = await processSignup({ ...baseRequest, country: "DE" });
+  it("records marketing alongside tos when the opt-in is true", async () => {
+    const result = await processSignup({
+      ...baseRequest,
+      country: "US",
+      marketing: true,
+    });
+
+    expect(result).toEqual({
+      success: true,
+      type: "verification_sent",
+      email: "jane@acmepharma.com",
+    });
+
+    const entries = valuesFor(userConsents) as Array<{
+      consentType: string;
+      consentVersion: string;
+    }>;
+    expect(entries.map((entry) => entry.consentType)).toEqual(["tos", "marketing"]);
+    expect(entries.find((entry) => entry.consentType === "marketing")?.consentVersion).toBe(
+      CONSENT_VERSIONS.marketing
+    );
+  });
+
+  it("stamps ToS and Privacy versions on the EU waitlist and keeps marketing in user_consents", async () => {
+    const result = await processSignup({
+      ...baseRequest,
+      country: "DE",
+      marketing: true,
+    });
 
     expect(result).toEqual({
       success: true,
@@ -121,7 +145,7 @@ describe("processSignup consents", () => {
     }>;
     expect(consentEntries.map((entry) => entry.consentType)).toEqual([
       "tos",
-      "ai_training",
+      "marketing",
     ]);
 
     const waitlistValues = valuesFor(freeTierWaitlist) as {

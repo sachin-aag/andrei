@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { AccountSwitchLink } from "@/components/auth/account-switch-link";
+import { PolicyDocumentLink } from "@/components/auth/policy-document-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,27 +15,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { COUNTRY_CODES, REGULATORY_FOCUS_OPTIONS } from "@/lib/signup/config";
-
-function PolicyDocumentLink({
-  href,
-  children,
-}: {
-  href: "/terms" | "/privacy";
-  children: ReactNode;
-}) {
-  return (
-    <Link
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="text-[var(--brand-600)] underline underline-offset-2 hover:text-[var(--foreground)]"
-      onClick={(event) => event.stopPropagation()}
-    >
-      {children}
-    </Link>
-  );
-}
+import {
+  COUNTRY_CODES,
+  PRIVACY_POLICY_URL,
+  REGULATORY_FOCUS_OPTIONS,
+  TERMS_OF_SERVICE_URL,
+} from "@/lib/signup/config";
 
 interface SignupFormProps {
   /** Turnstile site key - TODO: Phase 2E - Add Turnstile widget when configured */
@@ -58,10 +44,8 @@ export function SignupForm({ turnstileSiteKey: _turnstileSiteKey }: SignupFormPr
 
   const [consents, setConsents] = useState({
     tos: false,
-    aiTraining: false,
+    marketing: false,
   });
-
-  const allConsentsAccepted = Object.values(consents).every(Boolean);
 
   const handleInputChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -82,8 +66,8 @@ export function SignupForm({ turnstileSiteKey: _turnstileSiteKey }: SignupFormPr
       return;
     }
 
-    if (!allConsentsAccepted) {
-      setError("Please accept all required consents to continue.");
+    if (!consents.tos) {
+      setError("Please accept the required consent to continue.");
       return;
     }
 
@@ -102,7 +86,7 @@ export function SignupForm({ turnstileSiteKey: _turnstileSiteKey }: SignupFormPr
           regulatoryFocus: formData.regulatoryFocus || undefined,
           consents: {
             tos: consents.tos,
-            aiTraining: consents.aiTraining,
+            marketing: consents.marketing,
           },
         }),
       });
@@ -261,7 +245,7 @@ export function SignupForm({ turnstileSiteKey: _turnstileSiteKey }: SignupFormPr
       </div>
 
       <div className="border-t pt-4 mt-4">
-        <p className="text-sm font-medium mb-3">Required Consents</p>
+        <p className="text-sm font-medium mb-3">Consents</p>
         <div className="space-y-3">
           <div className="flex items-start space-x-2">
             <Checkbox
@@ -274,11 +258,11 @@ export function SignupForm({ turnstileSiteKey: _turnstileSiteKey }: SignupFormPr
             />
             <p className="text-sm leading-tight">
               <label htmlFor="tos">I agree to the </label>
-              <PolicyDocumentLink href="/terms">
+              <PolicyDocumentLink href={TERMS_OF_SERVICE_URL}>
                 Terms of Service
               </PolicyDocumentLink>
               <label htmlFor="tos"> and </label>
-              <PolicyDocumentLink href="/privacy">
+              <PolicyDocumentLink href={PRIVACY_POLICY_URL}>
                 Privacy Policy
               </PolicyDocumentLink>
               <label htmlFor="tos">
@@ -290,24 +274,28 @@ export function SignupForm({ turnstileSiteKey: _turnstileSiteKey }: SignupFormPr
 
           <div className="flex items-start space-x-2">
             <Checkbox
-              id="aiTraining"
-              checked={consents.aiTraining}
+              id="marketing"
+              checked={consents.marketing}
               onCheckedChange={(checked) =>
-                handleConsentChange("aiTraining", checked === true)
+                handleConsentChange("marketing", checked === true)
               }
             />
-            <label htmlFor="aiTraining" className="text-sm leading-tight">
-              I understand my data will not be used to train AI models and I will
-              not upload protected health information (PHI).
+            <label htmlFor="marketing" className="text-sm leading-tight">
+              Send me product updates and regulatory news from Andrei Health
+              (optional).
             </label>
           </div>
         </div>
+        <p className="text-xs text-[var(--muted-foreground)] leading-tight mt-3">
+          Your data is never used to train AI models. Please do not upload
+          protected health information (PHI).
+        </p>
       </div>
 
       <Button
         type="submit"
         className="w-full"
-        disabled={loading || !allConsentsAccepted}
+        disabled={loading || !consents.tos}
       >
         {loading ? "Creating Account..." : "Create Free Account"}
       </Button>

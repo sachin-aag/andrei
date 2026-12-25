@@ -35,7 +35,6 @@ const validBody = {
   country: "US",
   consents: {
     tos: true,
-    aiTraining: true,
   },
 };
 
@@ -68,7 +67,7 @@ describe("POST /api/signup consents", () => {
     expect(processSignup).not.toHaveBeenCalled();
   });
 
-  it("accepts the two required consents", async () => {
+  it("accepts required tos and defaults marketing off", async () => {
     const response = await POST(jsonRequest(validBody));
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({
@@ -76,17 +75,33 @@ describe("POST /api/signup consents", () => {
       type: "verification_sent",
     });
     expect(processSignup).toHaveBeenCalledOnce();
+    expect(vi.mocked(processSignup).mock.calls[0]?.[0]).toMatchObject({
+      marketing: false,
+    });
   });
 
-  it("rejects a payload that still requires the retired consent fields", async () => {
+  it("passes marketing true through to processSignup", async () => {
+    const response = await POST(
+      jsonRequest({
+        ...validBody,
+        consents: { tos: true, marketing: true },
+      })
+    );
+    expect(response.status).toBe(200);
+    expect(vi.mocked(processSignup).mock.calls[0]?.[0]).toMatchObject({
+      marketing: true,
+    });
+  });
+
+  it("rejects a payload that omits tos even with retired consents", async () => {
     const response = await POST(
       jsonRequest({
         ...validBody,
         consents: {
-          tos: true,
           privacy: true,
           ageAttestation: true,
           retentionNotice: true,
+          aiTraining: true,
         },
       })
     );
@@ -98,7 +113,22 @@ describe("POST /api/signup consents", () => {
     expect(processSignup).not.toHaveBeenCalled();
   });
 
-  it("rejects false consents", async () => {
+  it("rejects false tos", async () => {
+    const response = await POST(
+      jsonRequest({
+        ...validBody,
+        consents: {
+          tos: false,
+          marketing: true,
+        },
+      })
+    );
+
+    expect(response.status).toBe(400);
+    expect(processSignup).not.toHaveBeenCalled();
+  });
+
+  it("does not require aiTraining", async () => {
     const response = await POST(
       jsonRequest({
         ...validBody,
@@ -108,8 +138,7 @@ describe("POST /api/signup consents", () => {
         },
       })
     );
-
-    expect(response.status).toBe(400);
-    expect(processSignup).not.toHaveBeenCalled();
+    expect(response.status).toBe(200);
+    expect(processSignup).toHaveBeenCalledOnce();
   });
 });
