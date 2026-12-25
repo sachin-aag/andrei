@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { AccountSwitchLink } from "@/components/auth/account-switch-link";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,26 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { COUNTRY_CODES, REGULATORY_FOCUS_OPTIONS } from "@/lib/signup/config";
+
+function PolicyDocumentLink({
+  href,
+  children,
+}: {
+  href: "/terms" | "/privacy";
+  children: ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-[var(--brand-600)] underline underline-offset-2 hover:text-[var(--foreground)]"
+      onClick={(event) => event.stopPropagation()}
+    >
+      {children}
+    </Link>
+  );
+}
 
 interface SignupFormProps {
   /** Turnstile site key - TODO: Phase 2E - Add Turnstile widget when configured */
@@ -38,10 +58,7 @@ export function SignupForm({ turnstileSiteKey: _turnstileSiteKey }: SignupFormPr
 
   const [consents, setConsents] = useState({
     tos: false,
-    privacy: false,
-    ageAttestation: false,
     aiTraining: false,
-    retentionNotice: false,
   });
 
   const allConsentsAccepted = Object.values(consents).every(Boolean);
@@ -85,10 +102,7 @@ export function SignupForm({ turnstileSiteKey: _turnstileSiteKey }: SignupFormPr
           regulatoryFocus: formData.regulatoryFocus || undefined,
           consents: {
             tos: consents.tos,
-            privacy: consents.privacy,
-            ageAttestation: consents.ageAttestation,
             aiTraining: consents.aiTraining,
-            retentionNotice: consents.retentionNotice,
           },
         }),
       });
@@ -252,44 +266,26 @@ export function SignupForm({ turnstileSiteKey: _turnstileSiteKey }: SignupFormPr
           <div className="flex items-start space-x-2">
             <Checkbox
               id="tos"
+              aria-label="I agree to the Terms of Service and Privacy Policy, confirm I'm 18+ registering for business use, and accept account emails and 12-month inactivity deletion."
               checked={consents.tos}
               onCheckedChange={(checked) =>
                 handleConsentChange("tos", checked === true)
               }
             />
-            <label htmlFor="tos" className="text-sm leading-tight">
-              I agree to the{" "}
-              <Link
-                href="/terms"
-                target="_blank"
-                className="text-[var(--brand-600)] hover:underline"
-              >
+            <p className="text-sm leading-tight">
+              <label htmlFor="tos">I agree to the </label>
+              <PolicyDocumentLink href="/terms">
                 Terms of Service
-              </Link>{" "}
-              and{" "}
-              <Link
-                href="/privacy"
-                target="_blank"
-                className="text-[var(--brand-600)] hover:underline"
-              >
+              </PolicyDocumentLink>
+              <label htmlFor="tos"> and </label>
+              <PolicyDocumentLink href="/privacy">
                 Privacy Policy
-              </Link>
-              .
-            </label>
-          </div>
-
-          <div className="flex items-start space-x-2">
-            <Checkbox
-              id="ageAttestation"
-              checked={consents.ageAttestation}
-              onCheckedChange={(checked) =>
-                handleConsentChange("ageAttestation", checked === true)
-              }
-            />
-            <label htmlFor="ageAttestation" className="text-sm leading-tight">
-              I am at least 18 years of age and I am registering for business
-              purposes.
-            </label>
+              </PolicyDocumentLink>
+              <label htmlFor="tos">
+                , confirm I&apos;m 18+ registering for business use, and accept
+                account emails and 12-month inactivity deletion.
+              </label>
+            </p>
           </div>
 
           <div className="flex items-start space-x-2">
@@ -301,35 +297,8 @@ export function SignupForm({ turnstileSiteKey: _turnstileSiteKey }: SignupFormPr
               }
             />
             <label htmlFor="aiTraining" className="text-sm leading-tight">
-              I understand that my data will not be used to train AI models and I
-              will not upload protected health information (PHI).
-            </label>
-          </div>
-
-          <div className="flex items-start space-x-2">
-            <Checkbox
-              id="retentionNotice"
-              checked={consents.retentionNotice}
-              onCheckedChange={(checked) =>
-                handleConsentChange("retentionNotice", checked === true)
-              }
-            />
-            <label htmlFor="retentionNotice" className="text-sm leading-tight">
-              I acknowledge that inactive accounts may be deleted after 12 months
-              of inactivity.
-            </label>
-          </div>
-
-          <div className="flex items-start space-x-2">
-            <Checkbox
-              id="privacy"
-              checked={consents.privacy}
-              onCheckedChange={(checked) =>
-                handleConsentChange("privacy", checked === true)
-              }
-            />
-            <label htmlFor="privacy" className="text-sm leading-tight">
-              I consent to receiving account-related communications via email.
+              I understand my data will not be used to train AI models and I will
+              not upload protected health information (PHI).
             </label>
           </div>
         </div>

@@ -439,7 +439,7 @@ export const userConsents = pgTable(
     userId: text("user_id"),
     /** Email address at time of consent (for pre-account consents). */
     email: text("email").notNull(),
-    /** Type of consent: tos, privacy, age_attestation, ai_training, retention_notice */
+    /** Type of consent: tos, ai_training (plus legacy privacy / age_attestation / retention_notice rows). */
     consentType: text("consent_type").notNull(),
     /** Version string of the policy/document being consented to. */
     consentVersion: text("consent_version").notNull(),

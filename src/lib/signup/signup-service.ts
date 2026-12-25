@@ -18,6 +18,7 @@ import { validatePasswordPolicy } from "@/lib/auth/password-policy";
 import {
   CONSENT_VERSIONS,
   FREE_TIER_MONTHLY_RUN_LIMIT,
+  SIGNUP_CONSENT_TYPES,
   VERIFICATION_TOKEN_EXPIRY_HOURS,
   isEuEeaCountry,
 } from "./config";
@@ -105,63 +106,19 @@ async function recordConsents(
   userAgent: string | undefined,
   consentedAt: Date
 ): Promise<void> {
-  const consentEntries: typeof userConsents.$inferInsert[] = [
-    {
+  const consentEntries: typeof userConsents.$inferInsert[] = SIGNUP_CONSENT_TYPES.map(
+    (consentType) => ({
       id: createId(),
       email,
-      consentType: "tos",
-      consentVersion: CONSENT_VERSIONS.tos,
+      consentType,
+      consentVersion: CONSENT_VERSIONS[consentType],
       granted: true,
       ipHash,
       userAgent,
       source: "signup",
       createdAt: consentedAt,
-    },
-    {
-      id: createId(),
-      email,
-      consentType: "privacy",
-      consentVersion: CONSENT_VERSIONS.privacy,
-      granted: true,
-      ipHash,
-      userAgent,
-      source: "signup",
-      createdAt: consentedAt,
-    },
-    {
-      id: createId(),
-      email,
-      consentType: "age_attestation",
-      consentVersion: CONSENT_VERSIONS.age_attestation,
-      granted: true,
-      ipHash,
-      userAgent,
-      source: "signup",
-      createdAt: consentedAt,
-    },
-    {
-      id: createId(),
-      email,
-      consentType: "ai_training",
-      consentVersion: CONSENT_VERSIONS.ai_training,
-      granted: true,
-      ipHash,
-      userAgent,
-      source: "signup",
-      createdAt: consentedAt,
-    },
-    {
-      id: createId(),
-      email,
-      consentType: "retention_notice",
-      consentVersion: CONSENT_VERSIONS.retention_notice,
-      granted: true,
-      ipHash,
-      userAgent,
-      source: "signup",
-      createdAt: consentedAt,
-    },
-  ];
+    })
+  );
 
   await db.insert(userConsents).values(consentEntries);
 }

@@ -4,7 +4,18 @@
  * Exports signup configuration, services, and quota enforcement.
  */
 
-export { isFreeTierSignupEnabled, FREE_TIER_MONTHLY_RUN_LIMIT } from "./config";
+export {
+  isFreeTierSignupEnabled,
+  FREE_TIER_MONTHLY_RUN_LIMIT,
+  CONSENT_VERSIONS,
+  SIGNUP_CONSENT_TYPES,
+} from "./config";
+export {
+  signupConsentsSchema,
+  signupBodySchema,
+  type SignupConsents,
+  type SignupBody,
+} from "./schema";
 export {
   FreeTierQuotaExceededError,
   isFreeTierQuotaExceededError,

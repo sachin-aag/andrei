@@ -16,12 +16,23 @@ export function isFreeTierSignupEnabled(): boolean {
 export const CONSENT_VERSIONS = {
   tos: "2026-12-01",
   privacy: "2026-12-01",
-  age_attestation: "2026-12-01",
   ai_training: "2026-12-01",
-  retention_notice: "2026-12-01",
 } as const;
 
 export type ConsentType = keyof typeof CONSENT_VERSIONS;
+
+/**
+ * Consent types written to `user_consents` at signup (one row per checkbox).
+ * `tos` covers Terms of Service, Privacy Policy, 18+ business-use,
+ * account-related emails, and 12-month inactivity deletion. `privacy` remains
+ * a document version stamped on waitlist / signup_requests, not a checkbox.
+ */
+export const SIGNUP_CONSENT_TYPES = [
+  "tos",
+  "ai_training",
+] as const satisfies readonly ConsentType[];
+
+export type SignupConsentType = (typeof SIGNUP_CONSENT_TYPES)[number];
 
 /** Default monthly AI run limit for free-tier users. */
 export const FREE_TIER_MONTHLY_RUN_LIMIT = 5;
