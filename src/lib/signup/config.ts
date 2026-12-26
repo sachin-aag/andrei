@@ -12,16 +12,31 @@ export function isFreeTierSignupEnabled(): boolean {
   return process.env.ENABLE_FREE_SIGNUP === "true";
 }
 
+/** Live policy pages (public; do not use in-app `/terms` / `/privacy` routes). */
+export const TERMS_OF_SERVICE_URL = "https://www.andreihealth.com/terms.html";
+export const PRIVACY_POLICY_URL = "https://www.andreihealth.com/privacy.html";
+
 /** Current consent document versions. Bump these when policies change. */
 export const CONSENT_VERSIONS = {
   tos: "2026-12-01",
   privacy: "2026-12-01",
-  age_attestation: "2026-12-01",
-  ai_training: "2026-12-01",
-  retention_notice: "2026-12-01",
+  marketing: "2026-12-01",
 } as const;
 
 export type ConsentType = keyof typeof CONSENT_VERSIONS;
+
+/**
+ * Consent types always written to `user_consents` at signup.
+ * `tos` covers Terms of Service, Privacy Policy, and business-use
+ * confirmation. `privacy` remains
+ * a document version stamped on waitlist / signup_requests, not a checkbox.
+ * Optional `marketing` is recorded only when the opt-in is checked.
+ */
+export const SIGNUP_CONSENT_TYPES = [
+  "tos",
+] as const satisfies readonly ConsentType[];
+
+export type SignupConsentType = (typeof SIGNUP_CONSENT_TYPES)[number];
 
 /** Default monthly AI run limit for free-tier users. */
 export const FREE_TIER_MONTHLY_RUN_LIMIT = 5;

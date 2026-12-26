@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { AccountSwitchLink } from "@/components/auth/account-switch-link";
+import { PolicyDocumentLink } from "@/components/auth/policy-document-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,7 +15,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { COUNTRY_CODES, REGULATORY_FOCUS_OPTIONS } from "@/lib/signup/config";
+import {
+  COUNTRY_CODES,
+  PRIVACY_POLICY_URL,
+  REGULATORY_FOCUS_OPTIONS,
+  TERMS_OF_SERVICE_URL,
+} from "@/lib/signup/config";
 
 interface SignupFormProps {
   /** Turnstile site key - TODO: Phase 2E - Add Turnstile widget when configured */
@@ -38,13 +44,8 @@ export function SignupForm({ turnstileSiteKey: _turnstileSiteKey }: SignupFormPr
 
   const [consents, setConsents] = useState({
     tos: false,
-    privacy: false,
-    ageAttestation: false,
-    aiTraining: false,
-    retentionNotice: false,
+    marketing: false,
   });
-
-  const allConsentsAccepted = Object.values(consents).every(Boolean);
 
   const handleInputChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -65,8 +66,8 @@ export function SignupForm({ turnstileSiteKey: _turnstileSiteKey }: SignupFormPr
       return;
     }
 
-    if (!allConsentsAccepted) {
-      setError("Please accept all required consents to continue.");
+    if (!consents.tos) {
+      setError("Please accept the required consent to continue.");
       return;
     }
 
@@ -85,10 +86,7 @@ export function SignupForm({ turnstileSiteKey: _turnstileSiteKey }: SignupFormPr
           regulatoryFocus: formData.regulatoryFocus || undefined,
           consents: {
             tos: consents.tos,
-            privacy: consents.privacy,
-            ageAttestation: consents.ageAttestation,
-            aiTraining: consents.aiTraining,
-            retentionNotice: consents.retentionNotice,
+            marketing: consents.marketing,
           },
         }),
       });
@@ -247,98 +245,60 @@ export function SignupForm({ turnstileSiteKey: _turnstileSiteKey }: SignupFormPr
       </div>
 
       <div className="border-t pt-4 mt-4">
-        <p className="text-sm font-medium mb-3">Required Consents</p>
+        <p className="text-sm font-medium mb-3">Consents</p>
         <div className="space-y-3">
           <div className="flex items-start space-x-2">
             <Checkbox
               id="tos"
+              aria-required="true"
+              aria-label="I agree to the Terms of Service and Privacy Policy and confirm I'm registering for business use."
               checked={consents.tos}
               onCheckedChange={(checked) =>
                 handleConsentChange("tos", checked === true)
               }
             />
-            <label htmlFor="tos" className="text-sm leading-tight">
-              I agree to the{" "}
-              <Link
-                href="/terms"
-                target="_blank"
-                className="text-[var(--brand-600)] hover:underline"
-              >
+            <p className="text-sm leading-tight">
+              <label htmlFor="tos">I agree to the </label>
+              <PolicyDocumentLink href={TERMS_OF_SERVICE_URL}>
                 Terms of Service
-              </Link>{" "}
-              and{" "}
-              <Link
-                href="/privacy"
-                target="_blank"
-                className="text-[var(--brand-600)] hover:underline"
-              >
+              </PolicyDocumentLink>
+              <label htmlFor="tos"> and </label>
+              <PolicyDocumentLink href={PRIVACY_POLICY_URL}>
                 Privacy Policy
-              </Link>
-              .
-            </label>
+              </PolicyDocumentLink>
+              <label htmlFor="tos">
+                {" "}
+                and confirm I&apos;m registering for business use.{" "}
+                <span className="text-xs font-medium text-[var(--muted-foreground)]">
+                  *
+                </span>
+              </label>
+            </p>
           </div>
 
           <div className="flex items-start space-x-2">
             <Checkbox
-              id="ageAttestation"
-              checked={consents.ageAttestation}
+              id="marketing"
+              checked={consents.marketing}
               onCheckedChange={(checked) =>
-                handleConsentChange("ageAttestation", checked === true)
+                handleConsentChange("marketing", checked === true)
               }
             />
-            <label htmlFor="ageAttestation" className="text-sm leading-tight">
-              I am at least 18 years of age and I am registering for business
-              purposes.
-            </label>
-          </div>
-
-          <div className="flex items-start space-x-2">
-            <Checkbox
-              id="aiTraining"
-              checked={consents.aiTraining}
-              onCheckedChange={(checked) =>
-                handleConsentChange("aiTraining", checked === true)
-              }
-            />
-            <label htmlFor="aiTraining" className="text-sm leading-tight">
-              I understand that my data will not be used to train AI models and I
-              will not upload protected health information (PHI).
-            </label>
-          </div>
-
-          <div className="flex items-start space-x-2">
-            <Checkbox
-              id="retentionNotice"
-              checked={consents.retentionNotice}
-              onCheckedChange={(checked) =>
-                handleConsentChange("retentionNotice", checked === true)
-              }
-            />
-            <label htmlFor="retentionNotice" className="text-sm leading-tight">
-              I acknowledge that inactive accounts may be deleted after 12 months
-              of inactivity.
-            </label>
-          </div>
-
-          <div className="flex items-start space-x-2">
-            <Checkbox
-              id="privacy"
-              checked={consents.privacy}
-              onCheckedChange={(checked) =>
-                handleConsentChange("privacy", checked === true)
-              }
-            />
-            <label htmlFor="privacy" className="text-sm leading-tight">
-              I consent to receiving account-related communications via email.
+            <label htmlFor="marketing" className="text-sm leading-tight">
+              Send me product updates and regulatory news from Andrei Health
+              (optional).
             </label>
           </div>
         </div>
+        <p className="text-xs text-[var(--muted-foreground)] leading-tight mt-3">
+          Your data is never used to train AI models.
+        </p>
       </div>
 
       <Button
         type="submit"
         className="w-full"
-        disabled={loading || !allConsentsAccepted}
+        disabled={loading || !consents.tos}
       >
         {loading ? "Creating Account..." : "Create Free Account"}
       </Button>

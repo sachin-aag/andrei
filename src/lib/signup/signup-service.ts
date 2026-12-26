@@ -18,8 +18,10 @@ import { validatePasswordPolicy } from "@/lib/auth/password-policy";
 import {
   CONSENT_VERSIONS,
   FREE_TIER_MONTHLY_RUN_LIMIT,
+  SIGNUP_CONSENT_TYPES,
   VERIFICATION_TOKEN_EXPIRY_HOURS,
   isEuEeaCountry,
+  type ConsentType,
 } from "./config";
 import { sendSignupVerificationEmail } from "./verification-email";
 import { initialPasswordHistory } from "@/lib/auth/password-history";
@@ -32,6 +34,8 @@ export interface SignupRequest {
   country: string;
   company?: string;
   regulatoryFocus?: string;
+  /** Optional product-updates opt-in. Recorded in `user_consents` only when true. */
+  marketing?: boolean;
   ipAddress?: string;
   userAgent?: string;
 }
@@ -98,70 +102,35 @@ async function isEmailTaken(email: string): Promise<boolean> {
 
 /**
  * Record consent entries for a signup.
+ * Always writes `tos`. Writes `marketing` only when the optional opt-in is on.
+ * Rows are keyed by email so verification / later waitlist onboarding can
+ * attach `userId` without extra columns on signup_requests or waitlist.
  */
 async function recordConsents(
   email: string,
   ipHash: string | null,
   userAgent: string | undefined,
-  consentedAt: Date
+  consentedAt: Date,
+  marketing: boolean
 ): Promise<void> {
-  const consentEntries: typeof userConsents.$inferInsert[] = [
-    {
+  const consentTypes: ConsentType[] = [...SIGNUP_CONSENT_TYPES];
+  if (marketing) {
+    consentTypes.push("marketing");
+  }
+
+  const consentEntries: typeof userConsents.$inferInsert[] = consentTypes.map(
+    (consentType) => ({
       id: createId(),
       email,
-      consentType: "tos",
-      consentVersion: CONSENT_VERSIONS.tos,
+      consentType,
+      consentVersion: CONSENT_VERSIONS[consentType],
       granted: true,
       ipHash,
       userAgent,
       source: "signup",
       createdAt: consentedAt,
-    },
-    {
-      id: createId(),
-      email,
-      consentType: "privacy",
-      consentVersion: CONSENT_VERSIONS.privacy,
-      granted: true,
-      ipHash,
-      userAgent,
-      source: "signup",
-      createdAt: consentedAt,
-    },
-    {
-      id: createId(),
-      email,
-      consentType: "age_attestation",
-      consentVersion: CONSENT_VERSIONS.age_attestation,
-      granted: true,
-      ipHash,
-      userAgent,
-      source: "signup",
-      createdAt: consentedAt,
-    },
-    {
-      id: createId(),
-      email,
-      consentType: "ai_training",
-      consentVersion: CONSENT_VERSIONS.ai_training,
-      granted: true,
-      ipHash,
-      userAgent,
-      source: "signup",
-      createdAt: consentedAt,
-    },
-    {
-      id: createId(),
-      email,
-      consentType: "retention_notice",
-      consentVersion: CONSENT_VERSIONS.retention_notice,
-      granted: true,
-      ipHash,
-      userAgent,
-      source: "signup",
-      createdAt: consentedAt,
-    },
-  ];
+    })
+  );
 
   await db.insert(userConsents).values(consentEntries);
 }
@@ -190,8 +159,14 @@ export async function processSignup(request: SignupRequest): Promise<SignupResul
   const consentedAt = new Date();
   const countryCode = request.country.toUpperCase();
 
-  // Record consents
-  await recordConsents(email, ipHash, request.userAgent, consentedAt);
+  // Record consents (tos always; marketing only when opted in)
+  await recordConsents(
+    email,
+    ipHash,
+    request.userAgent,
+    consentedAt,
+    request.marketing === true
+  );
 
   if (isEuEeaCountry(countryCode)) {
     // EU/EEA: Add to waitlist for manual onboarding

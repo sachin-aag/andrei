@@ -1,11 +1,13 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SignupForm } from "@/components/auth/signup-form";
 import { BrandLockup } from "@/components/brand/brand-lockup";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getCustomerPack } from "@/lib/customers/packs";
+import { PolicyDocumentLink } from "@/components/auth/policy-document-link";
 import {
   FREE_TIER_MONTHLY_RUN_LIMIT,
+  PRIVACY_POLICY_URL,
+  TERMS_OF_SERVICE_URL,
   isFreeTierSignupEnabled,
 } from "@/lib/signup/config";
 
@@ -65,13 +67,19 @@ export default async function SignupPage() {
           />
           <p className="text-xs text-[var(--muted-foreground)] text-center">
             By creating an account, you agree to our{" "}
-            <Link href="/terms" className="underline hover:text-foreground">
+            <PolicyDocumentLink
+              href={TERMS_OF_SERVICE_URL}
+              className="underline hover:text-foreground"
+            >
               Terms of Service
-            </Link>{" "}
+            </PolicyDocumentLink>{" "}
             and{" "}
-            <Link href="/privacy" className="underline hover:text-foreground">
+            <PolicyDocumentLink
+              href={PRIVACY_POLICY_URL}
+              className="underline hover:text-foreground"
+            >
               Privacy Policy
-            </Link>
+            </PolicyDocumentLink>
             .
           </p>
         </div>

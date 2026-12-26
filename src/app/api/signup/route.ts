@@ -7,35 +7,14 @@
 
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
-import { z } from "zod";
-import { isFreeTierSignupEnabled, COUNTRY_CODES } from "@/lib/signup/config";
+import { isFreeTierSignupEnabled } from "@/lib/signup/config";
 import {
   validateWorkEmail,
   emailValidationErrorMessage,
 } from "@/lib/signup/email-validation";
+import { signupBodySchema } from "@/lib/signup/schema";
 import { verifyTurnstileToken } from "@/lib/signup/turnstile";
 import { processSignup } from "@/lib/signup/signup-service";
-
-const validCountryCodes = new Set<string>(COUNTRY_CODES.map((c) => c.code));
-
-const signupSchema = z.object({
-  email: z.string().email(),
-  name: z.string().min(1).max(200),
-  password: z.string().min(8),
-  country: z.string().refine((val) => validCountryCodes.has(val.toUpperCase()), {
-    message: "Invalid country code",
-  }),
-  company: z.string().max(200).optional(),
-  regulatoryFocus: z.string().max(100).optional(),
-  turnstileToken: z.string().optional(),
-  consents: z.object({
-    tos: z.literal(true),
-    privacy: z.literal(true),
-    ageAttestation: z.literal(true),
-    aiTraining: z.literal(true),
-    retentionNotice: z.literal(true),
-  }),
-});
 
 export async function POST(req: Request) {
   // Gate: return 404 if free signup is disabled
@@ -45,16 +24,24 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json().catch(() => ({}));
-    const parsed = signupSchema.safeParse(body);
+    const parsed = signupBodySchema.safeParse(body);
 
     if (!parsed.success) {
       const errors = parsed.error.issues.map((e) => e.message).join(", ");
       return NextResponse.json({ error: `Invalid input: ${errors}` }, { status: 400 });
     }
 
-    const { email, name, password, country, company, regulatoryFocus, turnstileToken } =
-      parsed.data;
-    // Consents are validated via schema (all must be true); recorded in processSignup
+    const {
+      email,
+      name,
+      password,
+      country,
+      company,
+      regulatoryFocus,
+      turnstileToken,
+      consents,
+    } = parsed.data;
+    // `tos` is required by schema; optional `marketing` is recorded in processSignup
 
     // Validate work email
     const emailValidation = validateWorkEmail(email);
@@ -90,6 +77,7 @@ export async function POST(req: Request) {
       country,
       company,
       regulatoryFocus,
+      marketing: consents.marketing,
       ipAddress,
       userAgent,
     });
