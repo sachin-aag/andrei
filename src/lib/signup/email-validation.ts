@@ -205,7 +205,7 @@ export function emailValidationErrorMessage(reason: EmailValidationReason): stri
     case "invalid_format":
       return "Please enter a valid email address.";
     case "consumer_domain":
-      return "Please use your work email address. Consumer email providers (Gmail, Yahoo, etc.) are not accepted.";
+      return "Please use a work email address (personal email providers are not accepted).";
     case "disposable_domain":
       return "Temporary or disposable email addresses are not accepted. Please use your work email.";
     default: {

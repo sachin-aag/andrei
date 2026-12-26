@@ -31,6 +31,7 @@ const passwordSchemaDefaults = {
   monthlyRunLimit: null,
   signupCountry: null,
   company: null,
+  phone: null,
   regulatoryFocus: null,
 };
 

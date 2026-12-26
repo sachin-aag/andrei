@@ -31,6 +31,7 @@ function jsonRequest(body: unknown) {
 const validBody = {
   email: "jane@acmepharma.com",
   name: "Jane Doe",
+  phone: "+1 555 123 4567",
   password: "TempPass123!",
   country: "US",
   consents: {
@@ -126,6 +127,40 @@ describe("POST /api/signup consents", () => {
 
     expect(response.status).toBe(400);
     expect(processSignup).not.toHaveBeenCalled();
+  });
+
+  it("rejects a personal email provider", async () => {
+    const response = await POST(
+      jsonRequest({ ...validBody, email: "jane@gmail.com" })
+    );
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      error:
+        "Please use a work email address (personal email providers are not accepted).",
+    });
+    expect(processSignup).not.toHaveBeenCalled();
+  });
+
+  it("rejects a missing phone", async () => {
+    const response = await POST(jsonRequest({ ...validBody, phone: "" }));
+    expect(response.status).toBe(400);
+    expect(processSignup).not.toHaveBeenCalled();
+  });
+
+  it("rejects an invalid phone", async () => {
+    const response = await POST(jsonRequest({ ...validBody, phone: "not-a-phone" }));
+    expect(response.status).toBe(400);
+    expect(processSignup).not.toHaveBeenCalled();
+  });
+
+  it("passes a normalized phone through to processSignup", async () => {
+    const response = await POST(
+      jsonRequest({ ...validBody, phone: "  +91 98765 43210  " })
+    );
+    expect(response.status).toBe(200);
+    expect(vi.mocked(processSignup).mock.calls[0]?.[0]).toMatchObject({
+      phone: "+91 98765 43210",
+    });
   });
 
   it("does not require aiTraining", async () => {

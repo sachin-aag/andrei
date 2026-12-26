@@ -12,6 +12,8 @@ import {
   validateWorkEmail,
   emailValidationErrorMessage,
 } from "@/lib/signup/email-validation";
+import { validatePhone, phoneValidationErrorMessage } from "@/lib/signup/phone-validation";
+import { clientIpFromHeaders } from "@/lib/signup/request-ip";
 import { signupBodySchema } from "@/lib/signup/schema";
 import { verifyTurnstileToken } from "@/lib/signup/turnstile";
 import { processSignup } from "@/lib/signup/signup-service";
@@ -34,6 +36,7 @@ export async function POST(req: Request) {
     const {
       email,
       name,
+      phone,
       password,
       country,
       company,
@@ -52,12 +55,17 @@ export async function POST(req: Request) {
       );
     }
 
+    const phoneValidation = validatePhone(phone);
+    if (!phoneValidation.valid) {
+      return NextResponse.json(
+        { error: phoneValidationErrorMessage(phoneValidation.reason) },
+        { status: 400 }
+      );
+    }
+
     // Get request metadata
     const headersList = await headers();
-    const ipAddress =
-      headersList.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      headersList.get("x-real-ip") ||
-      undefined;
+    const ipAddress = clientIpFromHeaders(headersList);
     const userAgent = headersList.get("user-agent") || undefined;
 
     // Verify Turnstile (skipped in dev if not configured)
@@ -73,6 +81,7 @@ export async function POST(req: Request) {
     const result = await processSignup({
       email,
       name,
+      phone: phoneValidation.normalized,
       password,
       country,
       company,

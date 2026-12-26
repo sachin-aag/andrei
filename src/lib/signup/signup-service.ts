@@ -5,7 +5,7 @@
 
 import { createHash, randomBytes } from "crypto";
 import { createId } from "@paralleldrive/cuid2";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import {
   freeTierWaitlist,
@@ -30,6 +30,7 @@ import { getPasswordPolicy } from "@/lib/auth/password-policy";
 export interface SignupRequest {
   email: string;
   name: string;
+  phone: string;
   password: string;
   country: string;
   company?: string;
@@ -39,6 +40,12 @@ export interface SignupRequest {
   ipAddress?: string;
   userAgent?: string;
 }
+
+export type SignupEmailLookup =
+  | { status: "available" }
+  | { status: "registered" }
+  | { status: "pending_verification" }
+  | { status: "waitlist" };
 
 export type SignupResult =
   | { success: true; type: "verification_sent"; email: string }
@@ -63,41 +70,48 @@ function generateVerificationToken(): { token: string; hash: string } {
 }
 
 /**
- * Check if an email is already registered or has a pending signup.
+ * Look up whether a normalized email is free to sign up with.
+ * Pending unverified requests only count while the verification token is live.
  */
-async function isEmailTaken(email: string): Promise<boolean> {
-  const lowerEmail = email.toLowerCase();
+export async function lookupSignupEmail(
+  email: string
+): Promise<SignupEmailLookup> {
+  const lowerEmail = email.toLowerCase().trim();
 
-  // Check workspace_users
   const existingUser = await db.query.workspaceUsers.findFirst({
     where: eq(workspaceUsers.email, lowerEmail),
     columns: { id: true },
   });
-  if (existingUser) return true;
+  if (existingUser) return { status: "registered" };
 
-  // Check pending signup requests (non-expired)
   const pendingRequest = await db.query.signupRequests.findFirst({
-    where: eq(signupRequests.email, lowerEmail),
-    columns: { id: true, status: true, verificationTokenExpiresAt: true },
+    where: and(
+      eq(signupRequests.email, lowerEmail),
+      eq(signupRequests.status, "pending_verification")
+    ),
+    columns: { id: true, verificationTokenExpiresAt: true },
   });
   if (
     pendingRequest &&
-    pendingRequest.status === "pending_verification" &&
     pendingRequest.verificationTokenExpiresAt > new Date()
   ) {
-    return true;
+    return { status: "pending_verification" };
   }
 
-  // Check waitlist
   const waitlistEntry = await db.query.freeTierWaitlist.findFirst({
     where: eq(freeTierWaitlist.email, lowerEmail),
     columns: { id: true, processedAt: true },
   });
   if (waitlistEntry && !waitlistEntry.processedAt) {
-    return true;
+    return { status: "waitlist" };
   }
 
-  return false;
+  return { status: "available" };
+}
+
+async function isEmailTaken(email: string): Promise<boolean> {
+  const lookup = await lookupSignupEmail(email);
+  return lookup.status !== "available";
 }
 
 /**
@@ -142,6 +156,7 @@ async function recordConsents(
 export async function processSignup(request: SignupRequest): Promise<SignupResult> {
   const email = request.email.toLowerCase().trim();
   const name = request.name.trim();
+  const phone = request.phone.trim();
 
   // Validate password
   const passwordValidation = validatePasswordPolicy(request.password);
@@ -174,6 +189,7 @@ export async function processSignup(request: SignupRequest): Promise<SignupResul
       id: createId(),
       email,
       name,
+      phone,
       company: request.company,
       country: countryCode,
       role: "engineer",
@@ -197,6 +213,7 @@ export async function processSignup(request: SignupRequest): Promise<SignupResul
     id: createId(),
     email,
     name,
+    phone,
     company: request.company,
     country: countryCode,
     role: "engineer",
@@ -268,6 +285,7 @@ export async function verifySignupToken(token: string): Promise<
       id: userId,
       name: request.name,
       email: request.email,
+      phone: request.phone,
       role: "engineer",
       title: "Engineer",
       passwordHash: request.passwordHash,

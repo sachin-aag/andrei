@@ -60,3 +60,32 @@ describe("0083 reconciles free-tier schema with schema.ts", () => {
     expect(sql).not.toContain("ALTER TABLE \"workspace_users\" DROP");
   });
 });
+
+describe("0084 adds signup phone columns", () => {
+  it("is journaled after 0083 and is additive IF NOT EXISTS", () => {
+    const journal = readJournal();
+    const prev = journal.entries.find(
+      (entry) => entry.tag === "0083_reconcile_free_tier_schema"
+    );
+    const next = journal.entries.find((entry) => entry.tag === "0084_signup_phone");
+    expect(prev).toBeDefined();
+    expect(next).toBeDefined();
+    expect(next!.idx).toBe(prev!.idx + 1);
+    expect(next!.when).toBeGreaterThan(prev!.when);
+
+    const sql = fs.readFileSync(
+      path.join(migrationsDir, "0084_signup_phone.sql"),
+      "utf8"
+    );
+    expect(sql).toContain(
+      'ALTER TABLE "signup_requests" ADD COLUMN IF NOT EXISTS "phone" text'
+    );
+    expect(sql).toContain(
+      'ALTER TABLE "free_tier_waitlist" ADD COLUMN IF NOT EXISTS "phone" text'
+    );
+    expect(sql).toContain(
+      'ALTER TABLE "workspace_users" ADD COLUMN IF NOT EXISTS "phone" text'
+    );
+    expect(sql).not.toContain("DROP");
+  });
+});
