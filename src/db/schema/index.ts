@@ -321,6 +321,8 @@ export const workspaceUsers = pgTable(
     signupCountry: text("signup_country"),
     /** Company/organization name from signup. */
     company: text("company"),
+    /** Phone number from self-service signup. Null for admin-created accounts. */
+    phone: text("phone"),
     /** Regulatory focus area selected at signup. */
     regulatoryFocus: text("regulatory_focus"),
   },
@@ -356,6 +358,7 @@ export const freeTierWaitlist = pgTable(
     id: text("id").primaryKey().$defaultFn(() => createId()),
     email: text("email").notNull(),
     name: text("name").notNull(),
+    phone: text("phone"),
     company: text("company"),
     country: text("country").notNull(),
     role: userRoleEnum("role").notNull().default("engineer"),
@@ -391,6 +394,7 @@ export const signupRequests = pgTable(
     id: text("id").primaryKey().$defaultFn(() => createId()),
     email: text("email").notNull(),
     name: text("name").notNull(),
+    phone: text("phone"),
     company: text("company"),
     country: text("country").notNull(),
     role: userRoleEnum("role").notNull().default("engineer"),
