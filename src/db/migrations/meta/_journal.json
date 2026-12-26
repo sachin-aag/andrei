@@ -610,6 +610,13 @@
       "when": 1798145114260,
       "tag": "0083_reconcile_free_tier_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1798317914261,
+      "tag": "0084_signup_phone",
+      "breakpoints": true
     }
   ]
 }

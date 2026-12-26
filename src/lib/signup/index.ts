@@ -19,6 +19,14 @@ export {
   type SignupBody,
 } from "./schema";
 export {
+  validateWorkEmail,
+  emailValidationErrorMessage,
+} from "./email-validation";
+export {
+  validatePhone,
+  phoneValidationErrorMessage,
+} from "./phone-validation";
+export {
   FreeTierQuotaExceededError,
   isFreeTierQuotaExceededError,
   assertFreeTierQuotaAvailable,

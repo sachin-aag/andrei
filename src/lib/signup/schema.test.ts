@@ -9,6 +9,7 @@ const validConsents = {
 const validBody = {
   email: "jane@acmepharma.com",
   name: "Jane Doe",
+  phone: "+1 555 123 4567",
   password: "TempPass123!",
   country: "US",
   consents: validConsents,
@@ -64,6 +65,30 @@ describe("signupBodySchema", () => {
       ...validBody,
       consents: { tos: true, marketing: false },
     });
+  });
+
+  it("rejects a missing or invalid phone", () => {
+    expect(
+      signupBodySchema.safeParse({ ...validBody, phone: "" }).success
+    ).toBe(false);
+    expect(
+      signupBodySchema.safeParse({ ...validBody, phone: "abc" }).success
+    ).toBe(false);
+    expect(
+      signupBodySchema.safeParse({ ...validBody, phone: "123" }).success
+    ).toBe(false);
+  });
+
+  it("accepts international phone formats", () => {
+    for (const phone of [
+      "+1 555 123 4567",
+      "+91 98765 43210",
+      "+44 20 7946 0958",
+      "+49 30 12345678",
+      "(555) 123-4567",
+    ]) {
+      expect(signupBodySchema.parse({ ...validBody, phone }).phone).toBe(phone);
+    }
   });
 
   it("rejects a payload that omits tos even with retired fields present", () => {

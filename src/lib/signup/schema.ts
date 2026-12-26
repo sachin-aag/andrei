@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { COUNTRY_CODES } from "./config";
+import { phoneValidationErrorMessage, validatePhone } from "./phone-validation";
 
 const validCountryCodes = new Set<string>(COUNTRY_CODES.map((c) => c.code));
 
@@ -18,6 +19,13 @@ export type SignupConsents = z.infer<typeof signupConsentsSchema>;
 export const signupBodySchema = z.object({
   email: z.string().email(),
   name: z.string().min(1).max(200),
+  phone: z
+    .string()
+    .trim()
+    .min(1, phoneValidationErrorMessage("required"))
+    .refine((value) => validatePhone(value).valid, {
+      message: phoneValidationErrorMessage("invalid"),
+    }),
   password: z.string().min(8),
   country: z.string().refine((val) => validCountryCodes.has(val.toUpperCase()), {
     message: "Invalid country code",
