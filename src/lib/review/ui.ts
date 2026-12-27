@@ -22,6 +22,7 @@ export type StaticReviewCheckId = (typeof STATIC_REVIEW_CHECK_IDS)[number];
 export type ReviewCheckId =
   | StaticReviewCheckId
   | `report.criteria.${string}`
+  | `report.elr.${string}`
   | `fda.${string}`;
 
 export type ReviewCheckKind = "live" | "run";

@@ -164,8 +164,11 @@ evaluation. Runs are manual. Placeholders
 are their own tab. Header **Run all checks** opens Review and runs every
 `run`-kind check; per-section **Run criteria** on `SectionShell` is unchanged.
 FDA criteria live in `fda-criteria.ts` with keys prefixed `fda.` and
-`REVIEW_FDA_PROMPT_VERSION`. `generic_document` still shows Review (Citations
-+ Writing only). Stub: `ALLOW_TEST_STUB_REVIEW`.
+`REVIEW_FDA_PROMPT_VERSION`. ELR-only `report.elr.labelled_cells` and
+`report.elr.next_prq_due` flag labelled-cell mismatches, derived next-due
+cited to a page that does not print it, invented dates, and title/table/narrative
+next-PRQ disagreement (`needs_human`, no rewrite). `generic_document` still
+shows Review (Citations + Writing only). Stub: `ALLOW_TEST_STUB_REVIEW`.
 
 ## Subsystem: AI Suggestions
 
