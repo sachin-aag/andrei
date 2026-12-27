@@ -1,21 +1,7 @@
 import { describe, expect, it } from "vitest";
-import {
-  elrDatasetSampleRate,
-  isElrDatasetCaptureEnabled,
-  isElrJudgeUploadEnabled,
-} from "./env";
+import { elrDatasetSampleRate, isElrJudgeUploadEnabled } from "./env";
 
 describe("ELR eval env flags", () => {
-  it("keeps capture off unless explicitly enabled", () => {
-    expect(isElrDatasetCaptureEnabled({})).toBe(false);
-    expect(isElrDatasetCaptureEnabled({ ELR_DATASET_CAPTURE: "true" })).toBe(
-      true
-    );
-    expect(isElrDatasetCaptureEnabled({ ELR_DATASET_CAPTURE: "0" })).toBe(
-      false
-    );
-  });
-
   it("defaults sample rate to 0.1 and clamps", () => {
     expect(elrDatasetSampleRate({})).toBe(0.1);
     expect(elrDatasetSampleRate({ ELR_DATASET_SAMPLE_RATE: "0.25" })).toBe(

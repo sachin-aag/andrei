@@ -1,8 +1,9 @@
 /**
- * ELR dataset capture. Off unless `ELR_DATASET_CAPTURE` is set. Runs in
+ * ELR dataset capture. Always on when Langfuse keys exist. Runs in
  * `after()` / fire-and-forget — never throws to the chat or comment route.
- * Traces are seeds, not ground truth: `expectedOutput` stays empty until a
- * verified gold item is synced. Do not call this on every autosave.
+ * Writes tenant-scoped datasets (`elr-date-selection-mj`). Traces are seeds,
+ * not ground truth: `expectedOutput` stays empty until a verified gold item
+ * is synced. Do not call this on every autosave.
  */
 
 import { LangfuseClient } from "@langfuse/client";
@@ -15,6 +16,7 @@ import {
   ELR_DATE_SELECTION_DATASET,
   ELR_DOCUMENT_TYPE,
   ELR_PROSE_CLAIMS_DATASET,
+  elrDatasetNameForTenant,
   type ElrCaptureReason,
   type ElrCitedPage,
   type ElrEvalItemInput,
@@ -23,7 +25,7 @@ import {
   type ElrSliceName,
   type ElrTitlePageDates,
 } from "./types";
-import { elrDatasetSampleRate, isElrDatasetCaptureEnabled } from "./env";
+import { elrDatasetSampleRate } from "./env";
 import {
   draftTextFromCommentContent,
   extractDraftsFromChatParts,
@@ -128,13 +130,16 @@ export function fieldTextFromSection(
 
 async function ensureDataset(
   client: LangfuseClient,
-  name: string
+  name: string,
+  slice: ElrSliceName,
+  tenant: string
 ): Promise<void> {
   if (ensuredDatasets.has(name)) return;
+  const base = DATASET_DESCRIPTIONS[slice] ?? name;
   try {
     await client.api.datasets.create({
       name,
-      description: DATASET_DESCRIPTIONS[name] ?? name,
+      description: `${base} Tenant ${tenant} only — do not mix packs.`,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -144,7 +149,8 @@ async function ensureDataset(
 }
 
 export type ElrCaptureItem = {
-  datasetName: ElrSliceName;
+  /** Tenant-scoped Langfuse name, e.g. `elr-date-selection-mj`. */
+  datasetName: string;
   suggestionId: string;
   input: ElrEvalItemInput;
   metadata: ElrEvalItemMetadata;
@@ -187,9 +193,10 @@ export function buildCaptureItem(input: {
     modelOutput: string;
   };
 
+  const tenant = input.tenant ?? tenantIdFromEnv();
   const slice = datasetForDraft(input.draft);
   return {
-    datasetName: slice,
+    datasetName: elrDatasetNameForTenant(slice, tenant),
     suggestionId: input.draft.suggestionId,
     input: {
       userRequest: redacted.userRequest,
@@ -200,7 +207,7 @@ export function buildCaptureItem(input: {
     },
     metadata: {
       modelOutput: redacted.modelOutput,
-      tenant: input.tenant ?? tenantIdFromEnv(),
+      tenant,
       capturedAt: input.capturedAt ?? new Date().toISOString(),
       documentType: input.documentType,
       section: input.draft.section,
@@ -231,7 +238,12 @@ export async function upsertElrDatasetItem(
 ): Promise<"written" | "skipped"> {
   const client = getClient();
   if (!client) return "skipped";
-  await ensureDataset(client, item.datasetName);
+  await ensureDataset(
+    client,
+    item.datasetName,
+    item.metadata.slice,
+    item.metadata.tenant
+  );
   await client.dataset.createItem({
     datasetName: item.datasetName,
     id: item.suggestionId,
@@ -375,7 +387,6 @@ export async function captureElrChatTurn(
   params: CaptureTurnParams
 ): Promise<void> {
   try {
-    if (!isElrDatasetCaptureEnabled()) return;
     if (params.documentType !== ELR_DOCUMENT_TYPE) return;
     const items = planTurnCaptures(params);
     for (const item of items) {
@@ -460,7 +471,6 @@ export async function captureElrSuggestionOutcome(
   params: CaptureOutcomeParams
 ): Promise<void> {
   try {
-    if (!isElrDatasetCaptureEnabled()) return;
     const item = planOutcomeCapture(params);
     if (!item) return;
     await upsertElrDatasetItem(item);

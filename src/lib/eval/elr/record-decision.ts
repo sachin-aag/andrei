@@ -1,7 +1,8 @@
 /**
- * Attach `suggestion_decision` to the producing chat trace and (when capture
- * is on) ingest the ELR draft. Skips `already_present` / `superseded_by`
- * dismissals — those are not user rejections. Never throws to the comment route.
+ * Attach `suggestion_decision` to the producing chat trace and ingest the
+ * ELR draft (no-op without Langfuse keys). Skips `already_present` /
+ * `superseded_by` dismissals — those are not user rejections. Never throws
+ * to the comment route.
  */
 
 import { recordSuggestionDecisionScore } from "@/lib/observability/langfuse-scores";

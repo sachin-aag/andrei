@@ -1,7 +1,7 @@
 /**
- * ELR dataset capture and judge flags. Capture is off unless
- * `ELR_DATASET_CAPTURE` is a truthy value — ingest copies customer drafts
- * into Langfuse, so it must be an explicit choice.
+ * ELR eval env flags. Live capture has no kill switch — it runs whenever
+ * Langfuse keys exist. `ELR_JUDGE_UPLOAD` stays opt-in because it writes
+ * scores onto the live Langfuse project.
  */
 
 export function isTruthyEnv(value: string | undefined): boolean {
@@ -11,12 +11,6 @@ export function isTruthyEnv(value: string | undefined): boolean {
 }
 
 type EnvBag = Record<string, string | undefined>;
-
-export function isElrDatasetCaptureEnabled(
-  env: EnvBag = process.env
-): boolean {
-  return isTruthyEnv(env.ELR_DATASET_CAPTURE);
-}
 
 /**
  * Fraction of draft-producing turns to capture when there is no

@@ -12,6 +12,7 @@ import { shouldRecordSuggestionDecision } from "./record-decision";
 import {
   ELR_DATE_SELECTION_DATASET,
   ELR_PROSE_CLAIMS_DATASET,
+  elrDatasetNameForTenant,
 } from "./types";
 
 const tablePart = (suggestionId: string) => ({
@@ -52,7 +53,7 @@ describe("planTurnCaptures", () => {
     ).toEqual([]);
   });
 
-  it("samples a date-bearing table draft into elr-date-selection", () => {
+  it("samples a date-bearing table draft into elr-date-selection-mj", () => {
     const items = planTurnCaptures(
       {
         documentType: "equipment_lifecycle_report",
@@ -63,6 +64,7 @@ describe("planTurnCaptures", () => {
         traceId: "trace-1",
         userRequest: "fill the PQ row",
         parts: [tablePart("sug-always")],
+        tenant: "mj",
         comments: [
           {
             id: "sug-always",
@@ -85,15 +87,17 @@ describe("planTurnCaptures", () => {
       { sampleRate: 1 }
     );
     expect(items).toHaveLength(1);
-    expect(items[0]?.datasetName).toBe(ELR_DATE_SELECTION_DATASET);
+    expect(items[0]?.datasetName).toBe(
+      elrDatasetNameForTenant(ELR_DATE_SELECTION_DATASET, "mj")
+    );
     expect(items[0]?.metadata.slice).toBe(ELR_DATE_SELECTION_DATASET);
+    expect(items[0]?.metadata.tenant).toBe("mj");
     expect(items[0]?.metadata.captureReason).toBe("sampled");
     expect(items[0]?.metadata.decision).toBe("sampled");
     expect(items[0]?.metadata.documentType).toBe("equipment_lifecycle_report");
     expect(items[0]?.metadata.section).toBe("elr_qualification");
     expect(items[0]?.metadata.targetField).toBe("table");
     expect(items[0]?.metadata.suggestionKind).toBe("ai_fix");
-    expect(items[0]?.metadata.tenant).toBeTruthy();
     expect(items[0]?.metadata.capturedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     expect(items[0]?.metadata.reviewStatus).toBe("unreviewed");
     expect(items[0]?.input.titlePageDates.lastPrqDate).toBe("23/07/25");
@@ -108,6 +112,7 @@ describe("planTurnCaptures", () => {
         sessionId: "s1",
         userRequest: "continue",
         parts: [{ type: "text", text: "ok" }],
+        tenant: "mj",
         comments: [
           {
             id: "old-sug",
@@ -143,8 +148,11 @@ describe("planTurnCaptures", () => {
       { sampleRate: 0 }
     );
     expect(items).toHaveLength(1);
-    expect(items[0]?.datasetName).toBe(ELR_PROSE_CLAIMS_DATASET);
+    expect(items[0]?.datasetName).toBe(
+      elrDatasetNameForTenant(ELR_PROSE_CLAIMS_DATASET, "mj")
+    );
     expect(items[0]?.metadata.slice).toBe(ELR_PROSE_CLAIMS_DATASET);
+    expect(items[0]?.metadata.tenant).toBe("mj");
     expect(items[0]?.metadata.captureReason).toBe("heavily_edited");
     expect(items[0]?.metadata.decision).toBe("heavily_edited");
     expect(items[0]?.metadata.suggestionKind).toBe("ai_fix");
@@ -163,8 +171,11 @@ describe("planOutcomeCapture", () => {
       decision: "accepted",
       suggestionKind: "ai_fix",
       actorUserId: "user-42",
+      tenant: "mj",
     });
-    expect(accepted?.datasetName).toBe(ELR_DATE_SELECTION_DATASET);
+    expect(accepted?.datasetName).toBe(
+      elrDatasetNameForTenant(ELR_DATE_SELECTION_DATASET, "mj")
+    );
     expect(accepted?.metadata.captureReason).toBe("accepted");
     expect(accepted?.metadata.decision).toBe("accepted");
     expect(accepted?.metadata.documentType).toBe("equipment_lifecycle_report");
@@ -172,7 +183,7 @@ describe("planOutcomeCapture", () => {
     expect(accepted?.metadata.slice).toBe(ELR_DATE_SELECTION_DATASET);
     expect(accepted?.metadata.suggestionKind).toBe("ai_fix");
     expect(accepted?.metadata.actorUserId).toBe("user-42");
-    expect(accepted?.metadata.tenant).toBeTruthy();
+    expect(accepted?.metadata.tenant).toBe("mj");
     expect(accepted?.metadata.capturedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
 
     expect(
@@ -187,6 +198,32 @@ describe("planOutcomeCapture", () => {
         decision: "dismissed",
       })
     ).toBeNull();
+  });
+
+  it("writes mj and demo drafts into separate Langfuse datasets", () => {
+    const mj = planOutcomeCapture({
+      documentType: "equipment_lifecycle_report",
+      reportId: "r1",
+      suggestionId: "sug-mj",
+      section: "elr_qualification",
+      contentPath: "table",
+      commentContent: JSON.stringify({ insertText: "29/06/24" }),
+      decision: "accepted",
+      tenant: "mj",
+    });
+    const demo = planOutcomeCapture({
+      documentType: "equipment_lifecycle_report",
+      reportId: "r2",
+      suggestionId: "sug-demo",
+      section: "elr_qualification",
+      contentPath: "table",
+      commentContent: JSON.stringify({ insertText: "29/06/24" }),
+      decision: "accepted",
+      tenant: "demo",
+    });
+    expect(mj?.datasetName).toBe("elr-date-selection-mj");
+    expect(demo?.datasetName).toBe("elr-date-selection-demo");
+    expect(mj?.datasetName).not.toBe(demo?.datasetName);
   });
 });
 

@@ -8,11 +8,11 @@
  * Labels below are proposals from the eval author, not human ground truth.
  */
 
-import type { ElrExpectedOutput } from "./types";
+import type { ElrExpectedOutput, ElrSliceName } from "./types";
 
 export type ElrGoldCase = {
   id: string;
-  dataset: "elr-date-selection" | "elr-prose-claims";
+  dataset: ElrSliceName;
   notes: string;
   labelledBy: string;
   reviewStatus: "proposed_label" | "human_verified";

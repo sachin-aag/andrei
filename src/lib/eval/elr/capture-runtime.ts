@@ -1,7 +1,7 @@
 /**
  * DB-backed ELR capture helpers. Kept off the pure `capture.ts` planner so
- * unit tests do not load Postgres. Capture stays off unless
- * `ELR_DATASET_CAPTURE` is set.
+ * unit tests do not load Postgres. Capture is always on for ELR reports
+ * when Langfuse keys exist.
  */
 
 import { eq } from "drizzle-orm";
@@ -12,7 +12,6 @@ import {
   planTurnCaptures,
   upsertElrDatasetItem,
 } from "./capture";
-import { isElrDatasetCaptureEnabled } from "./env";
 import { ELR_DOCUMENT_TYPE } from "./types";
 
 type CaptureComments = Array<{
@@ -69,7 +68,6 @@ export async function captureElrChatTurnFromDb(params: {
   promptVersion?: string;
 }): Promise<void> {
   try {
-    if (!isElrDatasetCaptureEnabled()) return;
     if (params.documentType !== ELR_DOCUMENT_TYPE) return;
     const loaded = await loadElrCaptureContext(params.reportId);
     await captureElrChatTurn({
@@ -95,7 +93,6 @@ export async function captureElrSectionSave(params: {
   sectionContent: unknown;
 }): Promise<void> {
   try {
-    if (!isElrDatasetCaptureEnabled()) return;
     if (params.documentType !== ELR_DOCUMENT_TYPE) return;
     const loaded = await loadElrCaptureContext(params.reportId);
     const items = planTurnCaptures(

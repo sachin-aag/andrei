@@ -18,7 +18,6 @@ import {
   flushLangfuseScores,
 } from "@/lib/observability/langfuse-scores";
 import { captureElrSectionSave } from "@/lib/eval/elr/capture-runtime";
-import { isElrDatasetCaptureEnabled } from "@/lib/eval/elr/env";
 import {
   findLatestTracedAssistantTurn,
   scoreTargetFromProducer,
@@ -79,9 +78,7 @@ async function saveSection(
   });
 
   const shouldScoreEditedAfter = llmAuthorship.wasLlmAuthored;
-  const shouldCaptureElr =
-    isElrDatasetCaptureEnabled() &&
-    report.documentType === ELR_DOCUMENT_TYPE;
+  const shouldCaptureElr = report.documentType === ELR_DOCUMENT_TYPE;
   if (shouldScoreEditedAfter || shouldCaptureElr) {
     after(async () => {
       if (shouldScoreEditedAfter) {

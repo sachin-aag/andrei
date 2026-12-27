@@ -4,11 +4,10 @@
  */
 
 /**
- * Single capture target. Date vs prose (and later tenant / month / decision)
- * are metadata slices, not separate ingest pipelines.
+ * Date vs prose are separate Langfuse datasets, and each dataset is
+ * tenant-scoped (`elr-date-selection-mj`) so packs never share an eval set.
+ * Gold lives on the MJ datasets (`ELR_GOLD_TENANT`).
  */
-export const ELR_MASTER_DATASET = "elr-eval-master";
-
 export const ELR_DATE_SELECTION_DATASET = "elr-date-selection";
 export const ELR_PROSE_CLAIMS_DATASET = "elr-prose-claims";
 
@@ -19,12 +18,44 @@ export const ELR_SLICE_NAMES = [
 
 export type ElrSliceName = (typeof ELR_SLICE_NAMES)[number];
 
-export const ELR_DATASET_NAMES = [
-  ELR_MASTER_DATASET,
-  ...ELR_SLICE_NAMES,
+/** Packs that may own an ELR eval dataset. Anything else becomes `unknown`. */
+export const ELR_TENANT_SLUGS = [
+  "mj",
+  "demo",
+  "convergent",
+  "3xper",
+  "ami",
 ] as const;
 
-export type ElrDatasetName = (typeof ELR_DATASET_NAMES)[number];
+export type ElrTenantSlug = (typeof ELR_TENANT_SLUGS)[number];
+
+/** Public gold cases are MJ SOP/DP/QA/014 facts. Sync them only into MJ datasets. */
+export const ELR_GOLD_TENANT: ElrTenantSlug = "mj";
+
+export function elrTenantSlug(tenant: string | undefined): string {
+  const slug = tenant?.trim().toLowerCase() ?? "";
+  if ((ELR_TENANT_SLUGS as readonly string[]).includes(slug)) return slug;
+  return "unknown";
+}
+
+export function elrDatasetNameForTenant(
+  slice: ElrSliceName,
+  tenant: string | undefined
+): string {
+  return `${slice}-${elrTenantSlug(tenant)}`;
+}
+
+export function elrGoldDatasetName(slice: ElrSliceName): string {
+  return elrDatasetNameForTenant(slice, ELR_GOLD_TENANT);
+}
+
+export function elrSliceDatasetNamesForTenant(
+  tenant: string | undefined
+): string[] {
+  return ELR_SLICE_NAMES.map((slice) =>
+    elrDatasetNameForTenant(slice, tenant)
+  );
+}
 
 export const ELR_DOCUMENT_TYPE = "equipment_lifecycle_report";
 
@@ -119,7 +150,7 @@ export type ElrEvalItemMetadata = {
   section: string;
   targetField: string;
   draftKind: ElrDraftKind;
-  /** Date vs prose slice — same as the Langfuse dataset this item lives in. */
+  /** Date vs prose kind. Langfuse dataset is `${slice}-${tenant}`. */
   slice: ElrSliceName;
   /** Comment kind (`ai_fix`, `ai_redraft`, …) when known. */
   suggestionKind?: string;

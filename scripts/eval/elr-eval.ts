@@ -7,8 +7,9 @@
  *   pnpm elr-eval -- --backfill
  *   pnpm elr-eval -- --backfill --write
  *
- * Default is dry-run. `--backfill --write` copies customer drafts into
- * Langfuse — that is the operator's later choice. `--experiment` uploads
+ * Default is dry-run. Live capture in the app is always on (no env kill
+ * switch). `--backfill --write` copies historical customer drafts into
+ * tenant-scoped Langfuse datasets — operator choice. `--experiment` uploads
  * judge scores only when ELR_JUDGE_UPLOAD=true.
  *
  * Judge: Gemini 4 Neon (`ELR_JUDGE_MODEL_SPEC`). Coding agent: Grok 4.6
@@ -23,10 +24,15 @@ import type { Evaluator } from "@langfuse/client";
 import { isLangfuseEnabled } from "@/lib/observability/langfuse";
 import {
   ELR_DATE_SELECTION_DATASET,
-  ELR_MASTER_DATASET,
-  ELR_PROSE_CLAIMS_DATASET,
+  ELR_GOLD_TENANT,
+  ELR_SLICE_NAMES,
+  elrDatasetNameForTenant,
+  elrGoldDatasetName,
+  elrSliceDatasetNamesForTenant,
+  elrTenantSlug,
   type ElrEvalItemInput,
   type ElrExtractedDraft,
+  type ElrSliceName,
 } from "@/lib/eval/elr/types";
 import {
   databaseHostFromUrl,
@@ -52,6 +58,17 @@ config({ path: ".env.local", override: true });
 const here = path.dirname(fileURLToPath(import.meta.url));
 const LOCAL_LABELS = path.join(here, "elr-labels.local.json");
 
+function currentTenantSlug(): string {
+  return elrTenantSlug(
+    process.env.ANDREI_CUSTOMER?.trim() ||
+      process.env.NEXT_PUBLIC_ANDREI_CUSTOMER?.trim()
+  );
+}
+
+function tenantsForCli(): string[] {
+  return [...new Set([ELR_GOLD_TENANT, currentTenantSlug()])];
+}
+
 function printTarget(): void {
   const host = databaseHostFromUrl(process.env.DATABASE_URL);
   const customer =
@@ -60,6 +77,11 @@ function printTarget(): void {
     "(unset)";
   console.log(`database host: ${host}`);
   console.log(`ANDREI_CUSTOMER: ${customer}`);
+  console.log(
+    `Langfuse datasets: ${tenantsForCli()
+      .flatMap((tenant) => elrSliceDatasetNamesForTenant(tenant))
+      .join(", ")}`
+  );
   if (looksLikeNeonHost(host)) {
     console.log(
       "warning: DATABASE_URL host looks like Neon. Backfill --write will copy from that database; default stays dry-run."
@@ -100,28 +122,30 @@ async function langfuseClient() {
   return new LangfuseClient();
 }
 
+function datasetDescription(slice: ElrSliceName, tenant: string): string {
+  const kind =
+    slice === ELR_DATE_SELECTION_DATASET
+      ? "ELR date-bearing drafts"
+      : "ELR narrative drafts";
+  return `${kind} for tenant ${tenant} only — do not mix packs. Seeds until human_verified.`;
+}
+
 async function ensureDatasets(): Promise<void> {
   const client = await langfuseClient();
-  for (const name of [
-    ELR_MASTER_DATASET,
-    ELR_DATE_SELECTION_DATASET,
-    ELR_PROSE_CLAIMS_DATASET,
-  ]) {
-    try {
-      await client.api.datasets.create({
-        name,
-        description:
-          name === ELR_MASTER_DATASET
-            ? "Master ELR eval set. Slice with metadata — date vs prose are views, not separate capture pipelines."
-            : name === ELR_DATE_SELECTION_DATASET
-            ? "ELR date-bearing drafts. Seeds until human_verified."
-            : "ELR narrative drafts. Seeds until human_verified.",
-      });
-      console.log(`created Langfuse dataset ${name}`);
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      if (!/already exists|409|conflict/i.test(message)) throw err;
-      console.log(`Langfuse dataset ${name} already exists`);
+  for (const tenant of tenantsForCli()) {
+    for (const slice of ELR_SLICE_NAMES) {
+      const name = elrDatasetNameForTenant(slice, tenant);
+      try {
+        await client.api.datasets.create({
+          name,
+          description: datasetDescription(slice, tenant),
+        });
+        console.log(`created Langfuse dataset ${name}`);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        if (!/already exists|409|conflict/i.test(message)) throw err;
+        console.log(`Langfuse dataset ${name} already exists`);
+      }
     }
   }
   await client.flush();
@@ -139,12 +163,14 @@ async function syncGold(cases: ElrGoldCase[]): Promise<void> {
       titlePageDates: entry.input.titlePageDates,
     };
     await client.dataset.createItem({
-      datasetName: entry.dataset,
+      datasetName: elrGoldDatasetName(entry.dataset),
       id: entry.id,
       input,
       expectedOutput: entry.expected,
       metadata: {
         modelOutput: entry.modelOutput,
+        tenant: ELR_GOLD_TENANT,
+        slice: entry.dataset,
         captureReason: "gold",
         reviewStatus: entry.reviewStatus,
         labelledBy: entry.labelledBy,
@@ -160,11 +186,10 @@ async function syncGold(cases: ElrGoldCase[]): Promise<void> {
 
 async function listDatasets(): Promise<void> {
   const client = await langfuseClient();
-  for (const name of [
-    ELR_MASTER_DATASET,
-    ELR_DATE_SELECTION_DATASET,
-    ELR_PROSE_CLAIMS_DATASET,
-  ]) {
+  const names = tenantsForCli().flatMap((tenant) =>
+    elrSliceDatasetNamesForTenant(tenant)
+  );
+  for (const name of names) {
     try {
       const dataset = await client.dataset.get(name);
       const count = Array.isArray(dataset.items) ? dataset.items.length : 0;
@@ -274,10 +299,8 @@ async function runExperiment(cases: ElrGoldCase[]): Promise<void> {
   const client = new LangfuseClient();
   const runName = `elr-eval-${new Date().toISOString().slice(0, 19)}`;
   try {
-    for (const datasetName of [
-      ELR_DATE_SELECTION_DATASET,
-      ELR_PROSE_CLAIMS_DATASET,
-    ]) {
+    for (const slice of ELR_SLICE_NAMES) {
+      const datasetName = elrGoldDatasetName(slice);
       const dataset = await client.dataset.get(datasetName);
       await dataset.runExperiment({
         name: datasetName,
@@ -413,9 +436,13 @@ async function main(): Promise<void> {
     console.log(
       `judge: ${ELR_JUDGE_MODEL_SPEC.provider}/${ELR_JUDGE_MODEL_SPEC.modelId}`
     );
-    console.log(`capture env ELR_DATASET_CAPTURE=${process.env.ELR_DATASET_CAPTURE ?? "(unset)"}`);
+    console.log(
+      "capture: always on when Langfuse keys exist (no ELR_DATASET_CAPTURE kill switch)"
+    );
     for (const entry of ELR_GOLD_CASES) {
-      console.log(`  ${entry.dataset.padEnd(22)} ${entry.id}`);
+      console.log(
+        `  ${elrGoldDatasetName(entry.dataset).padEnd(28)} ${entry.id}`
+      );
     }
     console.log("commands: --setup --sync-gold | --judge --calibrate | --backfill | --list");
     return;
