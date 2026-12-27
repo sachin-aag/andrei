@@ -1,9 +1,10 @@
 /**
- * ELR dataset capture. Always on when Langfuse keys exist. Runs in
- * `after()` / fire-and-forget — never throws to the chat or comment route.
- * Writes tenant-scoped datasets (`elr-date-selection-mj`). Traces are seeds,
- * not ground truth: `expectedOutput` stays empty until a verified gold item
- * is synced. Do not call this on every autosave.
+ * Suggestion-draft capture for every document type. Always on when Langfuse
+ * keys exist. Runs in `after()` / fire-and-forget — never throws to the chat
+ * or comment route. Writes tenant-scoped datasets (`elr-date-selection-mj`).
+ * Traces are seeds, not ground truth: `expectedOutput` stays empty until a
+ * verified gold item is synced. Do not sample on every autosave — autosave
+ * only records a heavy edit of an open AI draft.
  */
 
 import { LangfuseClient } from "@langfuse/client";
@@ -14,7 +15,6 @@ import { resolveCustomerId } from "@/lib/customers/resolve";
 import {
   datasetForDraft,
   ELR_DATE_SELECTION_DATASET,
-  ELR_DOCUMENT_TYPE,
   ELR_PROSE_CLAIMS_DATASET,
   elrDatasetNameForTenant,
   type ElrCaptureReason,
@@ -36,9 +36,9 @@ import { redactElrValue } from "./redact";
 
 const DATASET_DESCRIPTIONS: Record<string, string> = {
   [ELR_DATE_SELECTION_DATASET]:
-    "ELR date-bearing drafts (qualification / PRQ / calibration dates). Seeds from accepted, dismissed, heavily edited, or sampled turns — not ground truth until review_status is human_verified.",
+    "Date-bearing drafts (ELR qualification / PRQ / calibration dates, and other identity/table dates). Seeds from accepted, dismissed, heavily edited, or sampled turns — not ground truth until review_status is human_verified.",
   [ELR_PROSE_CLAIMS_DATASET]:
-    "ELR narrative drafts (assessments, conclusions, overclaim class). Seeds from accepted, dismissed, heavily edited, or sampled turns — not ground truth until review_status is human_verified.",
+    "Narrative drafts (assessments, conclusions, overclaim class) across document types. Seeds from accepted, dismissed, heavily edited, or sampled turns — not ground truth until review_status is human_verified.",
 };
 
 export function tenantIdFromEnv(): string {
@@ -293,7 +293,6 @@ export function planTurnCaptures(
   params: CaptureTurnParams,
   options?: { sampleRate?: number }
 ): ElrCaptureItem[] {
-  if (params.documentType !== ELR_DOCUMENT_TYPE) return [];
   const sampleRate = options?.sampleRate ?? elrDatasetSampleRate();
   const titlePageDates = titlePageDatesFromMetadata(params.reportMetadata);
   const thisTurn = extractDraftsFromChatParts(params.parts);
@@ -387,7 +386,6 @@ export async function captureElrChatTurn(
   params: CaptureTurnParams
 ): Promise<void> {
   try {
-    if (params.documentType !== ELR_DOCUMENT_TYPE) return;
     const items = planTurnCaptures(params);
     for (const item of items) {
       await upsertElrDatasetItem(item);
@@ -424,7 +422,6 @@ export type CaptureOutcomeParams = {
 export function planOutcomeCapture(
   params: CaptureOutcomeParams
 ): ElrCaptureItem | null {
-  if (params.documentType !== ELR_DOCUMENT_TYPE) return null;
   if (
     params.decision === "dismissed" &&
     isNonUserDismissal(params.resolutionContent ?? params.commentContent)

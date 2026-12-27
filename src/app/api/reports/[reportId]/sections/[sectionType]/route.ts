@@ -22,7 +22,6 @@ import {
   findLatestTracedAssistantTurn,
   scoreTargetFromProducer,
 } from "@/lib/eval/elr/producer";
-import { ELR_DOCUMENT_TYPE } from "@/lib/eval/elr/types";
 import {
   logWorkspaceLoadServer,
   WORKSPACE_LOAD_ID_HEADER,
@@ -78,8 +77,8 @@ async function saveSection(
   });
 
   const shouldScoreEditedAfter = llmAuthorship.wasLlmAuthored;
-  const shouldCaptureElr = report.documentType === ELR_DOCUMENT_TYPE;
-  if (shouldScoreEditedAfter || shouldCaptureElr) {
+  const shouldCaptureDrafts = isLangfuseEnabled();
+  if (shouldScoreEditedAfter || shouldCaptureDrafts) {
     after(async () => {
       if (shouldScoreEditedAfter) {
         const producer = await findLatestTracedAssistantTurn({ reportId });
@@ -98,7 +97,7 @@ async function saveSection(
         });
         await flushLangfuseScores();
       }
-      if (shouldCaptureElr) {
+      if (shouldCaptureDrafts) {
         await captureElrSectionSave({
           documentType: report.documentType,
           reportId,

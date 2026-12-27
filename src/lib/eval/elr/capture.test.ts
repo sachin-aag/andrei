@@ -27,19 +27,20 @@ const tablePart = (suggestionId: string) => ({
   },
 });
 
+const definePart = (suggestionId: string) => ({
+  type: "tool-draft_field",
+  state: "output-available",
+  output: {
+    status: "drafted",
+    suggestionId,
+    section: "define",
+    targetField: "narrative",
+    summary: "problem statement",
+  },
+});
+
 describe("planTurnCaptures", () => {
-  it("skips non-ELR reports and turns with no drafts", () => {
-    expect(
-      planTurnCaptures({
-        documentType: "investigation_report",
-        reportId: "r1",
-        sessionId: "s1",
-        userRequest: "fill PQ",
-        parts: [tablePart("sug-1")],
-        comments: [],
-        sections: {},
-      })
-    ).toEqual([]);
+  it("skips turns with no drafts", () => {
     expect(
       planTurnCaptures({
         documentType: "equipment_lifecycle_report",
@@ -51,6 +52,41 @@ describe("planTurnCaptures", () => {
         sections: {},
       })
     ).toEqual([]);
+  });
+
+  it("captures investigation drafts into the tenant prose dataset", () => {
+    const items = planTurnCaptures(
+      {
+        documentType: "investigation_report",
+        reportId: "r1",
+        sessionId: "s1",
+        userRequest: "draft Define",
+        parts: [definePart("sug-define")],
+        tenant: "demo",
+        comments: [
+          {
+            id: "sug-define",
+            section: "define",
+            contentPath: "narrative",
+            content: JSON.stringify({
+              insertText: "The batch failed in-process control.",
+            }),
+            status: "open",
+            kind: "ai_fix",
+          },
+        ],
+        sections: {},
+      },
+      { sampleRate: 1 }
+    );
+    expect(items).toHaveLength(1);
+    expect(items[0]?.datasetName).toBe(
+      elrDatasetNameForTenant(ELR_PROSE_CLAIMS_DATASET, "demo")
+    );
+    expect(items[0]?.metadata.documentType).toBe("investigation_report");
+    expect(items[0]?.metadata.section).toBe("define");
+    expect(items[0]?.metadata.captureReason).toBe("sampled");
+    expect(items[0]?.metadata.tenant).toBe("demo");
   });
 
   it("samples a date-bearing table draft into elr-date-selection-mj", () => {
@@ -224,6 +260,24 @@ describe("planOutcomeCapture", () => {
     expect(mj?.datasetName).toBe("elr-date-selection-mj");
     expect(demo?.datasetName).toBe("elr-date-selection-demo");
     expect(mj?.datasetName).not.toBe(demo?.datasetName);
+  });
+
+  it("captures an investigation accept into the tenant prose dataset", () => {
+    const item = planOutcomeCapture({
+      documentType: "investigation_report",
+      reportId: "r1",
+      suggestionId: "sug-define",
+      section: "define",
+      contentPath: "narrative",
+      commentContent: JSON.stringify({
+        insertText: "The batch failed in-process control.",
+      }),
+      decision: "accepted",
+      tenant: "demo",
+    });
+    expect(item?.datasetName).toBe("elr-prose-claims-demo");
+    expect(item?.metadata.documentType).toBe("investigation_report");
+    expect(item?.metadata.captureReason).toBe("accepted");
   });
 });
 

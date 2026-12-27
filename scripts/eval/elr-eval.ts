@@ -7,10 +7,10 @@
  *   pnpm elr-eval -- --backfill
  *   pnpm elr-eval -- --backfill --write
  *
- * Default is dry-run. Live capture in the app is always on (no env kill
- * switch). `--backfill --write` copies historical customer drafts into
- * tenant-scoped Langfuse datasets — operator choice. `--experiment` uploads
- * judge scores only when ELR_JUDGE_UPLOAD=true.
+ * Default is dry-run. Live capture in the app is always on for every
+ * document type (no env kill switch). `--backfill --write` copies historical
+ * customer drafts into tenant-scoped Langfuse datasets — operator choice.
+ * `--experiment` uploads judge scores only when ELR_JUDGE_UPLOAD=true.
  *
  * Judge: Gemini 4 Neon (`ELR_JUDGE_MODEL_SPEC`). Coding agent: Grok 4.6
  * (`ELR_CODING_MODEL_SPEC`) — not called from this script.
@@ -347,24 +347,24 @@ async function runBackfill(write: boolean): Promise<void> {
   }
   const { db } = await import("@/db");
   const { comments, reports } = await import("@/db/schema");
-  const { eq, inArray } = await import("drizzle-orm");
+  const { inArray } = await import("drizzle-orm");
   const { draftTextFromCommentContent } = await import("@/lib/eval/elr/drafts");
   const { isNonUserDismissal, planOutcomeCapture } = await import(
     "@/lib/eval/elr/capture"
   );
   const { upsertElrDatasetItem } = await import("@/lib/eval/elr/capture");
 
-  const elrReports = await db
+  const allReports = await db
     .select({
       id: reports.id,
       documentNo: reports.documentNo,
       metadata: reports.metadata,
+      documentType: reports.documentType,
     })
-    .from(reports)
-    .where(eq(reports.documentType, "equipment_lifecycle_report"));
-  const reportById = new Map(elrReports.map((row) => [row.id, row]));
-  if (elrReports.length === 0) {
-    console.log("backfill: 0 ELR reports on this database.");
+    .from(reports);
+  const reportById = new Map(allReports.map((row) => [row.id, row]));
+  if (allReports.length === 0) {
+    console.log("backfill: 0 reports on this database.");
     return;
   }
 
@@ -402,7 +402,7 @@ async function runBackfill(write: boolean): Promise<void> {
     }
     const decision = row.status === "resolved" ? "accepted" : "dismissed";
     const item = planOutcomeCapture({
-      documentType: "equipment_lifecycle_report",
+      documentType: report.documentType,
       reportId: row.reportId,
       documentNo: report.documentNo,
       reportMetadata: report.metadata,
@@ -419,7 +419,7 @@ async function runBackfill(write: boolean): Promise<void> {
     }
   }
   console.log(
-    `backfill ${write ? "wrote" : "dry-run"}: ${wouldWrite} item(s), skipped ${skippedOpen} open, ${skippedNonUser} already_present/superseded, ${empty} empty, ${elrReports.length} ELR report(s).`
+    `backfill ${write ? "wrote" : "dry-run"}: ${wouldWrite} item(s), skipped ${skippedOpen} open, ${skippedNonUser} already_present/superseded, ${empty} empty, ${allReports.length} report(s).`
   );
   if (!write) {
     console.log("Pass --write to ingest those items (copies customer drafts).");

@@ -19,7 +19,7 @@ pnpm sample-eval-report   # bulk AI evaluation of sample DOCXs → HTML report (
 pnpm retrieval-eval       # attachment retrieval gold cases (default --dry-run; --from-gcs CI download+ingest+judge, generate if GCS stale; --live local PDFs; --report-id skip ingest)
 pnpm retrieval-eval:upload # laptop ADC only: write synthetic eval PDFs to RETRIEVAL_EVAL_GCS_BUCKET (CI never uploads)
 pnpm chat-eval            # chat quality floor (default --dry-run; --replay no LLM; --sync / --experiment push to Langfuse when keys exist)
-pnpm elr-eval             # ELR date/prose evals (default --dry-run; --setup --sync-gold; --judge --calibrate; --backfill; --experiment needs ELR_JUDGE_UPLOAD)
+pnpm elr-eval             # date/prose evals (capture all docs; gold/judge ELR; default --dry-run; --setup --sync-gold; --judge --calibrate; --backfill; --experiment needs ELR_JUDGE_UPLOAD)
 pnpm soak:pdf-ingest      # local PDF extract soak (Vertex; no DB/GCS writes)
 pnpm standup-customer -- status --slug ami  # new-tenant checklist (docs/whitelabel-vercel-deploy.md#add-a-customer)
 ```

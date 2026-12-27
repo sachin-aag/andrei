@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "@/db";
 import { getCurrentUser } from "@/lib/auth/session";
 import { tryRecordManualDocumentRevision } from "@/lib/document-revisions/snapshot";
+import { captureElrSectionSave } from "@/lib/eval/elr/capture-runtime";
 import { PATCH } from "@/app/api/reports/[reportId]/sections/[sectionType]/route";
 
 vi.mock("@/db", () => ({
@@ -52,6 +53,20 @@ vi.mock("@/lib/eval/elr/producer", () => ({
   findLatestTracedAssistantTurn: vi.fn(),
   scoreTargetFromProducer: vi.fn(() => ({ sessionId: "report-1" })),
 }));
+
+vi.mock("@/lib/observability/langfuse", () => ({
+  isLangfuseEnabled: vi.fn(() => true),
+}));
+
+vi.mock("next/server", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("next/server")>();
+  return {
+    ...actual,
+    after: (task: () => unknown) => {
+      void task();
+    },
+  };
+});
 
 const engineer = {
   id: "engineer-1",
@@ -179,6 +194,15 @@ describe("PATCH /api/reports/[reportId]/sections/[sectionType]", () => {
           summary: "Edited define",
         })
       );
+      await vi.waitFor(() => {
+        expect(captureElrSectionSave).toHaveBeenCalledWith(
+          expect.objectContaining({
+            documentType: "investigation_report",
+            reportId: "report-1",
+            section: "define",
+          })
+        );
+      });
     }
   );
 

@@ -1,17 +1,17 @@
 # ELR eval infrastructure
 
-Two Langfuse datasets per tenant plus a Gemini 4 Neon judge for Equipment
-Lifecycle Report drafts. Live capture is always on when Langfuse keys exist
-(no env kill switch). The live MJ chat model stays Gemini. The coding agent
-for this job is Grok 4.6 (`ELR_CODING_MODEL_SPEC`) — it is not called from
-the judge.
+Two Langfuse datasets per tenant plus a Gemini 4 Neon judge. Live capture
+runs for **every document type** when Langfuse keys exist (no env kill
+switch). Gold cases and the judge stay ELR / SOP/DP/QA/014. The live MJ
+chat model stays Gemini. The coding agent for this job is Grok 4.6
+(`ELR_CODING_MODEL_SPEC`) — it is not called from the judge.
 
 ## Datasets
 
 | Name | Item |
 |------|------|
-| `elr-date-selection-{tenant}` | One date-bearing draft (identity fields or F10 table dates) |
-| `elr-prose-claims-{tenant}` | One narrative / assessment draft |
+| `elr-date-selection-{tenant}` | One date-bearing draft (ELR identity / F10 table dates) |
+| `elr-prose-claims-{tenant}` | One narrative / assessment draft (any document type) |
 
 `{tenant}` is the pack id (`mj`, `demo`, `convergent`, `3xper`, `ami`). MJ
 production and MJ preview both write `…-mj`. A demo deploy never shares an
@@ -20,7 +20,7 @@ eval set with MJ. Public gold syncs only into the MJ datasets.
 The unit is a **suggestion**, not a whole chat turn. Traces are seeds:
 `expectedOutput` stays empty until a gold item is synced. `sourceTraceId`
 points at the producing assistant turn when `chat_messages.metadata.traceId`
-is stored.
+is stored. `metadata.documentType` records which form produced the draft.
 
 ## Criteria
 
@@ -70,9 +70,9 @@ Langfuse keys, capture is a no-op. Do not put the judge on
 
 ## Capture signals
 
-Always on for `equipment_lifecycle_report` when Langfuse keys exist.
-Pattern-based PII redaction (email, phone, signature labels, optional
-workspace names) on ingest. Existing production chat traces are unchanged.
+Always on for every document type when Langfuse keys exist. Pattern-based
+PII redaction (email, phone, signature labels, optional workspace names) on
+ingest. Existing production chat traces are unchanged.
 
 - Accept / user dismiss (comment PATCH / DELETE)
 - Heavy edit: open AI draft vs live field after a later chat turn or section save
@@ -85,23 +85,23 @@ producing chat session, then the report id (inline `/suggestions`).
 
 ## Langfuse testing (preview vs main)
 
-ELR is MJ-only. Demo / Convergent / Ami / 3xper previews have no ELR form,
-so they cannot exercise capture. Use the **MJ preview** for product checks.
-Judge CLI and gold sync are laptop commands (Vertex + Langfuse keys), not
-the Vercel preview UI.
+Capture works on any pack preview (demo investigation, MJ ELR, and so on).
+Gold sync and the Neon judge are laptop commands (Vertex + Langfuse keys),
+not the Vercel preview UI. Public gold is MJ-only.
 
-**On MJ preview**
+**On any pack preview**
 
-1. Open an Equipment Lifecycle Report in Agent. Ask for a qualification
-   date fill and a calibration assessment. Apply one card, dismiss another,
-   and heavily edit a third then save the section. Chat and auto-save
-   should still complete — capture is fire-and-forget.
+1. Open a report in Agent (investigation on demo is enough). Ask for a
+   draft, apply one card, dismiss another, and heavily edit a third then
+   save the section. Chat and auto-save should still complete — capture is
+   fire-and-forget.
 2. If this preview has Langfuse keys, new items appear in
-   `elr-date-selection-mj` / `elr-prose-claims-mj` as `unreviewed` seeds
-   (not gold). They must not land in an unscoped `elr-date-selection` or
-   a `…-demo` dataset.
-3. Open a non-ELR report (Investigation Report DP) and apply a suggestion —
-   no ELR dataset item.
+   `elr-date-selection-{tenant}` / `elr-prose-claims-{tenant}` as
+   `unreviewed` seeds (not gold). Demo traffic must land in `…-demo`, MJ
+   traffic in `…-mj`. They must not land in an unscoped `elr-date-selection`.
+3. On MJ, an Equipment Lifecycle Report date fill still lands in
+   `elr-date-selection-mj`; an investigation Define draft lands in
+   `elr-prose-claims-mj`. `metadata.documentType` distinguishes them.
 
 **Laptop (not preview, not production)**
 
@@ -122,9 +122,10 @@ the Vercel preview UI.
 
 Nothing in this PR *requires* waiting for main. Optional after merge:
 
-- Confirm a real MJ production ELR accept/dismiss shows up in the same
-  `…-mj` datasets (preview traffic is also tenant `mj`, so this is
-  volume/production-path confirmation, not a different eval bucket).
+- Confirm a real production accept/dismiss shows up in that pack’s
+  `{slice}-{tenant}` datasets (preview and production for the same pack
+  share the tenant slug, so this is volume/production-path confirmation,
+  not a different eval bucket).
 - `--backfill --write` against the production DB if you want historical
   accepts/dismisses as seeds. That copies customer drafts — operator choice.
 

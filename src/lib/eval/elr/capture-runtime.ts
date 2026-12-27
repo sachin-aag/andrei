@@ -1,18 +1,18 @@
 /**
- * DB-backed ELR capture helpers. Kept off the pure `capture.ts` planner so
- * unit tests do not load Postgres. Capture is always on for ELR reports
- * when Langfuse keys exist.
+ * DB-backed draft capture helpers. Kept off the pure `capture.ts` planner so
+ * unit tests do not load Postgres. Capture is always on for every document
+ * type when Langfuse keys exist.
  */
 
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { comments, reportSections } from "@/db/schema";
+import { isLangfuseEnabled } from "@/lib/observability/langfuse";
 import {
   captureElrChatTurn,
   planTurnCaptures,
   upsertElrDatasetItem,
 } from "./capture";
-import { ELR_DOCUMENT_TYPE } from "./types";
 
 type CaptureComments = Array<{
   id: string;
@@ -68,7 +68,7 @@ export async function captureElrChatTurnFromDb(params: {
   promptVersion?: string;
 }): Promise<void> {
   try {
-    if (params.documentType !== ELR_DOCUMENT_TYPE) return;
+    if (!isLangfuseEnabled()) return;
     const loaded = await loadElrCaptureContext(params.reportId);
     await captureElrChatTurn({
       ...params,
@@ -93,7 +93,7 @@ export async function captureElrSectionSave(params: {
   sectionContent: unknown;
 }): Promise<void> {
   try {
-    if (params.documentType !== ELR_DOCUMENT_TYPE) return;
+    if (!isLangfuseEnabled()) return;
     const loaded = await loadElrCaptureContext(params.reportId);
     const items = planTurnCaptures(
       {

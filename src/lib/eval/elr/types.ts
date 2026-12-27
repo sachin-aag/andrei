@@ -57,6 +57,7 @@ export function elrSliceDatasetNamesForTenant(
   );
 }
 
+/** Gold cases and the Neon judge stay ELR-specific. Live capture is all types. */
 export const ELR_DOCUMENT_TYPE = "equipment_lifecycle_report";
 
 export const ELR_CRITERIA = [
