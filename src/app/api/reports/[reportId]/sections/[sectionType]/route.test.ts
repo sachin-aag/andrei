@@ -3,7 +3,10 @@ import { db } from "@/db";
 import { getCurrentUser } from "@/lib/auth/session";
 import { tryRecordManualDocumentRevision } from "@/lib/document-revisions/snapshot";
 import { captureElrSectionSave } from "@/lib/eval/elr/capture-runtime";
-import { PATCH } from "@/app/api/reports/[reportId]/sections/[sectionType]/route";
+import {
+  PATCH,
+  POST,
+} from "@/app/api/reports/[reportId]/sections/[sectionType]/route";
 
 vi.mock("@/db", () => ({
   db: {
@@ -200,11 +203,41 @@ describe("PATCH /api/reports/[reportId]/sections/[sectionType]", () => {
             documentType: "investigation_report",
             reportId: "report-1",
             section: "define",
+            flush: "coalesced",
           })
         );
       });
     }
   );
+
+  it("flushes section-save capture immediately on POST (sendBeacon)", async () => {
+    vi.mocked(getCurrentUser).mockResolvedValueOnce(engineer);
+    mockReportSelect("draft");
+    mockExistingSectionSelect();
+    mockSectionUpdate();
+
+    const response = await POST(
+      new Request("http://localhost/api/reports/report-1/sections/define", {
+        method: "POST",
+        body: JSON.stringify({ content: { narrative: "Updated narrative" } }),
+      }),
+      {
+        params: Promise.resolve({ reportId: "report-1", sectionType: "define" }),
+      }
+    );
+
+    expect(response.status).toBe(200);
+    await vi.waitFor(() => {
+      expect(captureElrSectionSave).toHaveBeenCalledWith(
+        expect.objectContaining({
+          documentType: "investigation_report",
+          reportId: "report-1",
+          section: "define",
+          flush: "immediate",
+        })
+      );
+    });
+  });
 
   it.each(["draft", "feedback", "approved"] as const)(
     "returns 403 when a manager tries to save a %s report",

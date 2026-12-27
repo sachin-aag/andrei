@@ -4,9 +4,12 @@ vi.mock("@/db", () => ({ db: {} }));
 
 import {
   applyProducerToCaptureItem,
+  applyProducersFromTurns,
   isNonUserDismissal,
   planOutcomeCapture,
+  planSectionSaveCaptures,
   planTurnCaptures,
+  sectionSaveCaptureFingerprint,
   titlePageDatesFromMetadata,
 } from "./capture";
 import { shouldRecordSuggestionDecision } from "./record-decision";
@@ -427,6 +430,185 @@ describe("planTurnCaptures", () => {
     expect(items[0]?.metadata.modelOutput).toBe(original);
     expect(items[0]?.metadata.editedText).toContain("[REDACTED_EMAIL]");
     expect(items[0]?.metadata.editedText).not.toContain("qa@example.com");
+  });
+});
+
+describe("planSectionSaveCaptures", () => {
+  const rewritten = (text: string) => ({
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [{ type: "text", text }],
+      },
+    ],
+  });
+
+  it("captures only comments in the saved section", () => {
+    const items = planSectionSaveCaptures({
+      documentType: "investigation_report",
+      reportId: "r1",
+      section: "define",
+      sectionContent: rewritten(
+        "The filling line stopped after the in-process check failed."
+      ),
+      tenant: "demo",
+      comments: [
+        {
+          id: "sug-define",
+          section: "define",
+          contentPath: "narrative",
+          content: JSON.stringify({
+            insertText:
+              "Zero product scrap was attributed to instrument calibration drift.",
+          }),
+          status: "open",
+          kind: "ai_fix",
+        },
+        {
+          id: "sug-measure",
+          section: "measure",
+          contentPath: "narrative",
+          content: JSON.stringify({
+            insertText:
+              "Zero product scrap was attributed to instrument calibration drift.",
+          }),
+          status: "open",
+          kind: "ai_fix",
+        },
+      ],
+    });
+    expect(items).toHaveLength(1);
+    expect(items[0]?.suggestionId).toBe("sug-define");
+    expect(items[0]?.metadata.section).toBe("define");
+  });
+
+  it("ignores edited suggestions in other sections even when their content is present", () => {
+    const items = planSectionSaveCaptures({
+      documentType: "investigation_report",
+      reportId: "r1",
+      section: "define",
+      sectionContent: rewritten("Define section is still the original draft."),
+      tenant: "demo",
+      comments: [
+        {
+          id: "sug-measure",
+          section: "measure",
+          contentPath: "narrative",
+          content: JSON.stringify({
+            insertText:
+              "Zero product scrap was attributed to instrument calibration drift.",
+          }),
+          status: "open",
+          kind: "ai_fix",
+        },
+      ],
+    });
+    expect(items).toEqual([]);
+  });
+});
+
+describe("applyProducersFromTurns", () => {
+  it("overlays N items from one in-memory turn list", () => {
+    const planned = planSectionSaveCaptures({
+      documentType: "investigation_report",
+      reportId: "report-1",
+      section: "improve",
+      tenant: "mj",
+      comments: [
+        {
+          id: "sug-a",
+          section: "improve",
+          contentPath: "narrative",
+          content: JSON.stringify({
+            insertText:
+              "Zero product scrap was attributed to instrument calibration drift.",
+          }),
+          status: "open",
+          kind: "ai_fix",
+        },
+        {
+          id: "sug-b",
+          section: "improve",
+          contentPath: "narrative",
+          content: JSON.stringify({
+            insertText:
+              "The investigation concluded with unbroken traceability to the batch.",
+          }),
+          status: "open",
+          kind: "ai_fix",
+        },
+      ],
+      sectionContent: {
+        type: "doc",
+        content: [
+          {
+            type: "paragraph",
+            content: [
+              {
+                type: "text",
+                text: "The six calibration records list no out-of-tolerance result.",
+              },
+            ],
+          },
+        ],
+      },
+    });
+    expect(planned).toHaveLength(2);
+
+    const outputPart = (suggestionId: string) => ({
+      type: "tool-draft_field",
+      state: "output-available",
+      output: {
+        status: "drafted",
+        suggestionId,
+        section: "improve",
+        targetField: "narrative",
+      },
+    });
+    const enriched = applyProducersFromTurns(
+      planned,
+      [
+        {
+          id: "msg-a",
+          sessionId: "chat-a",
+          parts: [outputPart("sug-a")],
+          metadata: {
+            traceId: "trace-a",
+            modelId: "gemini-3.7-flash",
+            promptVersion: "chat-v100",
+          },
+          createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        },
+        {
+          id: "msg-b",
+          sessionId: "chat-b",
+          parts: [outputPart("sug-b")],
+          metadata: {
+            traceId: "trace-b",
+            modelId: "gemini-3.7-flash",
+            promptVersion: "chat-v101",
+          },
+          createdAt: new Date("2026-01-02T00:00:00.000Z"),
+        },
+      ],
+      "report-1"
+    );
+    expect(enriched.map((item) => item.metadata.chatSessionId)).toEqual([
+      "chat-a",
+      "chat-b",
+    ]);
+    expect(enriched.map((item) => item.sourceTraceId)).toEqual([
+      "trace-a",
+      "trace-b",
+    ]);
+    expect(enriched.map((item) => item.metadata.modelId)).toEqual([
+      "gemini-3.7-flash",
+      "gemini-3.7-flash",
+    ]);
+    expect(
+      sectionSaveCaptureFingerprint(planned)
+    ).toBe(sectionSaveCaptureFingerprint(planned));
   });
 });
 

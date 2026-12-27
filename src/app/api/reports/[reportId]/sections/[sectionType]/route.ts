@@ -105,6 +105,7 @@ async function saveSection(
           reportMetadata: report.metadata,
           section: sectionType,
           sectionContent: content,
+          flush: req.method === "POST" ? "immediate" : "coalesced",
         });
       }
     });

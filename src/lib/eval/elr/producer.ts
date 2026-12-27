@@ -105,18 +105,45 @@ export function scoreTargetFromProducer(input: {
   };
 }
 
+/** Newest assistant turns loaded for in-memory producer match (section save). */
+export const ASSISTANT_TURN_LOOKUP_LIMIT = 64;
+
+const assistantTurnColumns = {
+  id: chatMessages.id,
+  sessionId: chatMessages.sessionId,
+  parts: chatMessages.parts,
+  metadata: chatMessages.metadata,
+  createdAt: chatMessages.createdAt,
+} as const;
+
+/**
+ * One bounded select of assistant turns for the report. Section-save capture
+ * matches suggestion ids in memory via {@link latestProducerFromTurns} instead
+ * of an N+1 `parts::text LIKE` per item.
+ */
+export async function listAssistantTurnsForReport(input: {
+  reportId: string;
+  limit?: number;
+}): Promise<ChatAssistantTurnLookup[]> {
+  return db
+    .select(assistantTurnColumns)
+    .from(chatMessages)
+    .where(
+      and(
+        eq(chatMessages.reportId, input.reportId),
+        eq(chatMessages.role, "assistant")
+      )
+    )
+    .orderBy(desc(chatMessages.createdAt))
+    .limit(input.limit ?? ASSISTANT_TURN_LOOKUP_LIMIT);
+}
+
 export async function findProducerForSuggestion(input: {
   reportId: string;
   suggestionId: string;
 }): Promise<ChatAssistantTurnLookup | null> {
   const rows = await db
-    .select({
-      id: chatMessages.id,
-      sessionId: chatMessages.sessionId,
-      parts: chatMessages.parts,
-      metadata: chatMessages.metadata,
-      createdAt: chatMessages.createdAt,
-    })
+    .select(assistantTurnColumns)
     .from(chatMessages)
     .where(
       and(

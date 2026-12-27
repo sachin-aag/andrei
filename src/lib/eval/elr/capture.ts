@@ -5,9 +5,9 @@
  * Traces are seeds, not ground truth: `expectedOutput` stays empty until a
  * verified gold item is synced. Do not sample on every autosave — autosave
  * records a heavy edit of an open AI draft, or a post-accept edit of a
- * resolved draft (live field vs `suggestionIntent`, else `isHeavyEdit`).
- * Human-edited text lives on `metadata.editedText`; `modelOutput` stays the
- * original AI draft.
+ * resolved draft (live field vs `suggestionIntent`, else `isHeavyEdit`) —
+ * scoped to the saved section, not the whole report. Human-edited text lives
+ * on `metadata.editedText`; `modelOutput` stays the original AI draft.
  */
 
 import { LangfuseClient } from "@langfuse/client";
@@ -37,6 +37,13 @@ import {
   sampleById,
 } from "./drafts";
 import { redactElrValue } from "./redact";
+import {
+  latestProducerFromTurns,
+  modelIdFromMetadata,
+  promptVersionFromMetadata,
+  scoreTargetFromProducer,
+  type ChatAssistantTurnLookup,
+} from "./producer";
 
 const DATASET_DESCRIPTIONS: Record<string, string> = {
   [ELR_DATE_SELECTION_DATASET]:
@@ -281,6 +288,48 @@ export function applyProducerToCaptureItem(
   };
 }
 
+export function sectionSaveCaptureFingerprint(
+  items: readonly ElrCaptureItem[]
+): string {
+  return items
+    .map((item) =>
+      [
+        item.suggestionId,
+        item.metadata.captureReason,
+        item.metadata.modelOutput ?? "",
+        item.metadata.editedText ?? "",
+      ].join("\0")
+    )
+    .toSorted()
+    .join("\n");
+}
+
+/**
+ * Overlay producing-turn ids from one in-memory assistant-turn list. Section
+ * save loads that list once; it does not query per suggestion.
+ */
+export function applyProducersFromTurns(
+  items: ElrCaptureItem[],
+  turns: readonly ChatAssistantTurnLookup[],
+  reportId: string
+): ElrCaptureItem[] {
+  return items.map((item) => {
+    const producer = latestProducerFromTurns(turns, item.suggestionId);
+    const target = scoreTargetFromProducer({
+      suggestionId: item.suggestionId,
+      reportId,
+      producer,
+    });
+    return applyProducerToCaptureItem(item, {
+      traceId: target.traceId,
+      chatSessionId: target.sessionId,
+      chatMessageId: target.chatMessageId,
+      modelId: modelIdFromMetadata(producer?.metadata),
+      promptVersion: promptVersionFromMetadata(producer?.metadata),
+    });
+  });
+}
+
 function appliedBaselineText(commentContent: string): string {
   const payload = parseAiFixCommentContent(commentContent);
   if (payload.suggestionIntent === undefined) return "";
@@ -448,6 +497,45 @@ export function planTurnCaptures(
   }
 
   return items;
+}
+
+/**
+ * Section autosave planner: only comments and content for `section`. Sample
+ * rate is 0 so this path never copies an unedited draft.
+ */
+export function planSectionSaveCaptures(params: {
+  documentType: string;
+  reportId: string;
+  documentNo?: string | null;
+  reportMetadata?: unknown;
+  section: string;
+  sectionContent: unknown;
+  comments: CaptureTurnParams["comments"];
+  knownNames?: readonly string[];
+  actorUserId?: string;
+  capturedAt?: string;
+  tenant?: string;
+}): ElrCaptureItem[] {
+  return planTurnCaptures(
+    {
+      documentType: params.documentType,
+      reportId: params.reportId,
+      documentNo: params.documentNo,
+      reportMetadata: params.reportMetadata,
+      sessionId: params.reportId,
+      userRequest: "",
+      parts: [],
+      comments: params.comments.filter(
+        (comment) => comment.section === params.section
+      ),
+      sections: { [params.section]: params.sectionContent },
+      knownNames: params.knownNames,
+      actorUserId: params.actorUserId,
+      capturedAt: params.capturedAt,
+      tenant: params.tenant,
+    },
+    { sampleRate: 0 }
+  );
 }
 
 export async function captureElrChatTurn(

@@ -83,9 +83,11 @@ ingest. Existing production chat traces are unchanged.
   `metadata.editedText`. `expectedOutput` stays empty until gold sync.
 - Sampled draft-producing turns at `ELR_DATASET_SAMPLE_RATE`
 - Skip `already_present` and `superseded_by:*` — not user dismissals
-- Section-save captures resolve the producing chat turn the same way
-  accept/dismiss do (`sourceTraceId`, `modelId`, `promptVersion`,
-  `chatSessionId`)
+- Section-save captures only the saved section (not sibling sections),
+  resolve the producing chat turn from one assistant-message lookup
+  (`sourceTraceId`, `modelId`, `promptVersion`, `chatSessionId`), and
+  coalesce PATCH autosaves (~2.5 min, skip unchanged payloads). Unload
+  POST / `sendBeacon` flushes a changed payload immediately.
 
 `suggestion_decision` and `user_edited_after` attach to the producing
 Langfuse trace when `traceId` is stored on the assistant row; otherwise the

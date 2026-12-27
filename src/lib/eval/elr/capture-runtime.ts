@@ -4,22 +4,23 @@
  * type when Langfuse keys exist.
  */
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { comments, reportSections } from "@/db/schema";
 import { isLangfuseEnabled } from "@/lib/observability/langfuse";
 import {
-  applyProducerToCaptureItem,
+  applyProducersFromTurns,
   captureElrChatTurn,
-  planTurnCaptures,
+  planSectionSaveCaptures,
+  sectionSaveCaptureFingerprint,
   upsertElrDatasetItem,
 } from "./capture";
+import { listAssistantTurnsForReport } from "./producer";
 import {
-  findProducerForSuggestion,
-  modelIdFromMetadata,
-  promptVersionFromMetadata,
-  scoreTargetFromProducer,
-} from "./producer";
+  recordSectionSaveCapture,
+  shouldSkipSectionSaveCapture,
+  type SectionSaveCaptureFlush,
+} from "./section-save-throttle";
 
 type CaptureComments = Array<{
   id: string;
@@ -30,20 +31,22 @@ type CaptureComments = Array<{
   kind: string;
 }>;
 
+const captureCommentColumns = {
+  id: comments.id,
+  section: comments.section,
+  contentPath: comments.contentPath,
+  content: comments.content,
+  status: comments.status,
+  kind: comments.kind,
+} as const;
+
 async function loadElrCaptureContext(reportId: string): Promise<{
   comments: CaptureComments;
   sections: Partial<Record<string, unknown>>;
 }> {
   const [commentRows, sectionRows] = await Promise.all([
     db
-      .select({
-        id: comments.id,
-        section: comments.section,
-        contentPath: comments.contentPath,
-        content: comments.content,
-        status: comments.status,
-        kind: comments.kind,
-      })
+      .select(captureCommentColumns)
       .from(comments)
       .where(eq(comments.reportId, reportId)),
     db
@@ -59,6 +62,16 @@ async function loadElrCaptureContext(reportId: string): Promise<{
     sections[row.section] = row.content;
   }
   return { comments: commentRows, sections };
+}
+
+async function loadSectionCaptureComments(
+  reportId: string,
+  section: string
+): Promise<CaptureComments> {
+  return db
+    .select(captureCommentColumns)
+    .from(comments)
+    .where(and(eq(comments.reportId, reportId), eq(comments.section, section)));
 }
 
 export async function captureElrChatTurnFromDb(params: {
@@ -90,9 +103,9 @@ export async function captureElrChatTurnFromDb(params: {
 /**
  * Section autosave: capture open AI drafts that the live field no longer
  * contains, and resolved drafts whose live field diverged after Apply.
- * Sample rate is 0 so this path never copies an unedited draft. Each item
- * is bound to the producing chat turn (trace / model / session), not the
- * report id.
+ * Scoped to `params.section` only. Sample rate is 0 so this path never copies
+ * an unedited draft. Producers come from one assistant-turn lookup, matched
+ * in memory. PATCH coalesces; POST (sendBeacon) flushes a changed payload.
  */
 export async function captureElrSectionSave(params: {
   documentType: string;
@@ -101,47 +114,48 @@ export async function captureElrSectionSave(params: {
   reportMetadata?: unknown;
   section: string;
   sectionContent: unknown;
+  flush?: SectionSaveCaptureFlush;
 }): Promise<void> {
   try {
     if (!isLangfuseEnabled()) return;
-    const loaded = await loadElrCaptureContext(params.reportId);
-    const items = planTurnCaptures(
-      {
-        documentType: params.documentType,
-        reportId: params.reportId,
-        documentNo: params.documentNo,
-        reportMetadata: params.reportMetadata,
-        sessionId: params.reportId,
-        userRequest: "",
-        parts: [],
-        comments: loaded.comments,
-        sections: {
-          ...loaded.sections,
-          [params.section]: params.sectionContent,
-        },
-      },
-      { sampleRate: 0 }
+    const commentsForSection = await loadSectionCaptureComments(
+      params.reportId,
+      params.section
     );
-    for (const item of items) {
-      const producer = await findProducerForSuggestion({
+    const items = planSectionSaveCaptures({
+      documentType: params.documentType,
+      reportId: params.reportId,
+      documentNo: params.documentNo,
+      reportMetadata: params.reportMetadata,
+      section: params.section,
+      sectionContent: params.sectionContent,
+      comments: commentsForSection,
+    });
+    if (items.length === 0) return;
+    const fingerprint = sectionSaveCaptureFingerprint(items);
+    const flush = params.flush ?? "coalesced";
+    if (
+      shouldSkipSectionSaveCapture({
         reportId: params.reportId,
-        suggestionId: item.suggestionId,
-      });
-      const target = scoreTargetFromProducer({
-        suggestionId: item.suggestionId,
-        reportId: params.reportId,
-        producer,
-      });
-      await upsertElrDatasetItem(
-        applyProducerToCaptureItem(item, {
-          traceId: target.traceId,
-          chatSessionId: target.sessionId,
-          chatMessageId: target.chatMessageId,
-          modelId: modelIdFromMetadata(producer?.metadata),
-          promptVersion: promptVersionFromMetadata(producer?.metadata),
-        })
-      );
+        section: params.section,
+        fingerprint,
+        flush,
+      })
+    ) {
+      return;
     }
+    const turns = await listAssistantTurnsForReport({
+      reportId: params.reportId,
+    });
+    const enriched = applyProducersFromTurns(items, turns, params.reportId);
+    for (const item of enriched) {
+      await upsertElrDatasetItem(item);
+    }
+    recordSectionSaveCapture({
+      reportId: params.reportId,
+      section: params.section,
+      fingerprint,
+    });
   } catch (err) {
     console.error("elr-eval: capture section save failed", err);
   }
