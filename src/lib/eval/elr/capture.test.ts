@@ -1,0 +1,233 @@
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/db", () => ({ db: {} }));
+
+import {
+  isNonUserDismissal,
+  planOutcomeCapture,
+  planTurnCaptures,
+  titlePageDatesFromMetadata,
+} from "./capture";
+import { shouldRecordSuggestionDecision } from "./record-decision";
+import {
+  ELR_DATE_SELECTION_DATASET,
+  ELR_PROSE_CLAIMS_DATASET,
+} from "./types";
+
+const tablePart = (suggestionId: string) => ({
+  type: "tool-edit_table",
+  state: "output-available",
+  output: {
+    status: "proposed",
+    suggestionId,
+    section: "elr_qualification",
+    targetField: "table",
+    summary: "PQ dates",
+  },
+});
+
+describe("planTurnCaptures", () => {
+  it("skips non-ELR reports and turns with no drafts", () => {
+    expect(
+      planTurnCaptures({
+        documentType: "investigation_report",
+        reportId: "r1",
+        sessionId: "s1",
+        userRequest: "fill PQ",
+        parts: [tablePart("sug-1")],
+        comments: [],
+        sections: {},
+      })
+    ).toEqual([]);
+    expect(
+      planTurnCaptures({
+        documentType: "equipment_lifecycle_report",
+        reportId: "r1",
+        sessionId: "s1",
+        userRequest: "what is PQ?",
+        parts: [{ type: "text", text: "looking it up" }],
+        comments: [],
+        sections: {},
+      })
+    ).toEqual([]);
+  });
+
+  it("samples a date-bearing table draft into elr-date-selection", () => {
+    const items = planTurnCaptures(
+      {
+        documentType: "equipment_lifecycle_report",
+        reportId: "r1",
+        documentNo: "ELR-25-PR-001",
+        reportMetadata: { lastPrqDate: "23/07/25" },
+        sessionId: "s1",
+        traceId: "trace-1",
+        userRequest: "fill the PQ row",
+        parts: [tablePart("sug-always")],
+        comments: [
+          {
+            id: "sug-always",
+            section: "elr_qualification",
+            contentPath: "table",
+            content: JSON.stringify({
+              insertText: "",
+              tableOperation: {
+                kind: "edit_cells",
+                tableIndex: 0,
+                cells: [{ row: 1, col: 4, insertText: "29/06/24" }],
+              },
+            }),
+            status: "open",
+            kind: "ai_fix",
+          },
+        ],
+        sections: {},
+      },
+      { sampleRate: 1 }
+    );
+    expect(items).toHaveLength(1);
+    expect(items[0]?.datasetName).toBe(ELR_DATE_SELECTION_DATASET);
+    expect(items[0]?.metadata.slice).toBe(ELR_DATE_SELECTION_DATASET);
+    expect(items[0]?.metadata.captureReason).toBe("sampled");
+    expect(items[0]?.metadata.decision).toBe("sampled");
+    expect(items[0]?.metadata.documentType).toBe("equipment_lifecycle_report");
+    expect(items[0]?.metadata.section).toBe("elr_qualification");
+    expect(items[0]?.metadata.targetField).toBe("table");
+    expect(items[0]?.metadata.suggestionKind).toBe("ai_fix");
+    expect(items[0]?.metadata.tenant).toBeTruthy();
+    expect(items[0]?.metadata.capturedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    expect(items[0]?.metadata.reviewStatus).toBe("unreviewed");
+    expect(items[0]?.input.titlePageDates.lastPrqDate).toBe("23/07/25");
+    expect(items[0]?.metadata.modelOutput).toContain("29/06/24");
+  });
+
+  it("captures an earlier draft when the live field no longer contains it", () => {
+    const items = planTurnCaptures(
+      {
+        documentType: "equipment_lifecycle_report",
+        reportId: "r1",
+        sessionId: "s1",
+        userRequest: "continue",
+        parts: [{ type: "text", text: "ok" }],
+        comments: [
+          {
+            id: "old-sug",
+            section: "elr_calibration",
+            contentPath: "narrative",
+            content: JSON.stringify({
+              insertText:
+                "Zero product scrap was attributed to instrument calibration drift.",
+            }),
+            status: "open",
+            kind: "ai_fix",
+          },
+        ],
+        sections: {
+          elr_calibration: {
+            narrative: {
+              type: "doc",
+              content: [
+                {
+                  type: "paragraph",
+                  content: [
+                    {
+                      type: "text",
+                      text: "The six calibration records list no out-of-tolerance result.",
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        },
+      },
+      { sampleRate: 0 }
+    );
+    expect(items).toHaveLength(1);
+    expect(items[0]?.datasetName).toBe(ELR_PROSE_CLAIMS_DATASET);
+    expect(items[0]?.metadata.slice).toBe(ELR_PROSE_CLAIMS_DATASET);
+    expect(items[0]?.metadata.captureReason).toBe("heavily_edited");
+    expect(items[0]?.metadata.decision).toBe("heavily_edited");
+    expect(items[0]?.metadata.suggestionKind).toBe("ai_fix");
+  });
+});
+
+describe("planOutcomeCapture", () => {
+  it("always captures accept and user dismiss, not already_present", () => {
+    const accepted = planOutcomeCapture({
+      documentType: "equipment_lifecycle_report",
+      reportId: "r1",
+      suggestionId: "sug-1",
+      section: "elr_qualification",
+      contentPath: "table",
+      commentContent: JSON.stringify({ insertText: "29/06/24" }),
+      decision: "accepted",
+      suggestionKind: "ai_fix",
+      actorUserId: "user-42",
+    });
+    expect(accepted?.datasetName).toBe(ELR_DATE_SELECTION_DATASET);
+    expect(accepted?.metadata.captureReason).toBe("accepted");
+    expect(accepted?.metadata.decision).toBe("accepted");
+    expect(accepted?.metadata.documentType).toBe("equipment_lifecycle_report");
+    expect(accepted?.metadata.section).toBe("elr_qualification");
+    expect(accepted?.metadata.slice).toBe(ELR_DATE_SELECTION_DATASET);
+    expect(accepted?.metadata.suggestionKind).toBe("ai_fix");
+    expect(accepted?.metadata.actorUserId).toBe("user-42");
+    expect(accepted?.metadata.tenant).toBeTruthy();
+    expect(accepted?.metadata.capturedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+
+    expect(
+      planOutcomeCapture({
+        documentType: "equipment_lifecycle_report",
+        reportId: "r1",
+        suggestionId: "sug-2",
+        commentContent: JSON.stringify({
+          insertText: "x",
+          resolutionReason: "already_present",
+        }),
+        decision: "dismissed",
+      })
+    ).toBeNull();
+  });
+});
+
+describe("isNonUserDismissal", () => {
+  it("treats supersession as not a user rejection", () => {
+    expect(
+      isNonUserDismissal(
+        JSON.stringify({ resolutionReason: "superseded_by:other" })
+      )
+    ).toBe(true);
+    expect(isNonUserDismissal(JSON.stringify({ insertText: "x" }))).toBe(
+      false
+    );
+  });
+});
+
+describe("shouldRecordSuggestionDecision", () => {
+  it("skips already_present dismissals and keeps user accept/dismiss", () => {
+    expect(
+      shouldRecordSuggestionDecision(
+        "dismissed",
+        JSON.stringify({ resolutionReason: "already_present" })
+      )
+    ).toBe(false);
+    expect(
+      shouldRecordSuggestionDecision("accepted", JSON.stringify({ insertText: "x" }))
+    ).toBe(true);
+    expect(
+      shouldRecordSuggestionDecision("dismissed", JSON.stringify({ insertText: "x" }))
+    ).toBe(true);
+  });
+});
+
+describe("titlePageDatesFromMetadata", () => {
+  it("picks identity date fields", () => {
+    expect(
+      titlePageDatesFromMetadata({
+        lastPrqDate: "23/07/25",
+        nextPrqDate: "",
+        equipmentId: "E/PR/070",
+      })
+    ).toEqual({ lastPrqDate: "23/07/25" });
+  });
+});

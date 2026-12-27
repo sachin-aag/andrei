@@ -6,10 +6,8 @@ import { comments, reports } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth/session";
 import { auditActorFromUser, recordAuditEvent } from "@/lib/audit";
 import { isAiSuggestionKind } from "@/lib/ai/suggestion-gating";
-import {
-  recordSuggestionDecisionScore,
-  flushLangfuseScores,
-} from "@/lib/observability/langfuse-scores";
+import { flushLangfuseScores } from "@/lib/observability/langfuse-scores";
+import { recordUserSuggestionDecision } from "@/lib/eval/elr/record-decision";
 
 const patchSchema = z.object({
   status: z.enum(["open", "resolved", "dismissed"]).optional(),
@@ -151,28 +149,34 @@ export async function PATCH(
           },
         });
       }
-      // Record Langfuse score for suggestion acceptance
       after(async () => {
-        await recordSuggestionDecisionScore({
+        await recordUserSuggestionDecision({
           reportId,
-          decision: "accepted",
+          documentType: report.documentType,
+          documentNo: report.documentNo,
+          reportMetadata: report.metadata,
           suggestionId: threadRootId,
-          section: row.section ?? undefined,
-          contentPath: row.contentPath ?? undefined,
-          reason: `${row.kind} accepted by ${user.name}`,
+          decision: "accepted",
+          section: row.section,
+          contentPath: row.contentPath,
+          kind: row.kind,
+          commentContent: parse.data.content ?? row.content,
         });
         await flushLangfuseScores();
       });
     } else if (isAiSuggestionKind(row.kind) && parse.data.status === "dismissed") {
-      // Record Langfuse score for suggestion dismissal
       after(async () => {
-        await recordSuggestionDecisionScore({
+        await recordUserSuggestionDecision({
           reportId,
-          decision: "dismissed",
+          documentType: report.documentType,
+          documentNo: report.documentNo,
+          reportMetadata: report.metadata,
           suggestionId: threadRootId,
-          section: row.section ?? undefined,
-          contentPath: row.contentPath ?? undefined,
-          reason: `${row.kind} dismissed by ${user.name}`,
+          decision: "dismissed",
+          section: row.section,
+          contentPath: row.contentPath,
+          kind: row.kind,
+          commentContent: parse.data.content ?? row.content,
         });
         await flushLangfuseScores();
       });
@@ -253,15 +257,18 @@ export async function DELETE(
       newValue: { status: "dismissed" },
     });
 
-    // Record Langfuse score for suggestion dismissal via delete
     after(async () => {
-      await recordSuggestionDecisionScore({
+      await recordUserSuggestionDecision({
         reportId,
-        decision: "dismissed",
+        documentType: report.documentType,
+        documentNo: report.documentNo,
+        reportMetadata: report.metadata,
         suggestionId: commentId,
-        section: row.section ?? undefined,
-        contentPath: row.contentPath ?? undefined,
-        reason: `${row.kind} deleted/dismissed by ${user.name}`,
+        decision: "dismissed",
+        section: row.section,
+        contentPath: row.contentPath,
+        kind: row.kind,
+        commentContent: row.content,
       });
       await flushLangfuseScores();
     });

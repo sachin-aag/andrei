@@ -60,6 +60,27 @@ export const DEFAULT_MODEL_SPEC: ModelSpec = {
   location: "global",
 };
 
+/**
+ * Cursor / coding-agent assignment for this ELR eval job. Not used by the
+ * judge. Grok is recorded here only; do not call this from judge code.
+ */
+export const ELR_CODING_MODEL_SPEC = {
+  provider: "gateway" as const,
+  modelId: "spacexai/grok-4.6",
+};
+
+/**
+ * Judge for the ELR evals. Gemini 4 Neon via `resolveGoogleLanguageModel`:
+ * Vertex (`GOOGLE_VERTEX_PROJECT` + WIF/ADC, location `global`) first, same
+ * path as chat `gemini-3.7-flash`. A Gateway key is not required unless
+ * Vertex is unavailable.
+ */
+export const ELR_JUDGE_MODEL_SPEC: ModelSpec = {
+  provider: "google",
+  modelId: "gemini-4-neon",
+  location: "global",
+};
+
 export function readVertexProject(): string {
   const project = process.env.GOOGLE_VERTEX_PROJECT?.trim();
   if (!project) {

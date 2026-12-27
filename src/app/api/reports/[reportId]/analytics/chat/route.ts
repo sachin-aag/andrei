@@ -64,6 +64,7 @@ import {
   recordUserCourseCorrectScore,
   flushLangfuseScores,
 } from "@/lib/observability/langfuse-scores";
+import { captureElrChatTurnFromDb } from "@/lib/eval/elr/capture-runtime";
 import { listReadyDocumentsForReport } from "@/lib/attachments/retrieval";
 import {
   buildAnalyticsMentionBlock,
@@ -190,11 +191,11 @@ async function handleAnalyticsChatPost(
     recentAssistantTexts: recentTexts,
     hasPriorAssistantOutput: recentTexts.length > 0,
   });
+  const langfuseTraceId = getActiveTraceId() ?? undefined;
   if (courseCorrection.detected) {
-    const courseCorrectionTraceId = getActiveTraceId() ?? undefined;
     after(async () => {
       await recordUserCourseCorrectScore({
-        traceId: courseCorrectionTraceId,
+        traceId: langfuseTraceId,
         sessionId,
         reportId,
         reason: courseCorrection.reason,
@@ -583,20 +584,39 @@ async function handleAnalyticsChatPost(
             },
           })
         );
-        await db.insert(chatMessages).values({
-          reportId,
-          sessionId,
-          role: "assistant",
-          parts: persistedParts,
-          metadata: chatAssistantTurnMetadata({
-            pace,
-            mode,
-            promptVersion: ANALYTICS_CHAT_PROMPT_VERSION,
-            chatTarget: "analytics",
-          }),
-          authorId: null,
-        });
+        const [inserted] = await db
+          .insert(chatMessages)
+          .values({
+            reportId,
+            sessionId,
+            role: "assistant",
+            parts: persistedParts,
+            metadata: chatAssistantTurnMetadata({
+              pace,
+              mode,
+              promptVersion: ANALYTICS_CHAT_PROMPT_VERSION,
+              chatTarget: "analytics",
+              traceId: langfuseTraceId,
+            }),
+            authorId: null,
+          })
+          .returning({ id: chatMessages.id });
         await touchChatSession(sessionId, null);
+        after(async () => {
+          await captureElrChatTurnFromDb({
+            documentType: report.documentType,
+            reportId,
+            documentNo: report.documentNo,
+            reportMetadata: report.metadata,
+            sessionId,
+            chatMessageId: inserted?.id,
+            traceId: langfuseTraceId,
+            userRequest: userText,
+            parts: persistedParts,
+            modelId: paceConfig.modelId,
+            promptVersion: ANALYTICS_CHAT_PROMPT_VERSION,
+          });
+        });
       } catch (err) {
         console.error("analytics-chat: failed to persist assistant message", err);
       } finally {

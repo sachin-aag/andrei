@@ -44,6 +44,15 @@ vi.mock("@/lib/observability/langfuse-scores", () => ({
   flushLangfuseScores: vi.fn(),
 }));
 
+vi.mock("@/lib/eval/elr/capture-runtime", () => ({
+  captureElrSectionSave: vi.fn(),
+}));
+
+vi.mock("@/lib/eval/elr/producer", () => ({
+  findLatestTracedAssistantTurn: vi.fn(),
+  scoreTargetFromProducer: vi.fn(() => ({ sessionId: "report-1" })),
+}));
+
 const engineer = {
   id: "engineer-1",
   name: "Engineer",

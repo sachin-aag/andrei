@@ -117,6 +117,7 @@ import {
   recordUserCourseCorrectScore,
   flushLangfuseScores,
 } from "@/lib/observability/langfuse-scores";
+import { captureElrChatTurnFromDb } from "@/lib/eval/elr/capture-runtime";
 import { auditActorFromUser } from "@/lib/audit";
 import { listReadyDocumentsForReport } from "@/lib/attachments/retrieval";
 import { isStatisticalAnalysisEnabled } from "@/lib/customers/packs";
@@ -432,11 +433,11 @@ async function handleChatPost(
     recentAssistantTexts: recentTexts,
     hasPriorAssistantOutput: recentTexts.length > 0,
   });
+  const langfuseTraceId = getActiveTraceId() ?? undefined;
   if (courseCorrection.detected) {
-    const courseCorrectionTraceId = getActiveTraceId() ?? undefined;
     after(async () => {
       await recordUserCourseCorrectScore({
-        traceId: courseCorrectionTraceId,
+        traceId: langfuseTraceId,
         sessionId,
         reportId,
         reason: courseCorrection.reason,
@@ -1084,6 +1085,7 @@ async function handleChatPost(
             chatTarget: "report",
             switchToAnalytics,
             continuation: advanced?.continuation ?? undefined,
+            traceId: langfuseTraceId,
           });
         const persistedParts = rewriteUnlandedWriteParts(
           rewriteAskAssistantParts({
@@ -1099,15 +1101,33 @@ async function handleChatPost(
             namedAttachmentIds: pinnedAttachmentIds,
           })
         );
-        await db.insert(chatMessages).values({
-          reportId,
-          sessionId,
-          role: "assistant",
-          parts: persistedParts,
-          metadata: assistantMetadata(),
-          authorId: null,
-        });
+        const [inserted] = await db
+          .insert(chatMessages)
+          .values({
+            reportId,
+            sessionId,
+            role: "assistant",
+            parts: persistedParts,
+            metadata: assistantMetadata(),
+            authorId: null,
+          })
+          .returning({ id: chatMessages.id });
         await touchChatSession(sessionId, null);
+        after(async () => {
+          await captureElrChatTurnFromDb({
+            documentType: report.documentType,
+            reportId,
+            documentNo: report.documentNo,
+            reportMetadata: report.metadata,
+            sessionId,
+            chatMessageId: inserted?.id,
+            traceId: langfuseTraceId,
+            userRequest: userText,
+            parts: persistedParts,
+            modelId: paceConfig.modelId,
+            promptVersion: CHAT_PROMPT_VERSION,
+          });
+        });
       } catch (err) {
         // The reply already streamed to the client, so we can only log here —
         // a failure means it's missing from history on reload, nothing more.
