@@ -479,7 +479,11 @@ describe("buildReportContextMap", () => {
       sections: {},
       evaluations: [],
       comments: [],
-      metadata: { formatScope: "Cartridge" },
+      metadata: {
+        formatScope: "Cartridge",
+        periodFrom: "01-Apr-2025",
+        periodTo: "31-Mar-2026",
+      },
     });
     expect(map).toContain("container format: Cartridge — use this");
     expect(map).not.toContain("ask_user");

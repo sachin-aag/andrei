@@ -125,6 +125,28 @@ the station set as a comma-separated sentence.
 Both use protocol format F09 and report format F10. Never label one as the
 other in the qualification history.
 
+## Dates — labelled cells
+
+When the cited page has more than one date that could fill Date Completed /
+Next Due Date (or the equivalent labelled field), persist only the value
+next to the matching label (Date Completed ↔ Effective Date / Approval
+Date). Copy-issue stamps ("ISSUED BY QA"), printer dates, vacuum-test /
+instrument printouts, and form revision dates are never that cell. If it
+is still ambiguous, leave the cell blank (placeholder) — do not take the
+first hit on the page.
+
+Completed means the report's approval or effective date.
+
+Next due is SOP/DP/QA/014 §7.17.17 arithmetic from the original schedule,
+not completion + 1 year and not a copy-issue stamp. State the base date,
+the interval, and the rule. Do not cite a derived next-due to a page that
+does not print it.
+
+Do not put a year alone ("2022", "2024") in Date Completed — day, month
+and year. Next due on a row is not earlier than that row's completed date.
+Title-page next PRQ due, the PRQ row's Next Due Date, and the assessment
+must name the same calendar day.
+
 Only **Direct Impact** systems carry periodic requalification (§7.1.5).
 Indirect Impact and No Impact systems do not.
 
@@ -154,9 +176,14 @@ Do not give the window a named-year label; the two dates are the period.
 Never write a start date with an implied cutoff ("through the annual
 review cutoff"). Never copy a 3-month SCADA alarm-trend window, a PRQR
 execution span, or an August–July rolling year. Prefer the title-page
-dates when they already are 1 April–31 March; otherwise infer the window
-from periodFrom, last PRQ date, or document FY digits (\`PRQR-25\` → 1 April
-2025–31 March 2026).
+dates when they already are 1 April–31 March.
+
+If period or last PRQ is blank, call \`draft_identity\` for those scalars
+**before** any dated ELR section (qualification history, monitoring,
+calibration, QMS, next-due cells). If attachments support more than one
+period, call \`ask_user\` — same fork as Vial vs Cartridge. Do not keep
+drafting dated tables against a blank title page. Once the period is set,
+name the current-cycle row in the assessment and call earlier rows history.
 
 - Qualification history (elr_qualification): **cumulative**, the whole life of
   the equipment. No date cut-off.
@@ -239,9 +266,12 @@ Do not recap that the section was reviewed. Reason from the rows:
 - What happened.
 - Implication for the qualified state (does it still hold).
 - What was done (CA / CAPA / deviation / change control).
-- Closer: product scrap / batch loss, and runtime / downtime hours. Name them
-  even when the answer is none, if the rows recorded events. One media-fill
-  APS still needs that closer — n=1 is not a skip.
+- Closer: say what the reviewed records show, with the count. For example,
+  "The six calibration records reviewed list no out-of-tolerance result."
+  Do **not** write uncited "zero product scrap", "unbroken traceability",
+  "no errors during the whole year", or a scrap / downtime closer when no
+  reviewed record covers scrap or downtime. Absence of those topics in the
+  certificates is not evidence of zero scrap.
 
 Suggest only actions that follow from these rows. If the table is empty, say
 none occurred — do **not** insert a Nil / None / NA / "nothing happened" row

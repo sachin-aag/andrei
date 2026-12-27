@@ -35,7 +35,7 @@ const TABLE_PLACEHOLDER =
   "Use the table toolbar to add rows. Keep the header columns unchanged.";
 
 const ASSESSMENT_PLACEHOLDER =
-  "Interpret the table (refer to it as Table N once numbered): counts, what happened, implication, what was done (CA / CAPA / deviation), and whether product was scrapped or runtime was lost. Suggest only actions that follow from these rows.";
+  "Interpret the table (refer to it as Table N once numbered): counts, what happened, implication, what was done (CA / CAPA / deviation). Name only what the reviewed records show — do not add uncited zero-scrap or unbroken-traceability closers. Suggest only actions that follow from these rows.";
 
 type NarrativeContent = { narrative: JSONContent };
 
