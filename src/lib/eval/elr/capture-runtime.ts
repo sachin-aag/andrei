@@ -9,10 +9,17 @@ import { db } from "@/db";
 import { comments, reportSections } from "@/db/schema";
 import { isLangfuseEnabled } from "@/lib/observability/langfuse";
 import {
+  applyProducerToCaptureItem,
   captureElrChatTurn,
   planTurnCaptures,
   upsertElrDatasetItem,
 } from "./capture";
+import {
+  findProducerForSuggestion,
+  modelIdFromMetadata,
+  promptVersionFromMetadata,
+  scoreTargetFromProducer,
+} from "./producer";
 
 type CaptureComments = Array<{
   id: string;
@@ -82,7 +89,10 @@ export async function captureElrChatTurnFromDb(params: {
 
 /**
  * Section autosave: capture open AI drafts that the live field no longer
- * contains. Sample rate is 0 so this path never copies an unedited draft.
+ * contains, and resolved drafts whose live field diverged after Apply.
+ * Sample rate is 0 so this path never copies an unedited draft. Each item
+ * is bound to the producing chat turn (trace / model / session), not the
+ * report id.
  */
 export async function captureElrSectionSave(params: {
   documentType: string;
@@ -113,7 +123,24 @@ export async function captureElrSectionSave(params: {
       { sampleRate: 0 }
     );
     for (const item of items) {
-      await upsertElrDatasetItem(item);
+      const producer = await findProducerForSuggestion({
+        reportId: params.reportId,
+        suggestionId: item.suggestionId,
+      });
+      const target = scoreTargetFromProducer({
+        suggestionId: item.suggestionId,
+        reportId: params.reportId,
+        producer,
+      });
+      await upsertElrDatasetItem(
+        applyProducerToCaptureItem(item, {
+          traceId: target.traceId,
+          chatSessionId: target.sessionId,
+          chatMessageId: target.chatMessageId,
+          modelId: modelIdFromMetadata(producer?.metadata),
+          promptVersion: promptVersionFromMetadata(producer?.metadata),
+        })
+      );
     }
   } catch (err) {
     console.error("elr-eval: capture section save failed", err);

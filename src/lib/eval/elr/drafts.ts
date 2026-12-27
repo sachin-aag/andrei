@@ -142,6 +142,21 @@ export function isHeavyEdit(draftText: string, currentFieldText: string): boolea
   return true;
 }
 
+/**
+ * Post-accept (and whole-field intent) edit: the live field no longer matches
+ * the applied baseline. Unlike `isHeavyEdit`, an append counts — after Apply
+ * the draft is already a substring of the field.
+ */
+export function isEditedAfterApply(
+  baselineText: string,
+  currentFieldText: string
+): boolean {
+  const baseline = collapseWs(baselineText);
+  const current = collapseWs(currentFieldText);
+  if (baseline.length < 8 || current.length === 0) return false;
+  return current !== baseline;
+}
+
 function collapseWs(value: string): string {
   return value.replace(/\s+/g, " ").trim();
 }

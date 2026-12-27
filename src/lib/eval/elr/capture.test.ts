@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/db", () => ({ db: {} }));
 
 import {
+  applyProducerToCaptureItem,
   isNonUserDismissal,
   planOutcomeCapture,
   planTurnCaptures,
@@ -192,6 +193,305 @@ describe("planTurnCaptures", () => {
     expect(items[0]?.metadata.captureReason).toBe("heavily_edited");
     expect(items[0]?.metadata.decision).toBe("heavily_edited");
     expect(items[0]?.metadata.suggestionKind).toBe("ai_fix");
+    expect(items[0]?.metadata.modelOutput).toContain(
+      "Zero product scrap was attributed"
+    );
+    expect(items[0]?.metadata.editedText).toContain(
+      "The six calibration records list no out-of-tolerance result."
+    );
+  });
+
+  it("updates a resolved suggestion when the live field diverges after apply", () => {
+    const original =
+      "The batch failed in-process control during filling.";
+    const edited =
+      "The batch failed in-process control during filling. CAPA opened.";
+    const items = planTurnCaptures(
+      {
+        documentType: "investigation_report",
+        reportId: "r1",
+        sessionId: "s1",
+        userRequest: "",
+        parts: [],
+        tenant: "demo",
+        comments: [
+          {
+            id: "accepted-sug",
+            section: "improve",
+            contentPath: "narrative",
+            content: JSON.stringify({
+              insertText: original,
+              suggestionIntent: original,
+            }),
+            status: "resolved",
+            kind: "ai_fix",
+          },
+        ],
+        sections: {
+          improve: {
+            narrative: {
+              type: "doc",
+              content: [
+                {
+                  type: "paragraph",
+                  content: [{ type: "text", text: edited }],
+                },
+              ],
+            },
+          },
+        },
+      },
+      { sampleRate: 0 }
+    );
+    expect(items).toHaveLength(1);
+    expect(items[0]?.metadata.captureReason).toBe("heavily_edited");
+    expect(items[0]?.metadata.modelOutput).toBe(original);
+    expect(items[0]?.metadata.editedText).toContain("CAPA opened");
+    expect(items[0]?.metadata.editedText).not.toBe(
+      items[0]?.metadata.modelOutput
+    );
+  });
+
+  it("does not recapture an untouched accepted suggestion", () => {
+    const original = "The batch failed in-process control during filling.";
+    const items = planTurnCaptures(
+      {
+        documentType: "investigation_report",
+        reportId: "r1",
+        sessionId: "s1",
+        userRequest: "",
+        parts: [],
+        tenant: "mj",
+        comments: [
+          {
+            id: "accepted-sug",
+            section: "improve",
+            contentPath: "narrative",
+            content: JSON.stringify({
+              insertText: original,
+              suggestionIntent: original,
+            }),
+            status: "resolved",
+            kind: "ai_fix",
+          },
+        ],
+        sections: {
+          improve: {
+            narrative: {
+              type: "doc",
+              content: [
+                {
+                  type: "paragraph",
+                  content: [{ type: "text", text: original }],
+                },
+              ],
+            },
+          },
+        },
+      },
+      { sampleRate: 0 }
+    );
+    expect(items).toEqual([]);
+  });
+
+  it("captures an in-place rewrite of a resolved suggestion", () => {
+    const original = "The batch failed in-process control during filling.";
+    const edited = "The batch failed finished-goods inspection during filling.";
+    const items = planTurnCaptures(
+      {
+        documentType: "investigation_report",
+        reportId: "r1",
+        sessionId: "s1",
+        userRequest: "",
+        parts: [],
+        tenant: "mj",
+        comments: [
+          {
+            id: "accepted-sug",
+            section: "improve",
+            contentPath: "narrative",
+            content: JSON.stringify({
+              insertText: original,
+              suggestionIntent: original,
+            }),
+            status: "resolved",
+            kind: "ai_fix",
+          },
+        ],
+        sections: {
+          improve: {
+            narrative: {
+              type: "doc",
+              content: [
+                {
+                  type: "paragraph",
+                  content: [{ type: "text", text: edited }],
+                },
+              ],
+            },
+          },
+        },
+      },
+      { sampleRate: 0 }
+    );
+    expect(items).toHaveLength(1);
+    expect(items[0]?.metadata.captureReason).toBe("heavily_edited");
+    expect(items[0]?.metadata.modelOutput).toBe(original);
+    expect(items[0]?.metadata.editedText).toContain("finished-goods inspection");
+  });
+
+  it("skips dismissed comments on section save", () => {
+    const items = planTurnCaptures(
+      {
+        documentType: "investigation_report",
+        reportId: "r1",
+        sessionId: "s1",
+        userRequest: "",
+        parts: [],
+        tenant: "demo",
+        comments: [
+          {
+            id: "dismissed-sug",
+            section: "improve",
+            contentPath: "narrative",
+            content: JSON.stringify({
+              insertText: "The batch failed in-process control during filling.",
+            }),
+            status: "dismissed",
+            kind: "ai_fix",
+          },
+        ],
+        sections: {
+          improve: {
+            narrative: {
+              type: "doc",
+              content: [
+                {
+                  type: "paragraph",
+                  content: [{ type: "text", text: "Something else entirely." }],
+                },
+              ],
+            },
+          },
+        },
+      },
+      { sampleRate: 0 }
+    );
+    expect(items).toEqual([]);
+  });
+
+  it("redacts PII in editedText while keeping modelOutput as the AI draft", () => {
+    const original = "Notify quality on the CAPA outcome next week.";
+    const items = planTurnCaptures(
+      {
+        documentType: "investigation_report",
+        reportId: "r1",
+        sessionId: "s1",
+        userRequest: "",
+        parts: [],
+        tenant: "demo",
+        comments: [
+          {
+            id: "accepted-sug",
+            section: "improve",
+            contentPath: "narrative",
+            content: JSON.stringify({
+              insertText: original,
+              suggestionIntent: original,
+            }),
+            status: "resolved",
+            kind: "ai_fix",
+          },
+        ],
+        sections: {
+          improve: {
+            narrative: {
+              type: "doc",
+              content: [
+                {
+                  type: "paragraph",
+                  content: [
+                    {
+                      type: "text",
+                      text: `${original} Email qa@example.com.`,
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        },
+      },
+      { sampleRate: 0 }
+    );
+    expect(items[0]?.metadata.modelOutput).toBe(original);
+    expect(items[0]?.metadata.editedText).toContain("[REDACTED_EMAIL]");
+    expect(items[0]?.metadata.editedText).not.toContain("qa@example.com");
+  });
+});
+
+describe("applyProducerToCaptureItem", () => {
+  it("copies producing-turn trace, model, and chat session onto section-save items", () => {
+    const planned = planTurnCaptures(
+      {
+        documentType: "investigation_report",
+        reportId: "report-1",
+        sessionId: "report-1",
+        userRequest: "",
+        parts: [],
+        tenant: "mj",
+        comments: [
+          {
+            id: "sug-edit",
+            section: "improve",
+            contentPath: "narrative",
+            content: JSON.stringify({
+              insertText:
+                "Zero product scrap was attributed to instrument calibration drift.",
+            }),
+            status: "open",
+            kind: "ai_fix",
+          },
+        ],
+        sections: {
+          improve: {
+            narrative: {
+              type: "doc",
+              content: [
+                {
+                  type: "paragraph",
+                  content: [
+                    {
+                      type: "text",
+                      text: "The six calibration records list no out-of-tolerance result.",
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        },
+      },
+      { sampleRate: 0 }
+    );
+    expect(planned[0]?.metadata.chatSessionId).toBe("report-1");
+    expect(planned[0]?.sourceTraceId).toBeUndefined();
+    expect(planned[0]?.metadata.modelId).toBeUndefined();
+
+    const enriched = applyProducerToCaptureItem(planned[0]!, {
+      traceId: "trace-chat",
+      chatSessionId: "chat-session-9",
+      chatMessageId: "msg-2",
+      modelId: "gemini-3.7-flash",
+      promptVersion: "chat-v100-elr-trace",
+    });
+    expect(enriched.sourceTraceId).toBe("trace-chat");
+    expect(enriched.metadata.traceId).toBe("trace-chat");
+    expect(enriched.metadata.chatSessionId).toBe("chat-session-9");
+    expect(enriched.metadata.chatMessageId).toBe("msg-2");
+    expect(enriched.metadata.modelId).toBe("gemini-3.7-flash");
+    expect(enriched.metadata.promptVersion).toBe("chat-v100-elr-trace");
+    expect(enriched.metadata.modelOutput).toBe(planned[0]?.metadata.modelOutput);
   });
 });
 

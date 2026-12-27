@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   draftTextFromCommentContent,
   extractDraftsFromChatParts,
+  isEditedAfterApply,
   isHeavyEdit,
   sampleById,
 } from "./drafts";
@@ -92,6 +93,35 @@ describe("isHeavyEdit", () => {
   it("is false when the draft is still in the field", () => {
     expect(
       isHeavyEdit("Date Completed 29/06/24", "PQ row Date Completed 29/06/24 NA")
+    ).toBe(false);
+  });
+});
+
+describe("isEditedAfterApply", () => {
+  it("is true when the user appends after apply", () => {
+    expect(
+      isEditedAfterApply(
+        "The batch failed in-process control.",
+        "The batch failed in-process control. Reviewed on 12 Dec."
+      )
+    ).toBe(true);
+  });
+
+  it("is true when middle words change", () => {
+    expect(
+      isEditedAfterApply(
+        "The batch failed in-process control.",
+        "The batch failed finished-goods inspection."
+      )
+    ).toBe(true);
+  });
+
+  it("is false when the live field still matches the applied baseline", () => {
+    expect(
+      isEditedAfterApply(
+        "The batch failed in-process control.",
+        "The batch  failed   in-process control."
+      )
     ).toBe(false);
   });
 });

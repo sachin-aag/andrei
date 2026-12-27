@@ -76,8 +76,16 @@ ingest. Existing production chat traces are unchanged.
 
 - Accept / user dismiss (comment PATCH / DELETE)
 - Heavy edit: open AI draft vs live field after a later chat turn or section save
+- Post-accept edit: a resolved (applied) draft whose live field no longer
+  matches `suggestionIntent` (append and in-place rewrite). Untouched
+  accepted drafts stay `accepted`. The original AI draft stays in
+  `metadata.modelOutput`; the PII-redacted live field is
+  `metadata.editedText`. `expectedOutput` stays empty until gold sync.
 - Sampled draft-producing turns at `ELR_DATASET_SAMPLE_RATE`
 - Skip `already_present` and `superseded_by:*` — not user dismissals
+- Section-save captures resolve the producing chat turn the same way
+  accept/dismiss do (`sourceTraceId`, `modelId`, `promptVersion`,
+  `chatSessionId`)
 
 `suggestion_decision` and `user_edited_after` attach to the producing
 Langfuse trace when `traceId` is stored on the assistant row; otherwise the

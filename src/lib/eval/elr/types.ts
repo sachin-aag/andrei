@@ -142,7 +142,13 @@ export type ElrExpectedOutput = {
 export type ElrDraftKind = "table" | "narrative" | "identity";
 
 export type ElrEvalItemMetadata = {
+  /** Original AI draft. Never overwritten by a later human edit. */
   modelOutput: string;
+  /**
+   * PII-redacted live field after a human edit (`heavily_edited`). Not gold —
+   * `expectedOutput` stays empty until a verified gold item is synced.
+   */
+  editedText?: string;
   /** Pack id (`mj` / `demo` / …) from ANDREI_CUSTOMER. */
   tenant: string;
   /** ISO-8601 capture time (date, time, month all derivable). */

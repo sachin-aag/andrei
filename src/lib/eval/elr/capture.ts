@@ -4,7 +4,10 @@
  * or comment route. Writes tenant-scoped datasets (`elr-date-selection-mj`).
  * Traces are seeds, not ground truth: `expectedOutput` stays empty until a
  * verified gold item is synced. Do not sample on every autosave — autosave
- * only records a heavy edit of an open AI draft.
+ * records a heavy edit of an open AI draft, or a post-accept edit of a
+ * resolved draft (live field vs `suggestionIntent`, else `isHeavyEdit`).
+ * Human-edited text lives on `metadata.editedText`; `modelOutput` stays the
+ * original AI draft.
  */
 
 import { LangfuseClient } from "@langfuse/client";
@@ -29,6 +32,7 @@ import { elrDatasetSampleRate } from "./env";
 import {
   draftTextFromCommentContent,
   extractDraftsFromChatParts,
+  isEditedAfterApply,
   isHeavyEdit,
   sampleById,
 } from "./drafts";
@@ -177,6 +181,8 @@ export function buildCaptureItem(input: {
   capturedAt?: string;
   tenant?: string;
   knownNames?: readonly string[];
+  /** Live field after a human edit. Redacted onto metadata.editedText. */
+  editedText?: string;
 }): ElrCaptureItem {
   const redacted = redactElrValue(
     {
@@ -184,6 +190,9 @@ export function buildCaptureItem(input: {
       citedPageEvidence: input.citedPageEvidence,
       titlePageDates: input.titlePageDates,
       modelOutput: input.modelOutput,
+      ...(input.editedText != null && input.editedText.trim()
+        ? { editedText: input.editedText }
+        : {}),
     },
     { knownNames: input.knownNames }
   ) as {
@@ -191,6 +200,7 @@ export function buildCaptureItem(input: {
     citedPageEvidence: ElrCitedPage[];
     titlePageDates: ElrTitlePageDates;
     modelOutput: string;
+    editedText?: string;
   };
 
   const tenant = input.tenant ?? tenantIdFromEnv();
@@ -207,6 +217,7 @@ export function buildCaptureItem(input: {
     },
     metadata: {
       modelOutput: redacted.modelOutput,
+      ...(redacted.editedText ? { editedText: redacted.editedText } : {}),
       tenant,
       capturedAt: input.capturedAt ?? new Date().toISOString(),
       documentType: input.documentType,
@@ -231,6 +242,49 @@ export function buildCaptureItem(input: {
     },
     sourceTraceId: input.traceId,
   };
+}
+
+export type ProducerCaptureFields = {
+  traceId?: string;
+  chatSessionId?: string;
+  chatMessageId?: string;
+  modelId?: string;
+  promptVersion?: string;
+};
+
+/**
+ * Overlay producing-turn ids onto a planned item. Section autosave has no
+ * chat session on the request — without this, `chatSessionId` is the report
+ * id and `sourceTraceId` / `modelId` stay empty.
+ */
+export function applyProducerToCaptureItem(
+  item: ElrCaptureItem,
+  producer: ProducerCaptureFields
+): ElrCaptureItem {
+  return {
+    ...item,
+    sourceTraceId: producer.traceId ?? item.sourceTraceId,
+    metadata: {
+      ...item.metadata,
+      ...(producer.traceId ? { traceId: producer.traceId } : {}),
+      ...(producer.chatSessionId
+        ? { chatSessionId: producer.chatSessionId }
+        : {}),
+      ...(producer.chatMessageId
+        ? { chatMessageId: producer.chatMessageId }
+        : {}),
+      ...(producer.modelId ? { modelId: producer.modelId } : {}),
+      ...(producer.promptVersion
+        ? { promptVersion: producer.promptVersion }
+        : {}),
+    },
+  };
+}
+
+function appliedBaselineText(commentContent: string): string {
+  const payload = parseAiFixCommentContent(commentContent);
+  if (payload.suggestionIntent === undefined) return "";
+  return flattenFieldText(payload.suggestionIntent).trim();
 }
 
 export async function upsertElrDatasetItem(
@@ -289,6 +343,20 @@ function commentById(
   return comments.find((row) => row.id === id);
 }
 
+function shouldCaptureFieldEdit(
+  comment: CaptureTurnParams["comments"][number],
+  fieldText: string,
+  draftText: string
+): boolean {
+  if (comment.status === "open") {
+    return isHeavyEdit(draftText, fieldText);
+  }
+  if (comment.status !== "resolved") return false;
+  const baseline = appliedBaselineText(comment.content);
+  if (baseline) return isEditedAfterApply(baseline, fieldText);
+  return isHeavyEdit(draftText, fieldText);
+}
+
 export function planTurnCaptures(
   params: CaptureTurnParams,
   options?: { sampleRate?: number }
@@ -338,7 +406,6 @@ export function planTurnCaptures(
 
   for (const comment of params.comments) {
     if (thisTurnIds.has(comment.id)) continue;
-    if (comment.status !== "open") continue;
     if (!comment.kind.startsWith("ai_")) continue;
     const draftText = draftTextFromCommentContent(comment.content);
     if (!draftText) continue;
@@ -346,7 +413,7 @@ export function planTurnCaptures(
       params.sections[comment.section ?? ""],
       comment.contentPath ?? ""
     );
-    if (!isHeavyEdit(draftText, fieldText)) continue;
+    if (!shouldCaptureFieldEdit(comment, fieldText, draftText)) continue;
     const draft: ElrExtractedDraft = {
       suggestionId: comment.id,
       section: comment.section ?? "",
@@ -361,6 +428,7 @@ export function planTurnCaptures(
         citedPageEvidence: citedPagesFromComment(comment.content),
         titlePageDates,
         modelOutput: draftText,
+        editedText: fieldText,
         documentType: params.documentType,
         modelId: params.modelId,
         promptVersion: params.promptVersion,

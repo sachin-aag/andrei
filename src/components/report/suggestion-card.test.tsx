@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   SuggestionCardFace,
   SuggestionQueueBridgeCard,
+  suggestionCardStatusLine,
   suggestionQueueBridgeCopy,
   type FrozenCard,
 } from "@/components/report/suggestion-card";
@@ -67,7 +68,53 @@ function renderFixCard(card: FrozenCard) {
   );
 }
 
+describe("suggestionCardStatusLine", () => {
+  it("shows apply copy after accept and not after dismiss", () => {
+    expect(suggestionCardStatusLine("applied", 1, 1, "accept")).toBe(
+      "Change applied — review the updated text"
+    );
+    expect(suggestionCardStatusLine("applied", 1, 1, "dismiss")).toBeNull();
+    expect(suggestionCardStatusLine("applying", 1, 1, "dismiss")).toBe(
+      "Dismissing suggestion…"
+    );
+  });
+});
+
 describe("SuggestionCardFace", () => {
+  it("does not flash Change applied while a dismiss is in flight", () => {
+    const deleteText = "a deviation was observed during testing";
+    const insertText = " on filling line FL-02";
+    render(
+      <SuggestionCardFace
+        card={{
+          kind: "fix",
+          comment,
+          linkedEval: undefined,
+          queueIndex: 1,
+          queueTotal: 1,
+          payload: {
+            deleteText,
+            insertText,
+            reasoning: "Name the line.",
+            evidenceSources: [],
+          },
+        }}
+        phase="applied"
+        resolveOutcome="dismiss"
+        showActions={false}
+        pending
+        validation={locatable}
+        queueStaleHint={null}
+        canResolve={false}
+        onAccept={() => {}}
+        onDismiss={() => {}}
+      />
+    );
+    expect(
+      screen.queryByText("Change applied — review the updated text")
+    ).not.toBeInTheDocument();
+  });
+
   it("shows the change summary without duplicating insert or delete text", () => {
     const deleteText = "a deviation was observed during testing";
     const insertText = " on filling line FL-02";
