@@ -18,14 +18,15 @@ alwaysApply: false
 
 Reports are `investigation_report` (demo, MJ, Ami, LanceSoft), `failure_investigation_report` (MJ
 Investigation Report DS, `fir_*`), `design_verification`,
-`mechanical_design_verification`, `biocompatibility_assessment` (demo pack only;
+`mechanical_design_verification`, `biocompatibility_assessment` (demo and LanceSoft;
 `bio_*` design-selection assessment), `quality_risk_assessment`,
-`equipment_lifecycle_report`, `generic_document` (demo pack only), or
+`equipment_lifecycle_report`, `generic_document` (demo and LanceSoft), or
 `vendor_qualification` / `qualification_summary_report` /
 `cleaning_verification_protocol` (3xper pack only; user-facing label
 **Cleaning Validation Protocol**, three consecutive batches). Ami enables
 investigation only (MJ-based DMAIC Word, shared criteria, no conclusion).
-LanceSoft enables investigation and demo design verification. The registry is
+LanceSoft enables the demo document types (investigation, design verification,
+Document, biocompatibility) plus Templates and Dossiers. The registry is
 `src/lib/document-types/`. Call `getDocumentType(type)` for sections, criteria,
 prompts, chat persona, and merge.
 
@@ -88,7 +89,7 @@ const sections = getWorkspaceSections(report.documentType, {
   `templates/3xper-vendor-qualification-template.docx` via the DV xml merge;
   3xper CVP uses `templates/3xper-cleaning-verification-protocol-template.docx`
   (`pnpm build-cvp-template`) with `{@cvp_*Xml}` slots).
-- `generic_document` is demo-only: one `body` section, `evaluation.kind === "none"`
+- `generic_document` is on demo and LanceSoft: one `body` section, `evaluation.kind === "none"`
   (hide Criteria / Run AI Check), headings enabled, Word import is type-owned
   (`wordImport.kind === "generic_body"` — do **not** set pack `wordImportEnabled`
   on demo), and accepting AI suggestions uses `suggestionApplyMode: "tracked_change"`

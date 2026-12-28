@@ -32,7 +32,7 @@ The workspace **Document vault** is a primary sidebar item under Reports (`/vaul
 |----------------|------|----------|
 | `investigation_report` | deviation | DMAIC + conclusion + attachments / approvals |
 | `design_verification` | design verification | demo: cover page + 10 sections; Convergent pack: 9 Solea DV sections |
-| `generic_document` | document | one continuous `body` section (demo pack only; no criteria) |
+| `generic_document` | document | one continuous `body` section (demo and LanceSoft; no criteria) |
 | `vendor_qualification` | vendor qualification | Cover + A–N + scoring (`vq_*`; 3xper pack only) |
 
 Which types and sections appear is a **customer pack** decision, not a feature flag.
@@ -44,7 +44,7 @@ Which types and sections appear is a **customer pack** decision, not a feature f
 | `convergent` | `ANDREI_CUSTOMER=convergent` | Convergent Dental branding, design verification only (9-section Solea DV template) |
 | `3xper` | `ANDREI_CUSTOMER=3xper` | 3xper Innoventure branding, vendor qualification only (QAD-SOP-MS-001-F04) |
 | `ami` | `ANDREI_CUSTOMER=ami` | Ami Lifesciences branding, investigation only (MJ-based DMAIC Word template, no conclusion) |
-| `lancesoft` | `ANDREI_CUSTOMER=lancesoft` | LanceSoft branding, investigation + design verification |
+| `lancesoft` | `ANDREI_CUSTOMER=lancesoft` | LanceSoft branding, demo document types, Templates, and Dossiers |
 
 Set **both** `ANDREI_CUSTOMER` and `NEXT_PUBLIC_ANDREI_CUSTOMER` to the same value. They must agree with `ANDREI_VERCEL_DEPLOY_SCOPE` when that is set. Live projects and the stand-up checklist: [docs/whitelabel-vercel-deploy.md](docs/whitelabel-vercel-deploy.md) (`pnpm standup-customer`). 3xper product notes: [docs/3xper-deployment.md](docs/3xper-deployment.md). Ami pack notes: [docs/ami-standup.md](docs/ami-standup.md). LanceSoft pack notes: [docs/lancesoft-standup.md](docs/lancesoft-standup.md).
 

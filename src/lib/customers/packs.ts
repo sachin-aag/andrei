@@ -80,14 +80,15 @@ export type CustomerPack = {
    */
   insightsEnabled: boolean;
   /**
-   * Demo-only template gallery (`/templates`) grouped into Supply Chain,
-   * Design, Operations, and Quality. Other packs keep the create-dialog
+   * Template gallery (`/templates`) grouped into Supply Chain,
+   * Design, Operations, Quality, M&A Integration, and Biocompatibility.
+   * On for demo and LanceSoft. Other packs keep the create-dialog
    * document-type dropdown.
    */
   documentTemplatesEnabled: boolean;
   /**
    * Primary-nav Dossiers (`/dossiers`): the IVDR dossier gap checker
-   * (docs/dossier-gap-checker-plan.md). Demo only while it is built;
+   * (docs/dossier-gap-checker-plan.md). On for demo and LanceSoft;
    * other packs hide the link and redirect / 404 the routes.
    */
   dossiersEnabled: boolean;
@@ -393,14 +394,19 @@ const LANCESOFT_BRANDING: CustomerBranding = {
 };
 
 /**
- * LanceSoft medical-device / life-sciences pilot. Investigation Report and
- * Design Verification — the two demo forms that match their public CAPA and
- * DV&V practice. Shared criteria, demo section shapes, LanceSoft Word chrome.
- * No customer SOP overlay. Insights and the Templates gallery stay off.
+ * LanceSoft medical-device / life-sciences pilot. Same document types and
+ * Templates gallery as demo (investigation, DV, generic Document,
+ * biocompatibility), plus Dossiers. Shared criteria, demo section shapes,
+ * LanceSoft Word chrome. No customer SOP overlay. Insights stays off.
  */
 export const LANCESOFT_PACK: CustomerPack = {
   id: "lancesoft",
-  enabledDocumentTypes: ["investigation_report", "design_verification"],
+  enabledDocumentTypes: [
+    "investigation_report",
+    "design_verification",
+    "generic_document",
+    "biocompatibility_assessment",
+  ],
   hiddenInvestigationSections: [],
   investigationTemplateFile: "lancesoft-investigation-report-template.docx",
   promptVersion: LANCESOFT_PROMPT_VERSION,
@@ -412,8 +418,8 @@ export const LANCESOFT_PACK: CustomerPack = {
   expertReviewEnabled: false,
   statisticalAnalysisEnabled: true,
   insightsEnabled: false,
-  documentTemplatesEnabled: false,
-  dossiersEnabled: false,
+  documentTemplatesEnabled: true,
+  dossiersEnabled: true,
   voiceInputLanguageCodes: VOICE_INPUT_ENGLISH_CODES,
   unsupportedFactPolicy: "block",
   branding: LANCESOFT_BRANDING,

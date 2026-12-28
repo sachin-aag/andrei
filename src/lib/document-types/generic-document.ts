@@ -6,6 +6,7 @@ import {
   emptyDemoTiptapContent,
   isDemoTiptapSectionKey,
 } from "@/lib/document-templates/tiptap-sections";
+import { getCustomerPack, type CustomerPack } from "@/lib/customers/packs";
 import { normalizeRichField, richJsonToPlainText } from "@/lib/tiptap/rich-text";
 import type { DocumentTypeDefinition, SectionDefinition } from "./types";
 import {
@@ -196,3 +197,34 @@ export const genericDocumentDefinition: DocumentTypeDefinition = {
   },
   defaultMetadata: {},
 };
+
+const lancesoftGenericDocumentDefinition: DocumentTypeDefinition = {
+  ...genericDocumentDefinition,
+  export: {
+    ...genericDocumentDefinition.export,
+    templatePath: path.join(
+      process.cwd(),
+      "templates",
+      "lancesoft-generic-document-template.docx"
+    ),
+  },
+};
+
+export function buildGenericDocumentDefinition(
+  pack: CustomerPack = getCustomerPack()
+): DocumentTypeDefinition {
+  switch (pack.id) {
+    case "lancesoft":
+      return lancesoftGenericDocumentDefinition;
+    case "demo":
+    case "mj":
+    case "convergent":
+    case "3xper":
+    case "ami":
+      return genericDocumentDefinition;
+    default: {
+      const exhaustive: never = pack.id;
+      return exhaustive;
+    }
+  }
+}

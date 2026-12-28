@@ -12,7 +12,7 @@ One product engine on **`main`**. Customer differences live in `ANDREI_CUSTOMER`
 | **URL** | https://mj.andreihealth.com | https://demo.andreihealth.com | https://convergent.andreihealth.com | https://3xper.andreihealth.com | https://ami.andreihealth.com | https://lancesoft.andreihealth.com |
 | **Neon** | `Andrei V2` | `demo` (`bold-field-45608643`) | `andrei-convergent` (`cold-thunder-36255681`) | `andrei-3xper` (`dark-salad-24878113`) | `andrei-ami` (`wispy-bonus-55749532`) | `andrei-lancesoft` (`damp-violet-18836406`) |
 | **GCS_BUCKET** | `andrei-493614-attachments` (shared) | same shared bucket | same shared bucket | `andrei-493614-3xper-attachments` | `andrei-493614-ami-attachments` | `andrei-493614-lancesoft-attachments` |
-| **What users see** | MJ criteria, MJ Word template, Word import, QRA + ELR, no DV, no conclusion | Andrei branding, investigation + DV + Document, Templates gallery | Convergent branding, Solea DV only | 3xper branding, vendor qualification only | Ami branding, investigation only (MJ-based DMAIC Word, no conclusion) | LanceSoft branding, investigation + design verification |
+| **What users see** | MJ criteria, MJ Word template, Word import, QRA + ELR, no DV, no conclusion | Andrei branding, investigation + DV + Document, Templates gallery | Convergent branding, Solea DV only | 3xper branding, vendor qualification only | Ami branding, investigation only (MJ-based DMAIC Word, no conclusion) | LanceSoft branding, demo document types, Templates gallery, Dossiers |
 
 Release valve: **the same git SHA on all Production deploys**. Pack env chooses the overlay. There is no long-lived product branch.
 
@@ -252,7 +252,7 @@ Stood up with [Add a customer](#add-a-customer) (`slug=ami`). Pack notes: [ami-s
 
 ### andrei-lancesoft (Production + Preview)
 
-Stood up with [Add a customer](#add-a-customer) (`slug=lancesoft`). Pack notes: [lancesoft-standup.md](./lancesoft-standup.md). `promptVersion` is `lancesoft-quality-v1`. Investigation Report and Design Verification are the enabled types.
+Stood up with [Add a customer](#add-a-customer) (`slug=lancesoft`). Pack notes: [lancesoft-standup.md](./lancesoft-standup.md). `promptVersion` is `lancesoft-quality-v1`. Enabled types match demo: Investigation Report, Design Verification, Document, and Biocompatibility Assessment. Templates and Dossiers are on.
 
 | Variable | Value |
 |----------|--------|

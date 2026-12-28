@@ -3,7 +3,11 @@ import {
   RICH_FIELD_PATHS,
   SUGGEST_TARGET_FIELD_PATTERNS,
 } from "@/lib/ai/suggest-target-fields";
-import { BIO_PROMPT_VERSION } from "@/lib/customers/packs";
+import {
+  BIO_PROMPT_VERSION,
+  getCustomerPack,
+  type CustomerPack,
+} from "@/lib/customers/packs";
 import { mergeStoredRichField } from "@/lib/tiptap/rich-text";
 import type { CriterionDefinition, DocumentTypeDefinition } from "./types";
 import { BIO_DRAFTING_GUIDANCE } from "./bio/drafting-guidance";
@@ -445,3 +449,34 @@ Emphasize contact categorization, the material inventory with regulatory flags, 
   },
   defaultMetadata: { ...BIO_DEFAULT_METADATA },
 };
+
+const lancesoftBiocompatibilityAssessmentDefinition: DocumentTypeDefinition = {
+  ...biocompatibilityAssessmentDefinition,
+  export: {
+    ...biocompatibilityAssessmentDefinition.export,
+    templatePath: path.join(
+      process.cwd(),
+      "templates",
+      "lancesoft-biocompatibility-assessment-template.docx"
+    ),
+  },
+};
+
+export function buildBiocompatibilityAssessmentDefinition(
+  pack: CustomerPack = getCustomerPack()
+): DocumentTypeDefinition {
+  switch (pack.id) {
+    case "lancesoft":
+      return lancesoftBiocompatibilityAssessmentDefinition;
+    case "demo":
+    case "mj":
+    case "convergent":
+    case "3xper":
+    case "ami":
+      return biocompatibilityAssessmentDefinition;
+    default: {
+      const exhaustive: never = pack.id;
+      return exhaustive;
+    }
+  }
+}

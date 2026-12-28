@@ -396,7 +396,7 @@ green. Between checkpoints I keep going without stopping. **At each checkpoint I
 stop, run the automated gate, and hand over a manual test script.** You test in
 the browser and make the decision listed before the next checkpoint starts.
 
-Everything ships behind `dossiersEnabled` (demo pack only).
+Everything ships behind `dossiersEnabled` (demo and LanceSoft).
 
 | Checkpoint | Commits | What you can do at the end |
 |---|---|---|
