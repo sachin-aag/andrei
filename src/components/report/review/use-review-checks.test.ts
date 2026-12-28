@@ -222,6 +222,11 @@ describe("useReviewChecks", () => {
               status: "running",
               totalChecks: 3,
               finishedChecks: 1,
+              pendingCheckIds: [
+                "citations.resolves",
+                "report.define",
+                "fda.criterion",
+              ],
               completedCheckIds: ["citations.resolves"],
               failedCheckIds: [],
               skippedCheckIds: [],
@@ -239,6 +244,11 @@ describe("useReviewChecks", () => {
             status: "completed",
             totalChecks: 3,
             finishedChecks: 3,
+            pendingCheckIds: [
+              "citations.resolves",
+              "report.define",
+              "fda.criterion",
+            ],
             completedCheckIds: [
               "citations.resolves",
               "report.define",
@@ -273,6 +283,174 @@ describe("useReviewChecks", () => {
       });
     });
 
+    it("sets runningCheckIds from pendingCheckIds on active batch recovery", async () => {
+      let pollCount = 0;
+      fetchSpy.mockImplementation((input: RequestInfo | URL) => {
+        const url = typeof input === "string" ? input : input.toString();
+        if (url.includes("/review/batch/active")) {
+          return createMockResponse({
+            activeBatch: {
+              batchId: "recovered-batch",
+              status: "running",
+              totalChecks: 3,
+              finishedChecks: 1,
+              pendingCheckIds: [
+                "citations.resolves",
+                "writing.grammar",
+                "writing.cross_references",
+              ],
+              completedCheckIds: ["citations.resolves"],
+              failedCheckIds: [],
+              skippedCheckIds: [],
+              progress: 33,
+            },
+          });
+        }
+        // Check specific batch URL BEFORE generic /review
+        if (url.includes("/review/batch/recovered-batch")) {
+          pollCount++;
+          // Keep returning running for first few polls so we can observe the state
+          if (pollCount < 3) {
+            return createMockResponse({
+              batchId: "recovered-batch",
+              status: "running",
+              totalChecks: 3,
+              finishedChecks: 1,
+              pendingCheckIds: [
+                "citations.resolves",
+                "writing.grammar",
+                "writing.cross_references",
+              ],
+              completedCheckIds: ["citations.resolves"],
+              failedCheckIds: [],
+              skippedCheckIds: [],
+              progress: 33,
+              checks: [],
+              findings: [],
+            });
+          }
+          return createMockResponse({
+            batchId: "recovered-batch",
+            status: "completed",
+            totalChecks: 3,
+            finishedChecks: 3,
+            pendingCheckIds: [
+              "citations.resolves",
+              "writing.grammar",
+              "writing.cross_references",
+            ],
+            completedCheckIds: [
+              "citations.resolves",
+              "writing.grammar",
+              "writing.cross_references",
+            ],
+            failedCheckIds: [],
+            skippedCheckIds: [],
+            progress: 100,
+            checks: [],
+            findings: [],
+          });
+        }
+        if (url.includes("/review") && !url.includes("/run")) {
+          return createMockResponse({ checks: [], findings: [] });
+        }
+        return createMockResponse({}, false, 404);
+      });
+
+      const { result } = renderHook(() => useReviewChecks());
+
+      // After recovery, runningCheckIds should include still-pending checks (grammar and cross_references)
+      // (citations.resolves is already completed)
+      await waitFor(
+        () => {
+          expect(result.current.runningCheckIds).toEqual(
+            expect.arrayContaining([
+              "writing.grammar",
+              "writing.cross_references",
+            ])
+          );
+          expect(result.current.runningCheckIds).not.toContain(
+            "citations.resolves"
+          );
+        },
+        { timeout: 10000 }
+      );
+    });
+
+    it("sets activeBatchId on recovery for button state", async () => {
+      let pollCount = 0;
+      fetchSpy.mockImplementation((input: RequestInfo | URL) => {
+        const url = typeof input === "string" ? input : input.toString();
+        if (url.includes("/review/batch/active")) {
+          return createMockResponse({
+            activeBatch: {
+              batchId: "recovered-batch",
+              status: "running",
+              totalChecks: 2,
+              finishedChecks: 0,
+              pendingCheckIds: ["citations.resolves", "writing.grammar"],
+              completedCheckIds: [],
+              failedCheckIds: [],
+              skippedCheckIds: [],
+              progress: 0,
+            },
+          });
+        }
+        // Check specific batch URL BEFORE generic /review
+        if (url.includes("/review/batch/recovered-batch")) {
+          pollCount++;
+          // Complete after 2 polls
+          if (pollCount >= 2) {
+            return createMockResponse({
+              batchId: "recovered-batch",
+              status: "completed",
+              totalChecks: 2,
+              finishedChecks: 2,
+              pendingCheckIds: ["citations.resolves", "writing.grammar"],
+              completedCheckIds: ["citations.resolves", "writing.grammar"],
+              failedCheckIds: [],
+              skippedCheckIds: [],
+              progress: 100,
+              checks: [],
+              findings: [],
+            });
+          }
+          return createMockResponse({
+            batchId: "recovered-batch",
+            status: "running",
+            totalChecks: 2,
+            finishedChecks: 1,
+            pendingCheckIds: ["citations.resolves", "writing.grammar"],
+            completedCheckIds: ["citations.resolves"],
+            failedCheckIds: [],
+            skippedCheckIds: [],
+            progress: 50,
+            checks: [],
+            findings: [],
+          });
+        }
+        if (url.includes("/review") && !url.includes("/run")) {
+          return createMockResponse({ checks: [], findings: [] });
+        }
+        return createMockResponse({}, false, 404);
+      });
+
+      const { result } = renderHook(() => useReviewChecks());
+
+      // activeBatchId should be set while batch is running (for button state)
+      await waitFor(() => {
+        expect(result.current.activeBatchId).toBe("recovered-batch");
+      });
+
+      // After batch completes (after 2 polls with 2s interval), activeBatchId should be cleared
+      await waitFor(
+        () => {
+          expect(result.current.activeBatchId).toBe(null);
+        },
+        { timeout: 10000 }
+      );
+    });
+
     it("does not set activeBatchId when no active batch exists", async () => {
       fetchSpy.mockImplementation((input: RequestInfo | URL) => {
         const url = typeof input === "string" ? input : input.toString();
@@ -293,6 +471,149 @@ describe("useReviewChecks", () => {
 
       // No active batch, no activeBatchId
       expect(result.current.activeBatchId).toBe(null);
+    });
+  });
+
+  describe("incremental progress updates during polling", () => {
+    it("applies snapshot data during running state for live progress", async () => {
+      let pollCount = 0;
+      // Use valid ReviewCheckId values
+      const initialChecks = [
+        {
+          id: "citations.resolves",
+          kind: "run",
+          category: "citations",
+          status: "never_run",
+        },
+        {
+          id: "writing.grammar",
+          kind: "run",
+          category: "writing",
+          status: "never_run",
+        },
+      ];
+      const updatedChecks = [
+        {
+          id: "citations.resolves",
+          kind: "run",
+          category: "citations",
+          status: "clean",
+        },
+        {
+          id: "writing.grammar",
+          kind: "run",
+          category: "writing",
+          status: "never_run",
+        },
+      ];
+      const finalChecks = [
+        {
+          id: "citations.resolves",
+          kind: "run",
+          category: "citations",
+          status: "clean",
+        },
+        {
+          id: "writing.grammar",
+          kind: "run",
+          category: "writing",
+          status: "clean",
+        },
+      ];
+
+      fetchSpy.mockImplementation(
+        (input: RequestInfo | URL, init?: RequestInit) => {
+          const url = typeof input === "string" ? input : input.toString();
+          if (url.includes("/review/batch/active")) {
+            return createMockResponse({ activeBatch: null });
+          }
+          if (url.includes("/review/run") && init?.method === "POST") {
+            return createMockResponse({
+              batchId: "progress-batch",
+              mode: "workflow",
+              totalChecks: 2,
+              skippedChecks: 0,
+            });
+          }
+          // Check specific batch URL BEFORE generic /review
+          if (url.includes("/review/batch/progress-batch")) {
+            pollCount++;
+            if (pollCount === 1) {
+              // First poll: one check done, return updated snapshot
+              return createMockResponse({
+                batchId: "progress-batch",
+                status: "running",
+                totalChecks: 2,
+                finishedChecks: 1,
+                pendingCheckIds: ["citations.resolves", "writing.grammar"],
+                completedCheckIds: ["citations.resolves"],
+                failedCheckIds: [],
+                skippedCheckIds: [],
+                progress: 50,
+                checks: updatedChecks,
+                findings: [],
+              });
+            }
+            // Second poll: completed
+            return createMockResponse({
+              batchId: "progress-batch",
+              status: "completed",
+              totalChecks: 2,
+              finishedChecks: 2,
+              pendingCheckIds: ["citations.resolves", "writing.grammar"],
+              completedCheckIds: ["citations.resolves", "writing.grammar"],
+              failedCheckIds: [],
+              skippedCheckIds: [],
+              progress: 100,
+              checks: finalChecks,
+              findings: [],
+            });
+          }
+          if (url.includes("/review") && !url.includes("/run")) {
+            return createMockResponse({
+              checks: initialChecks,
+              findings: [],
+            });
+          }
+          return createMockResponse({}, false, 404);
+        }
+      );
+
+      const { result } = renderHook(() => useReviewChecks());
+
+      await waitFor(() => {
+        expect(result.current.loading).toBe(false);
+      });
+
+      // Initial state: both checks never_run
+      expect(result.current.checks).toEqual(initialChecks);
+
+      // Start checks
+      act(() => {
+        void result.current.runChecks();
+      });
+
+      // After first poll, checks should be updated with incremental snapshot
+      await waitFor(
+        () => {
+          const citCheck = result.current.checks.find(
+            (c) => c.id === "citations.resolves"
+          );
+          expect(citCheck?.status).toBe("clean");
+        },
+        { timeout: 10000 }
+      );
+
+      // After completion (second poll), all checks updated
+      await waitFor(
+        () => {
+          const gramCheck = result.current.checks.find(
+            (c) => c.id === "writing.grammar"
+          );
+          expect(gramCheck?.status).toBe("clean");
+        },
+        { timeout: 10000 }
+      );
     });
   });
 

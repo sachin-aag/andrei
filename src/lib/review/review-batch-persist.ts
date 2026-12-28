@@ -80,6 +80,7 @@ export async function getBatchStatus(batchId: string): Promise<{
   status: ReviewBatchStatus;
   totalChecks: number;
   finishedChecks: number;
+  pendingCheckIds: string[];
   completedCheckIds: string[];
   failedCheckIds: string[];
   skippedCheckIds: string[];
@@ -90,6 +91,7 @@ export async function getBatchStatus(batchId: string): Promise<{
       status: reviewBatches.status,
       totalChecks: reviewBatches.totalChecks,
       finishedChecks: reviewBatches.finishedChecks,
+      pendingCheckIds: reviewBatches.pendingCheckIds,
       completedCheckIds: reviewBatches.completedCheckIds,
       failedCheckIds: reviewBatches.failedCheckIds,
       skippedCheckIds: reviewBatches.skippedCheckIds,

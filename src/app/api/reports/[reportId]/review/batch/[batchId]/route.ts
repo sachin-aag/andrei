@@ -26,19 +26,30 @@ async function handleGet(
     return NextResponse.json({ error: "Batch not found" }, { status: 404 });
   }
 
-  // If the batch is still running, return just the progress
+  // If the batch is still running, return progress and partial snapshot
   if (batch.status === "pending" || batch.status === "running") {
+    // Load current snapshot so UI can show incremental progress
+    const ctx = await loadReviewRunContext({
+      report: access.report,
+      user: access.user,
+    });
+    const snapshot = await buildReviewSnapshot(ctx);
+
     return NextResponse.json({
       batchId,
       status: batch.status,
       totalChecks: batch.totalChecks,
       finishedChecks: batch.finishedChecks,
+      pendingCheckIds: batch.pendingCheckIds,
       completedCheckIds: batch.completedCheckIds,
       failedCheckIds: batch.failedCheckIds,
       skippedCheckIds: batch.skippedCheckIds,
       progress: batch.totalChecks > 0
         ? Math.round((batch.finishedChecks / batch.totalChecks) * 100)
         : 100,
+      ...snapshot,
+      comments: ctx.comments,
+      evaluations: ctx.evaluations,
     });
   }
 

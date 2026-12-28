@@ -39,6 +39,7 @@ async function handleGet(
       status: batch.status,
       totalChecks: batch.totalChecks,
       finishedChecks: batch.finishedChecks,
+      pendingCheckIds: batch.pendingCheckIds,
       completedCheckIds: batch.completedCheckIds,
       failedCheckIds: batch.failedCheckIds,
       skippedCheckIds: batch.skippedCheckIds,

@@ -24,6 +24,7 @@ type BatchProgress = {
   status: "pending" | "running" | "completed" | "failed";
   totalChecks: number;
   finishedChecks: number;
+  pendingCheckIds: string[];
   completedCheckIds: string[];
   failedCheckIds: string[];
   skippedCheckIds: string[];
@@ -119,7 +120,16 @@ export function useReviewChecks() {
             ...data.failedCheckIds,
             ...data.skippedCheckIds,
           ]);
-          setRunningCheckIds((prev) => prev.filter((id) => !finished.has(id)));
+          // Update running IDs to only include checks that haven't finished
+          const stillRunning = (data.pendingCheckIds ?? []).filter(
+            (id) => !finished.has(id)
+          );
+          setRunningCheckIds(stillRunning);
+
+          // Apply incremental snapshot for live progress updates
+          if (data.checks || data.findings) {
+            applySnapshot(data);
+          }
 
           // Schedule next poll using ref to avoid closure issue
           if (pollingRef.current && pollFnRef.current) {
@@ -225,10 +235,18 @@ export function useReviewChecks() {
         if (batchData.activeBatch) {
           // Resume polling for active batch
           const batch = batchData.activeBatch;
-          const stillRunning = batch.totalChecks - batch.finishedChecks;
-          if (stillRunning > 0) {
-            startPolling(batch.batchId, []);
-            // The polling will figure out which checks are running
+          const stillRunningCount = batch.totalChecks - batch.finishedChecks;
+          if (stillRunningCount > 0) {
+            // Calculate which check IDs are still pending
+            const finished = new Set([
+              ...batch.completedCheckIds,
+              ...batch.failedCheckIds,
+              ...batch.skippedCheckIds,
+            ]);
+            const stillRunningIds = (batch.pendingCheckIds ?? []).filter(
+              (id) => !finished.has(id)
+            );
+            startPolling(batch.batchId, stillRunningIds);
           }
         }
       }
