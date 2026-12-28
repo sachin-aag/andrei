@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   categorizeCheckSpeed,
   partitionChecksBySpeed,
-  type CheckSpeedCategory,
 } from "./review-batch-types";
 
 describe("categorizeCheckSpeed", () => {
