@@ -5,6 +5,7 @@ import {
   CONVERGENT_PACK,
   XPER_PACK,
   AMI_PACK,
+  LANCESOFT_PACK,
 } from "@/lib/customers/packs";
 import {
   BLANK_DOCUMENT_TEMPLATE,
@@ -29,6 +30,7 @@ describe("demo document templates", () => {
     expect(isDocumentTemplatesEnabled(CONVERGENT_PACK)).toBe(false);
     expect(isDocumentTemplatesEnabled(XPER_PACK)).toBe(false);
     expect(isDocumentTemplatesEnabled(AMI_PACK)).toBe(false);
+    expect(isDocumentTemplatesEnabled(LANCESOFT_PACK)).toBe(false);
   });
 
   it("lists six gallery sections", () => {

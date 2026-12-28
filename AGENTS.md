@@ -22,13 +22,13 @@ cover only non-obvious, durable setup/run caveats for this environment.
 ## What this app is
 
 Next.js 16 App Router (Turbopack, React 19, Drizzle, TipTap, AI SDK v6).
-Pharmaceutical quality documents for M.J. Biopharm, Convergent Dental, 3xper Innoventure, and Ami Lifesciences — **eleven** `documentType`s (pack-gated):
+Pharmaceutical quality documents for M.J. Biopharm, Convergent Dental, 3xper Innoventure, Ami Lifesciences, and LanceSoft — **eleven** `documentType`s (pack-gated):
 
 | `documentType` | Noun | Packs | Sections |
 |----------------|------|-------|----------|
-| `investigation_report` | deviation (MJ: Investigation Report DP) | demo, MJ, Ami | DMAIC + conclusion + attachments/approvals (MJ and Ami hide conclusion) |
+| `investigation_report` | deviation (MJ: Investigation Report DP) | demo, MJ, Ami, LanceSoft | DMAIC + conclusion + attachments/approvals (MJ and Ami hide conclusion) |
 | `failure_investigation_report` | Investigation Report DS | MJ | SOP/QA/017-F01 (`fir_*` keys); not DMAIC |
-| `design_verification` | design verification | demo, Convergent | demo: cover page + 10 sections; Convergent: 9 Solea DV sections |
+| `design_verification` | design verification | demo, Convergent, LanceSoft | demo: cover page + 10 sections; Convergent: 9 Solea DV sections |
 | `biocompatibility_assessment` | biocompatibility assessment | demo | ISO 10993-1:2025 design-selection assessment (`bio_*` keys; BA number) |
 | `mechanical_design_verification` | mechanical DV | Convergent | 14-section Solea mechanical DV |
 | `quality_risk_assessment` | quality risk assessment | MJ | SOP/DP/QA/010 F02 + F04 (`qra_*` keys) |
@@ -132,7 +132,7 @@ Neon HTTP cannot `db.transaction()` (ingest + folder moves).
 Local default is **demo** (Andrei branding, design verification, conclusion).
 Set both `ANDREI_CUSTOMER` and `NEXT_PUBLIC_ANDREI_CUSTOMER` to the same
 value; they must agree with `ANDREI_VERCEL_DEPLOY_SCOPE` when that is set.
-See `docs/whitelabel-vercel-deploy.md` (new pack: [Add a customer](docs/whitelabel-vercel-deploy.md#add-a-customer) — `pnpm standup-customer`; 3xper product notes: `docs/3xper-deployment.md`; Ami pack notes: `docs/ami-standup.md`).
+See `docs/whitelabel-vercel-deploy.md` (new pack: [Add a customer](docs/whitelabel-vercel-deploy.md#add-a-customer) — `pnpm standup-customer`; 3xper product notes: `docs/3xper-deployment.md`; Ami pack notes: `docs/ami-standup.md`; LanceSoft pack notes: `docs/lancesoft-standup.md`).
 
 ```bash
 ANDREI_CUSTOMER=mj

@@ -592,12 +592,26 @@ You never write to the document directly. Every change is a PROPOSAL that appear
 export const designVerificationDefinition: DocumentTypeDefinition =
   defaultDesignVerificationDefinition;
 
+const lancesoftDesignVerificationDefinition: DocumentTypeDefinition = {
+  ...defaultDesignVerificationDefinition,
+  export: {
+    ...defaultDesignVerificationDefinition.export,
+    templatePath: path.join(
+      process.cwd(),
+      "templates",
+      "lancesoft-design-verification-report-template.docx"
+    ),
+  },
+};
+
 export function buildDesignVerificationDefinition(
   pack: CustomerPack = getCustomerPack()
 ): DocumentTypeDefinition {
   switch (pack.id) {
     case "convergent":
       return convergentDesignVerificationDefinition;
+    case "lancesoft":
+      return lancesoftDesignVerificationDefinition;
     case "demo":
     case "mj":
     case "3xper":

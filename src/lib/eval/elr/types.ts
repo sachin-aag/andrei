@@ -25,6 +25,7 @@ export const ELR_TENANT_SLUGS = [
   "convergent",
   "3xper",
   "ami",
+  "lancesoft",
 ] as const;
 
 export type ElrTenantSlug = (typeof ELR_TENANT_SLUGS)[number];

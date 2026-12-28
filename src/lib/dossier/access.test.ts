@@ -5,7 +5,14 @@ import {
   dossierHolderMetadata,
 } from "@/lib/dossier/holder";
 import { isVaultIngestHolderMetadata } from "@/lib/reports/vault-ingest-holder";
-import { AMI_PACK, CONVERGENT_PACK, DEMO_PACK, MJ_PACK, XPER_PACK } from "@/lib/customers";
+import {
+  AMI_PACK,
+  CONVERGENT_PACK,
+  DEMO_PACK,
+  LANCESOFT_PACK,
+  MJ_PACK,
+  XPER_PACK,
+} from "@/lib/customers";
 
 const dossier = { ownerId: "owner" };
 
@@ -54,7 +61,13 @@ describe("dossier ingest holder", () => {
 describe("dossiersEnabled pack flag", () => {
   it("is on for demo only", () => {
     expect(DEMO_PACK.dossiersEnabled).toBe(true);
-    for (const pack of [MJ_PACK, CONVERGENT_PACK, XPER_PACK, AMI_PACK]) {
+    for (const pack of [
+      MJ_PACK,
+      CONVERGENT_PACK,
+      XPER_PACK,
+      AMI_PACK,
+      LANCESOFT_PACK,
+    ]) {
       expect(pack.dossiersEnabled, pack.id).toBe(false);
     }
   });

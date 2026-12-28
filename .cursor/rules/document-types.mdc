@@ -16,7 +16,7 @@ alwaysApply: false
 
 # Document types
 
-Reports are `investigation_report` (demo, MJ, Ami), `failure_investigation_report` (MJ
+Reports are `investigation_report` (demo, MJ, Ami, LanceSoft), `failure_investigation_report` (MJ
 Investigation Report DS, `fir_*`), `design_verification`,
 `mechanical_design_verification`, `biocompatibility_assessment` (demo pack only;
 `bio_*` design-selection assessment), `quality_risk_assessment`,
@@ -24,7 +24,8 @@ Investigation Report DS, `fir_*`), `design_verification`,
 `vendor_qualification` / `qualification_summary_report` /
 `cleaning_verification_protocol` (3xper pack only; user-facing label
 **Cleaning Validation Protocol**, three consecutive batches). Ami enables
-investigation only (MJ-based DMAIC Word, shared criteria, no conclusion). The registry is
+investigation only (MJ-based DMAIC Word, shared criteria, no conclusion).
+LanceSoft enables investigation and demo design verification. The registry is
 `src/lib/document-types/`. Call `getDocumentType(type)` for sections, criteria,
 prompts, chat persona, and merge.
 

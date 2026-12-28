@@ -26,6 +26,7 @@ Every git ref builds on **every** customer Vercel project, so each ref can creat
 | `NEON_PROJECT_ID_CONVERGENT` | Variable (optional override) | `cold-thunder-36255681` |
 | `NEON_PROJECT_ID_3XPER` | Variable (optional override) | `dark-salad-24878113` |
 | `NEON_PROJECT_ID_AMI` | Variable (optional override) | `wispy-bonus-55749532` |
+| `NEON_PROJECT_ID_LANCESOFT` | Variable (optional override) | `damp-violet-18836406` |
 
 A fifth pack: add the Neon project id to `CUSTOMER_NEON_PREVIEW_PROJECTS` (see [Add a customer](./whitelabel-vercel-deploy.md#add-a-customer)). GitHub `NEON_PROJECT_ID_*` vars override those defaults when set; they are not required for cleanup to run.
 

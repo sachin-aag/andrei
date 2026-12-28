@@ -20,6 +20,7 @@ A **new Vercel project** still needs its `prj_…` added to the existing OIDC pr
 | `shared` | `andrei-493614-attachments` (existing; do not rename) | `andrei-v2`, `andrei-demo`, `andrei-convergent` |
 | `3xper` | `andrei-493614-3xper-attachments` | `andrei-3xper` |
 | `ami` | `andrei-493614-ami-attachments` | `andrei-ami` |
+| `lancesoft` | `andrei-493614-lancesoft-attachments` | `andrei-lancesoft` |
 
 A further customer is a new `tenants` map entry + `terraform apply`. `pnpm standup-customer -- env` already sets that project's `GCS_BUCKET`. That is step 5 of [Add a customer](../../docs/whitelabel-vercel-deploy.md#add-a-customer). Do not add their Origin to the shared bucket.
 
@@ -70,6 +71,7 @@ GCS CORS origins must be **exact** (no `*.vercel.app`). Terraform is the source 
 gsutil cors set cors.json gs://andrei-493614-attachments
 gsutil cors set cors-3xper.json gs://andrei-493614-3xper-attachments
 gsutil cors set cors-ami.json gs://andrei-493614-ami-attachments
+gsutil cors set cors-lancesoft.json gs://andrei-493614-lancesoft-attachments
 ```
 
 When you add a custom domain, add that Origin to **that tenant** and re-apply. Preview URLs the same way.

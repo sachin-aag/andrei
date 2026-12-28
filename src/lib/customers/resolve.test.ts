@@ -67,4 +67,10 @@ describe("resolveCustomerId", () => {
   it("accepts ami as a customer id", () => {
     expect(resolveCustomerId({ ANDREI_CUSTOMER: "ami" })).toBe("ami");
   });
+
+  it("accepts lancesoft as a customer id", () => {
+    expect(resolveCustomerId({ ANDREI_CUSTOMER: "lancesoft" })).toBe(
+      "lancesoft"
+    );
+  });
 });
