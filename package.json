@@ -47,6 +47,7 @@
     "retrieval-eval": "tsx scripts/eval/retrieval-eval.ts",
     "retrieval-eval:upload": "tsx scripts/eval/upload-retrieval-corpus.ts",
     "chat-eval": "tsx scripts/eval/chat-draft-eval.ts",
+    "elr-eval": "tsx scripts/eval/elr-eval.ts",
     "dossier-eval": "tsx scripts/eval/dossier-eval.ts",
     "dossier:import-catalogue": "tsx scripts/dossier/import-ivdr-catalogue.ts",
     "dossier:import-answer-key": "tsx scripts/dossier/import-answer-key.ts",

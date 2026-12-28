@@ -71,6 +71,26 @@ describe("chatAssistantTurnMetadata", () => {
     ).toBeUndefined();
   });
 
+  it("stamps a Langfuse traceId when the chat route captured one", () => {
+    expect(
+      chatAssistantTurnMetadata({
+        pace: "quick",
+        mode: "agent",
+        promptVersion: "chat-v100-elr-trace",
+        chatTarget: "report",
+        traceId: "trace-elr-1",
+      }).traceId
+    ).toBe("trace-elr-1");
+    expect(
+      chatAssistantTurnMetadata({
+        pace: "quick",
+        mode: "agent",
+        promptVersion: "chat-v100-elr-trace",
+        chatTarget: "report",
+      }).traceId
+    ).toBeUndefined();
+  });
+
   it("stamps a continuation only when remaining section work exists", () => {
     expect(
       chatAssistantTurnMetadata({

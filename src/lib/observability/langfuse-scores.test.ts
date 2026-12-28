@@ -76,6 +76,7 @@ describe("Langfuse suggestion quality scores", () => {
         metadata: {
           section_id: "define",
           contentPath: "narrative",
+          reportId: "rpt-1",
         },
       })
     );
@@ -95,6 +96,27 @@ describe("Langfuse suggestion quality scores", () => {
         name: "suggestion_decision",
       })
     );
+  });
+
+  it("attaches suggestion_decision to the producing chat trace", async () => {
+    await recordSuggestionDecisionScore({
+      reportId: "rpt-1",
+      sessionId: "chat-1",
+      traceId: "trace-prod",
+      decision: "accepted",
+      suggestionId: "sug-3",
+      reason: "ai_fix accepted",
+    });
+    expect(createScore).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "suggestion-decision-sug-3",
+        traceId: "trace-prod",
+        name: "suggestion_decision",
+        value: "accepted",
+      })
+    );
+    expect(createScore.mock.calls[0]?.[0]).not.toHaveProperty("sessionId");
+    expect(createScore.mock.calls[0]?.[0].comment).not.toMatch(/by /);
   });
 
   it("attaches user_course_corrected to the captured chat trace", async () => {

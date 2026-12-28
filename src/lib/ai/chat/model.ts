@@ -86,6 +86,8 @@ export type ChatAssistantTurnMetadata = ChatPaceConfig & {
   changeSummary?: ChatTurnChangeSummary;
   switchToAnalytics?: true;
   continuation?: ChatTurnContinuation;
+  /** Langfuse trace for this turn — stored so later scores can target it. */
+  traceId?: string;
 };
 
 export function chatAssistantTurnMetadata(input: {
@@ -96,8 +98,11 @@ export function chatAssistantTurnMetadata(input: {
   changeSummary?: ChatTurnChangeSummary;
   switchToAnalytics?: boolean;
   continuation?: ChatTurnContinuation;
+  traceId?: string;
 }): ChatAssistantTurnMetadata {
-  const { changeSummary, switchToAnalytics, continuation, ...rest } = input;
+  const { changeSummary, switchToAnalytics, continuation, traceId, ...rest } =
+    input;
+  const trimmedTraceId = traceId?.trim();
   return {
     ...chatPaceConfig(input.pace),
     ...rest,
@@ -106,5 +111,6 @@ export function chatAssistantTurnMetadata(input: {
       : {}),
     ...(switchToAnalytics ? { switchToAnalytics: true as const } : {}),
     ...(continuation ? { continuation } : {}),
+    ...(trimmedTraceId ? { traceId: trimmedTraceId } : {}),
   };
 }

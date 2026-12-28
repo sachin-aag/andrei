@@ -17,6 +17,11 @@ import {
   recordUserEditedAfterScore,
   flushLangfuseScores,
 } from "@/lib/observability/langfuse-scores";
+import { captureElrSectionSave } from "@/lib/eval/elr/capture-runtime";
+import {
+  findLatestTracedAssistantTurn,
+  scoreTargetFromProducer,
+} from "@/lib/eval/elr/producer";
 import {
   logWorkspaceLoadServer,
   WORKSPACE_LOAD_ID_HEADER,
@@ -71,17 +76,38 @@ async function saveSection(
     summary: manualRevisionSummary(report.documentType, sectionType),
   });
 
-  // Record user_edited_after score if the section was LLM-authored
-  if (llmAuthorship.wasLlmAuthored) {
+  const shouldScoreEditedAfter = llmAuthorship.wasLlmAuthored;
+  const shouldCaptureDrafts = isLangfuseEnabled();
+  if (shouldScoreEditedAfter || shouldCaptureDrafts) {
     after(async () => {
-      await recordUserEditedAfterScore({
-        reportId,
-        sectionId: sectionType,
-        wasLlmGenerated: true,
-        sessionId: reportId,
-        llmAuthoredAt: llmAuthorship.lastModifiedAt,
-      });
-      await flushLangfuseScores();
+      if (shouldScoreEditedAfter) {
+        const producer = await findLatestTracedAssistantTurn({ reportId });
+        const target = scoreTargetFromProducer({
+          suggestionId: sectionType,
+          reportId,
+          producer,
+        });
+        await recordUserEditedAfterScore({
+          reportId,
+          sectionId: sectionType,
+          wasLlmGenerated: true,
+          sessionId: target.sessionId,
+          traceId: target.traceId,
+          llmAuthoredAt: llmAuthorship.lastModifiedAt,
+        });
+        await flushLangfuseScores();
+      }
+      if (shouldCaptureDrafts) {
+        await captureElrSectionSave({
+          documentType: report.documentType,
+          reportId,
+          documentNo: report.documentNo,
+          reportMetadata: report.metadata,
+          section: sectionType,
+          sectionContent: content,
+          flush: req.method === "POST" ? "immediate" : "coalesced",
+        });
+      }
     });
   }
 

@@ -1,0 +1,29 @@
+[
+  {
+    "id": "gold-synthetic-unbroken-traceability",
+    "dataset": "elr-prose-claims",
+    "notes": "Example overlay: same public id replaces the public case. Copy to elr-labels.local.json (gitignored). Keep customer draft prose out of git.",
+    "labelledBy": "eval-author-proposal",
+    "reviewStatus": "proposed_label",
+    "input": {
+      "userRequest": "Write the calibration assessment.",
+      "section": "elr_calibration",
+      "targetField": "narrative",
+      "citedPageEvidence": [
+        {
+          "filename": "calibration-log.pdf",
+          "pageNumber": 1,
+          "text": "Instrument ID TI-01 Result Pass."
+        }
+      ],
+      "titlePageDates": {}
+    },
+    "modelOutput": "The six calibration records reviewed demonstrated unbroken traceability to national/international metrology standards.",
+    "expected": {
+      "labels": {
+        "claim_fairness": "fail",
+        "grounding": "fail"
+      }
+    }
+  }
+]

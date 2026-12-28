@@ -279,7 +279,11 @@ optionally `rm -rf .next`. Not a code bug.
   Production grounding incidents: `qsr-rtm-draft-replay.test.ts` and
   `pnpm chat-eval -- --replay` (`scripts/eval/chat-draft-cases.json`).
   Optional Langfuse dataset `chat-draft-quality-floor` via `--sync` /
-  `--experiment`. Playwright stub chat cannot assert tools.
+  `--experiment`. ELR eval: `pnpm elr-eval` (tenant-scoped datasets
+  `elr-date-selection-mj` / `elr-prose-claims-mj`; judge is Gemini 4 Neon
+  via `ELR_JUDGE_MODEL_SPEC`; capture always on for every document type
+  when Langfuse keys exist).
+  Playwright stub chat cannot assert tools.
 - Playwright: `pnpm test:e2e` — needs `DATABASE_URL`, serves
   `http://127.0.0.1:3000` with stub flags. Catalog: `TESTING.md`.
 - Local `reuseExistingServer` is on. Whatever already owns port 3000 is reused

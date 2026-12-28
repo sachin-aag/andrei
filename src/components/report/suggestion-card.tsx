@@ -95,6 +95,7 @@ type CardPhase =
   | "applying"
   | "applied"
   | "preparing-next";
+type ResolveOutcome = "accept" | "dismiss";
 type QueueTransition = null | "exit" | "enter";
 type QueueAdvanceOutcome = "bridge" | "advanced";
 
@@ -221,9 +222,36 @@ function figureChangeSummary(payload: ParsedAiFixPayload): string | null {
 const RESOLVE_HINT =
   "Only the report author or a manager can act on suggestions.";
 
+export function suggestionCardStatusLine(
+  phase: CardPhase,
+  queueTotal: number,
+  queueIndex: number,
+  resolveOutcome?: ResolveOutcome
+): string | null {
+  if (phase === "applying") {
+    if (resolveOutcome === "dismiss") {
+      return queueTotal > 1
+        ? "Dismissing this suggestion…"
+        : "Dismissing suggestion…";
+    }
+    return queueTotal > 1
+      ? "Applying this change to the document…"
+      : "Applying to document…";
+  }
+  if (phase === "applied") {
+    if (resolveOutcome === "dismiss") return null;
+    return "Change applied — review the updated text";
+  }
+  if (phase === "preparing-next") {
+    return `Preparing suggestion ${Math.min(queueIndex + 1, queueTotal)} of ${queueTotal}…`;
+  }
+  return null;
+}
+
 export function SuggestionCardFace({
   card,
   phase,
+  resolveOutcome,
   showActions,
   pending,
   validation,
@@ -235,6 +263,7 @@ export function SuggestionCardFace({
 }: {
   card: FrozenCard;
   phase: CardPhase;
+  resolveOutcome?: ResolveOutcome;
   showActions: boolean;
   pending: boolean;
   validation: SuggestionValidation;
@@ -257,22 +286,20 @@ export function SuggestionCardFace({
   const figureSummary =
     card.kind === "fix" ? figureChangeSummary(card.payload) : null;
 
-  const statusLine =
-    phase === "applying"
-      ? queueTotal > 1
-        ? "Applying this change to the document…"
-        : "Applying to document…"
-      : phase === "applied"
-        ? "Change applied — review the updated text"
-        : phase === "preparing-next"
-          ? `Preparing suggestion ${Math.min(queueIndex + 1, queueTotal)} of ${queueTotal}…`
-          : null;
+  const statusLine = suggestionCardStatusLine(
+    phase,
+    queueTotal,
+    queueIndex,
+    resolveOutcome
+  );
 
   return (
     <div
       className={cn(
         "rounded-md border border-violet-500/30 bg-[var(--card)] p-2.5 space-y-2",
-        phase === "applied" && "suggestion-card-applied-glow"
+        phase === "applied" &&
+          resolveOutcome !== "dismiss" &&
+          "suggestion-card-applied-glow"
       )}
     >
       <div
@@ -472,10 +499,12 @@ export function SuggestionCardFace({
 function ExitingSuggestionLayer({
   card,
   phase,
+  resolveOutcome,
   exitRef,
 }: {
   card: FrozenCard;
   phase: CardPhase;
+  resolveOutcome?: ResolveOutcome;
   exitRef: RefObject<HTMLDivElement | null>;
 }) {
   const [animateOut, setAnimateOut] = useState(false);
@@ -501,6 +530,7 @@ function ExitingSuggestionLayer({
       <SuggestionCardFace
         card={card}
         phase={phase}
+        resolveOutcome={resolveOutcome}
         showActions={false}
         pending
         validation={LOCATABLE_VALIDATION}
@@ -687,6 +717,9 @@ export function SectionSuggestionCard({
   const { sections, replaceSection } = useReportSections();
   const [pending, setPending] = useState(false);
   const [phase, setPhase] = useState<CardPhase>("steady");
+  const [resolveOutcome, setResolveOutcome] = useState<ResolveOutcome | null>(
+    null
+  );
   const [frozenCard, setFrozenCard] = useState<FrozenCard | null>(null);
   const [exitingCard, setExitingCard] = useState<FrozenCard | null>(null);
   const [queueTransition, setQueueTransition] = useState<QueueTransition>(null);
@@ -917,6 +950,7 @@ export function SectionSuggestionCard({
 
     setPending(true);
     setFrozenCard(snapshot);
+    setResolveOutcome("accept");
     setPhase("applying");
 
     let retainHold = false;
@@ -1070,6 +1104,7 @@ export function SectionSuggestionCard({
 
     setPending(true);
     setFrozenCard(snapshot);
+    setResolveOutcome("dismiss");
     setPhase("applying");
 
     let retainHold = false;
@@ -1111,7 +1146,6 @@ export function SectionSuggestionCard({
       }
       setComments((prev) => prev.filter((c) => c.id !== commentId));
 
-      setPhase("applied");
       await delay(SUGGESTION_APPLY_SETTLE_MS);
 
       if (nextTarget) {
@@ -1211,7 +1245,12 @@ export function SectionSuggestionCard({
   if (queueTransition === "exit" && exitingCard) {
     return (
       <div className="suggestion-card-stack">
-        <ExitingSuggestionLayer card={exitingCard} phase={phase} exitRef={exitRef} />
+        <ExitingSuggestionLayer
+          card={exitingCard}
+          phase={phase}
+          resolveOutcome={resolveOutcome ?? undefined}
+          exitRef={exitRef}
+        />
       </div>
     );
   }
@@ -1240,6 +1279,7 @@ export function SectionSuggestionCard({
     <SuggestionCardFace
       card={displayCard}
       phase={phase}
+      resolveOutcome={resolveOutcome ?? undefined}
       showActions={phase === "steady"}
       pending={pending}
       validation={

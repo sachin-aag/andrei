@@ -582,6 +582,7 @@ Spot-check **live Gemini** evaluation periodically — E2E stubs AI via `ALLOW_T
 | E2E | `pnpm test:e2e` | Postgres service container, `drizzle-kit push`, Chromium + Firefox + WebKit |
 | Retrieval eval | `pnpm retrieval-eval -- --from-gcs` | Path-gated on the retrieval harness. Downloads synthetic PDFs from `RETRIEVAL_EVAL_GCS_BUCKET`, Vertex-ingests (including the URS −15 °C PNG overlay), searches, LLM-judges. Does not upload. If downloaded PDFs fail gold anchors, generates locally. Skips if Vertex/GCS secrets are missing. |
 | Chat-draft quality floor | `pnpm test -- src/lib/eval/chat-draft-cases.test.ts` (CI) / `pnpm chat-eval -- --replay` | Deterministic. No Vertex. `pnpm chat-eval -- --sync` / `--experiment` is laptop-only (Langfuse keys). |
+| ELR date / prose eval | `pnpm test -- src/lib/eval/elr` / `pnpm elr-eval -- --dry-run` | Code checks + gold cases. Live Neon judge: `pnpm elr-eval -- --judge --calibrate` (Vertex). Capture always on for every document type when Langfuse keys exist; datasets are per tenant (`elr-date-selection-mj`). `--experiment` refused unless `ELR_JUDGE_UPLOAD=true`. See `docs/elr-eval.md`. |
 
 Workflow: `.github/workflows/ci.yml`
 

@@ -10,9 +10,12 @@ import {
  * Daily ops scores for suggestion quality and user course-correction.
  *
  * Score names (filter these in Langfuse):
- * - `suggestion_decision` CATEGORICAL accepted|dismissed — sessionId = reportId
+ * - `suggestion_decision` CATEGORICAL accepted|dismissed — producing chat
+ *   trace when stored; else producing chat session; else reportId (inline
+ *   `/suggestions` traces already use reportId as session)
  * - `user_course_corrected` BOOLEAN 1 — chat trace when possible; else session
- * - `user_edited_after` BOOLEAN 1 — sessionId = reportId (section PATCH has no trace)
+ * - `user_edited_after` BOOLEAN 1 — producing chat trace when known; else
+ *   reportId session (section PATCH has no observation of its own)
  *
  * TODO: Langfuse Prompt Manager (`promptName` / `promptVersion` on generations)
  * is not wired. In-app labels already exist (`CHAT_PROMPT_VERSION`,
@@ -49,8 +52,12 @@ function getLangfuseClient(): LangfuseClient | null {
 export type SuggestionDecision = "accepted" | "dismissed";
 
 export interface SuggestionDecisionScoreParams {
-  /** The report ID, used as session ID to correlate with suggestion generation traces. */
+  /** Fallback session when the producing chat turn has no stored trace. */
   reportId: string;
+  /** Producing chat session when known; defaults to `reportId`. */
+  sessionId?: string;
+  /** Producing Langfuse trace when stored on the assistant turn. */
+  traceId?: string;
   decision: SuggestionDecision;
   suggestionId: string;
   section?: string;
@@ -65,9 +72,8 @@ export interface SuggestionDecisionScoreParams {
  * Score name: `suggestion_decision`
  * Data type: CATEGORICAL (values: "accepted", "dismissed")
  *
- * This score is attached to the session (using reportId as sessionId, matching
- * the suggestion generation traces) to enable correlation between suggestion
- * generation quality and user acceptance rates.
+ * Prefer the producing chat trace. Older turns (and inline `/suggestions`
+ * traces) fall back to a session score.
  *
  * Daily digest query: Filter scores by name="suggestion_decision" and group
  * by session to correlate with report-suggest-edits traces.
@@ -88,9 +94,16 @@ export async function recordSuggestionDecisionScore(
     .join("; ");
 
   try {
+    const traceId = params.traceId ?? getActiveTraceId() ?? undefined;
+    const sessionId = params.sessionId ?? params.reportId;
+    const target = langfuseScoreTarget(traceId, sessionId);
+    if (!target) {
+      console.warn("langfuse: no trace or session for suggestion_decision score");
+      return;
+    }
     client.score.create({
       id: `suggestion-decision-${params.suggestionId}`,
-      sessionId: params.reportId,
+      ...target,
       name: "suggestion_decision",
       value: params.decision,
       dataType: "CATEGORICAL",
@@ -98,6 +111,7 @@ export async function recordSuggestionDecisionScore(
       metadata: observationMetadata({
         section_id: params.section,
         contentPath: params.contentPath,
+        reportId: params.reportId,
       }),
     });
     await client.flush();
