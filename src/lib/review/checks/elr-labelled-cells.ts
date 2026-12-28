@@ -327,7 +327,7 @@ export function elrLabelledCellFindings(args: {
     if (narrativeText) {
       const citedDates = narrativeCitedDates(narrativeText);
       const citeSources = narrativeCitationSources(bibliography, args.attachmentFilenames);
-      for (const { dateText, ymd, citationNumber, start } of citedDates) {
+      for (const { dateText, ymd, citationNumber } of citedDates) {
         const source = citeSources.get(citationNumber);
         if (!source) continue;
         const pageText = pageByKey.get(
