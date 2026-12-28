@@ -59,15 +59,10 @@ describe("dossier ingest holder", () => {
 });
 
 describe("dossiersEnabled pack flag", () => {
-  it("is on for demo only", () => {
+  it("is on for demo and LanceSoft", () => {
     expect(DEMO_PACK.dossiersEnabled).toBe(true);
-    for (const pack of [
-      MJ_PACK,
-      CONVERGENT_PACK,
-      XPER_PACK,
-      AMI_PACK,
-      LANCESOFT_PACK,
-    ]) {
+    expect(LANCESOFT_PACK.dossiersEnabled).toBe(true);
+    for (const pack of [MJ_PACK, CONVERGENT_PACK, XPER_PACK, AMI_PACK]) {
       expect(pack.dossiersEnabled, pack.id).toBe(false);
     }
   });

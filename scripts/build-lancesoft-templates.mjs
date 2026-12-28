@@ -20,16 +20,32 @@ const JOBS = [
     source: "templates/investigation-report-template.docx",
     dest: "templates/lancesoft-investigation-report-template.docx",
     stripInvestigationSop: true,
+    headerTitle: "Investigation Report",
   },
   {
     source: "templates/design-verification-report-template.docx",
     dest: "templates/lancesoft-design-verification-report-template.docx",
     stripInvestigationSop: false,
+    headerTitle: "Design Verification Report",
+  },
+  {
+    source: "templates/generic-document-template.docx",
+    dest: "templates/lancesoft-generic-document-template.docx",
+    stripInvestigationSop: true,
+    headerTitle: "Document",
+  },
+  {
+    source: "templates/biocompatibility-assessment-template.docx",
+    dest: "templates/lancesoft-biocompatibility-assessment-template.docx",
+    stripInvestigationSop: true,
+    headerTitle: "Biocompatibility Assessment",
   },
 ];
 
-function rebrandHeader(xml) {
-  return xml.replaceAll("<w:t>Andrei</w:t>", "<w:t>LanceSoft</w:t>");
+function rebrandHeader(xml, headerTitle) {
+  return xml
+    .replaceAll("<w:t>Andrei</w:t>", "<w:t>LanceSoft</w:t>")
+    .replaceAll("<w:t>Investigation Report</w:t>", `<w:t>${headerTitle}</w:t>`);
 }
 
 function rebrandFooter(xml, stripInvestigationSop) {
@@ -53,14 +69,14 @@ function rebrandFooter(xml, stripInvestigationSop) {
   return next;
 }
 
-function build({ source, dest, stripInvestigationSop }) {
+function build({ source, dest, stripInvestigationSop, headerTitle }) {
   const zip = new PizZip(fs.readFileSync(path.join(ROOT, source)));
   const header2 = zip.file("word/header2.xml")?.asText();
   const footer1 = zip.file("word/footer1.xml")?.asText();
   if (!header2 || !footer1) {
     throw new Error(`${source} is missing header2/footer1`);
   }
-  zip.file("word/header2.xml", rebrandHeader(header2));
+  zip.file("word/header2.xml", rebrandHeader(header2, headerTitle));
   zip.file("word/footer1.xml", rebrandFooter(footer1, stripInvestigationSop));
   zip.file("word/media/image1.png", fs.readFileSync(LOGO));
   fs.writeFileSync(

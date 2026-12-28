@@ -4,6 +4,8 @@ import PizZip from "pizzip";
 import { COMMON_EVALUATION_SYSTEM_PROMPT } from "@/lib/ai/section-prompts";
 import { buildInvestigationReportDefinition } from "@/lib/document-types/investigation-report";
 import { buildDesignVerificationDefinition } from "@/lib/document-types/design-verification";
+import { buildGenericDocumentDefinition } from "@/lib/document-types/generic-document";
+import { buildBiocompatibilityAssessmentDefinition } from "@/lib/document-types/biocompatibility-assessment";
 import { engineerReportsSubtitle } from "@/lib/document-types";
 import {
   AMI_PACK,
@@ -19,10 +21,12 @@ import {
 } from "./packs";
 
 describe("LanceSoft customer pack", () => {
-  it("enables investigation and design verification", () => {
+  it("enables demo document types, templates, and dossiers", () => {
     expect(LANCESOFT_PACK.enabledDocumentTypes).toEqual([
       "investigation_report",
       "design_verification",
+      "generic_document",
+      "biocompatibility_assessment",
     ]);
     expect(isDocumentTypeEnabled("investigation_report", LANCESOFT_PACK)).toBe(
       true
@@ -30,19 +34,17 @@ describe("LanceSoft customer pack", () => {
     expect(isDocumentTypeEnabled("design_verification", LANCESOFT_PACK)).toBe(
       true
     );
-    expect(isDocumentTypeEnabled("generic_document", LANCESOFT_PACK)).toBe(
-      false
-    );
+    expect(isDocumentTypeEnabled("generic_document", LANCESOFT_PACK)).toBe(true);
     expect(
       isDocumentTypeEnabled("biocompatibility_assessment", LANCESOFT_PACK)
-    ).toBe(false);
+    ).toBe(true);
     expect(LANCESOFT_PACK.wordImportEnabled).toBe(false);
     expect(LANCESOFT_PACK.citationsAtEndOfSection).toBe(true);
     expect(LANCESOFT_PACK.expertReviewEnabled).toBe(false);
     expect(isStatisticalAnalysisEnabled(LANCESOFT_PACK)).toBe(true);
     expect(isInsightsEnabled(LANCESOFT_PACK)).toBe(false);
-    expect(LANCESOFT_PACK.documentTemplatesEnabled).toBe(false);
-    expect(LANCESOFT_PACK.dossiersEnabled).toBe(false);
+    expect(LANCESOFT_PACK.documentTemplatesEnabled).toBe(true);
+    expect(LANCESOFT_PACK.dossiersEnabled).toBe(true);
     expect(LANCESOFT_PACK.voiceInputLanguageCodes).toEqual(["en-US"]);
     expect(LANCESOFT_PACK.unsupportedFactPolicy).toBe("block");
     expect(LANCESOFT_PACK.promptVersion).toBe(LANCESOFT_PROMPT_VERSION);
@@ -56,8 +58,12 @@ describe("LanceSoft customer pack", () => {
       engineerReportsSubtitle([
         { label: "Investigation Report" },
         { label: "Design Verification Report" },
+        { label: "Document" },
+        { label: "Biocompatibility Assessment" },
       ])
-    ).toBe("Create and manage investigation and design verification reports.");
+    ).toBe(
+      "Create and manage investigation, design verification, document and biocompatibility assessment reports."
+    );
     expect(buildInvestigationReportDefinition(LANCESOFT_PACK).label).toBe(
       "Investigation Report"
     );
@@ -96,6 +102,40 @@ describe("LanceSoft customer pack", () => {
     expect(buildDesignVerificationDefinition(DEMO_PACK).export.templatePath).toContain(
       "design-verification-report-template.docx"
     );
+
+    const generic = buildGenericDocumentDefinition(LANCESOFT_PACK);
+    expect(generic.export.templatePath).toContain(
+      "lancesoft-generic-document-template.docx"
+    );
+    expect(fs.existsSync(generic.export.templatePath)).toBe(true);
+    const genericHeader =
+      new PizZip(fs.readFileSync(generic.export.templatePath))
+        .file("word/header2.xml")
+        ?.asText() ?? "";
+    expect(genericHeader).toContain("LanceSoft");
+    expect(genericHeader).toContain("Document");
+    expect(genericHeader).not.toContain("Andrei");
+    expect(genericHeader).not.toContain("Investigation Report");
+
+    const bio = buildBiocompatibilityAssessmentDefinition(LANCESOFT_PACK);
+    expect(bio.export.templatePath).toContain(
+      "lancesoft-biocompatibility-assessment-template.docx"
+    );
+    expect(fs.existsSync(bio.export.templatePath)).toBe(true);
+    const bioHeader =
+      new PizZip(fs.readFileSync(bio.export.templatePath))
+        .file("word/header2.xml")
+        ?.asText() ?? "";
+    expect(bioHeader).toContain("LanceSoft");
+    expect(bioHeader).toContain("Biocompatibility Assessment");
+    expect(bioHeader).not.toContain("Andrei");
+    expect(bioHeader).not.toContain("Investigation Report");
+    expect(
+      buildGenericDocumentDefinition(DEMO_PACK).export.templatePath
+    ).toContain("generic-document-template.docx");
+    expect(
+      buildBiocompatibilityAssessmentDefinition(DEMO_PACK).export.templatePath
+    ).toContain("biocompatibility-assessment-template.docx");
   });
 
   it("ships LanceSoft logo files", () => {

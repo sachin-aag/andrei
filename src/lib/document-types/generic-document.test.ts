@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEMO_PACK, MJ_PACK } from "@/lib/customers/packs";
+import { DEMO_PACK, LANCESOFT_PACK, MJ_PACK } from "@/lib/customers/packs";
 import {
   citationsAtEndOfSectionFor,
   editorProfileFor,
@@ -58,6 +58,7 @@ describe("generic document type", () => {
 
   it("allows Word import on demo even though pack wordImportEnabled is off", () => {
     expect(isWordImportAvailable("generic_document", DEMO_PACK)).toBe(true);
+    expect(isWordImportAvailable("generic_document", LANCESOFT_PACK)).toBe(true);
     expect(isWordImportAvailable("investigation_report", DEMO_PACK)).toBe(false);
     expect(isWordImportAvailable("investigation_report", MJ_PACK)).toBe(true);
     expect(isWordImportAvailable("design_verification", DEMO_PACK)).toBe(false);
