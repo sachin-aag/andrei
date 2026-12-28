@@ -95,17 +95,18 @@ type PageQuote = { filename: string; page: number; text: string };
 function tableAndBibliography(content: unknown): {
   tableText: string;
   bibliography: string;
+  narrativeText: string;
 } {
   if (!content || typeof content !== "object") {
-    return { tableText: "", bibliography: "" };
+    return { tableText: "", bibliography: "", narrativeText: "" };
   }
   const record = content as Record<string, unknown>;
   const tableText = flattenForAnchor(getRichFieldValue(record, "table")).text;
-  const narrative = flattenForAnchor(getRichFieldValue(record, "narrative")).text;
-  const combined = `${tableText}\n\n${narrative}`;
+  const narrativeText = flattenForAnchor(getRichFieldValue(record, "narrative")).text;
+  const combined = `${tableText}\n\n${narrativeText}`;
   const start = trailingCitationListStart(combined);
   const bibliography = start >= 0 ? combined.slice(start) : "";
-  return { tableText, bibliography };
+  return { tableText, bibliography, narrativeText };
 }
 
 function locateIn(
@@ -153,6 +154,82 @@ function attachmentIdFor(
   );
 }
 
+/**
+ * Extract inline-cited dates from narrative text. Looks for patterns like
+ * "23/07/2026 [1]" or "29-Jun-2026 [2]" where the citation marker immediately
+ * follows a date. Returns the date string, its parsed YMD key, and the citation number.
+ */
+function narrativeCitedDates(
+  narrativeText: string
+): Array<{ dateText: string; ymd: string; citationNumber: number; start: number }> {
+  // Match a date followed by a citation marker like [1] or [1,2]
+  const dateWithCiteRe =
+    /\b(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}|\d{1,2}[\/\-](?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[\/\-]\d{2,4}|\d{1,2}\s*(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(?:uary|ruary|ch|il|e|y|ust|tember|ober|ember)?\s*\d{2,4})\s*\[(\d+)(?:,\d+)*\]/gi;
+  const results: Array<{ dateText: string; ymd: string; citationNumber: number; start: number }> = [];
+  let match: RegExpExecArray | null;
+  while ((match = dateWithCiteRe.exec(narrativeText)) !== null) {
+    const dateText = match[1]!;
+    const ymd = elrYmdKey(dateText);
+    if (!ymd) continue;
+    const citationNumber = parseInt(match[2]!, 10);
+    if (!Number.isFinite(citationNumber)) continue;
+    results.push({ dateText, ymd, citationNumber, start: match.index });
+  }
+  return results;
+}
+
+/**
+ * Map citation numbers in the narrative to their source file/page from the bibliography.
+ * Citation lines may appear as "1. [filename.pdf, p. N]" (numbered) or just "[filename.pdf, p. N]"
+ * (unnumbered, e.g., from TipTap orderedList which strips the number prefix when flattened).
+ * Unnumbered lines are assigned numbers sequentially based on order of appearance.
+ */
+function narrativeCitationSources(
+  bibliography: string,
+  knownFilenames: readonly string[]
+): Map<number, { filename: string; page: number }> {
+  const sources = new Map<number, { filename: string; page: number }>();
+  
+  // Split into lines and process each citation-only line
+  const lines = bibliography.split("\n");
+  let citationNumber = 0;
+  
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    // Skip the "Citations:" heading line
+    if (/^(citations|references)\s*:?\s*$/i.test(trimmed)) continue;
+    
+    // Try to extract an explicit number prefix like "1." or "1)" or "[1]"
+    const numberMatch = trimmed.match(/^(?:\[?(\d+)\]?[.)\s]?\s*)/);
+    let explicitNumber: number | undefined;
+    let citationPart = trimmed;
+    if (numberMatch && numberMatch[1]) {
+      explicitNumber = parseInt(numberMatch[1], 10);
+      citationPart = trimmed.slice(numberMatch[0].length);
+    }
+    
+    // Check if this line contains a source citation like [filename, p. N]
+    const bracketMatch = citationPart.match(/\[([^\]]+,\s*p\.?\s*\d+)\]/i);
+    if (!bracketMatch) continue;
+    
+    // Use explicit number if present, otherwise auto-increment
+    if (explicitNumber !== undefined) {
+      citationNumber = explicitNumber;
+    } else {
+      citationNumber++;
+    }
+    
+    const bracket = `[${bracketMatch[1]}]`;
+    const parsed = parseSourceCitation(bracket, knownFilenames);
+    if (parsed && parsed.pages.length > 0) {
+      sources.set(citationNumber, { filename: parsed.filename, page: parsed.pages[0]! });
+    }
+  }
+  
+  return sources;
+}
+
 export function elrLabelledCellFindings(args: {
   sections: ReviewRunContext["sections"];
   attachmentFilenames: string[];
@@ -170,7 +247,7 @@ export function elrLabelledCellFindings(args: {
     const content = args.sections[spec.section];
     const parsed = spec.parse(content);
     if (!parsed.ok || parsed.rows.length === 0) continue;
-    const { tableText, bibliography } = tableAndBibliography(content);
+    const { tableText, bibliography, narrativeText } = tableAndBibliography(content);
 
     for (const row of parsed.rows) {
       const source = citedSourceForRow(
@@ -243,6 +320,31 @@ export function elrLabelledCellFindings(args: {
             metadata: { ...located.metadata, check: "labelled_cell" },
           });
         }
+      }
+    }
+
+    // Check narrative for derived dates cited to wrong pages
+    if (narrativeText) {
+      const citedDates = narrativeCitedDates(narrativeText);
+      const citeSources = narrativeCitationSources(bibliography, args.attachmentFilenames);
+      for (const { dateText, ymd, citationNumber, start } of citedDates) {
+        const source = citeSources.get(citationNumber);
+        if (!source) continue;
+        const pageText = pageByKey.get(
+          `${source.filename.toLowerCase()}::${source.page}`
+        );
+        if (!pageText) continue;
+        if (pageContainsYmd(pageText, ymd)) continue;
+        const located = locateIn(narrativeText, dateText);
+        findings.push({
+          section: spec.section,
+          contentPath: "narrative",
+          anchorText: located.anchorText,
+          message: `Narrative date ${dateText} is not printed on ${source.filename}, p. ${source.page}. If this is a derived next-due (SOP/DP/QA/014 §7.17.17 arithmetic), do not cite a page that does not print it.`,
+          severity: "major",
+          kind: "needs_human",
+          metadata: { ...located.metadata, check: "narrative_derived_value" },
+        });
       }
     }
   }

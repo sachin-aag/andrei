@@ -7146,6 +7146,8 @@ describe("buildChatTools draft_identity", () => {
       label: "Cover identity",
       complete: true,
     });
+    expect(result.proposed).toEqual(expect.arrayContaining(["documentNo", "equipmentName"]));
+    expect(result.message).toMatch(/suggestion card.*Apply or Dismiss.*not saved until/i);
     expect(result.remainingRequired).toEqual([]);
     expect(dbUpdateMock).not.toHaveBeenCalled();
     expect(inserts).toHaveLength(1);

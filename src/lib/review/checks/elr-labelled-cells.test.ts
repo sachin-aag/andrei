@@ -137,4 +137,122 @@ describe("elrLabelledCellFindings", () => {
     });
     expect(findings).toEqual([]);
   });
+
+  it("flags a derived next-due date in the narrative cited to a page that does not print it", () => {
+    const findings = elrLabelledCellFindings({
+      attachmentFilenames: ["PRQR-25-PR-001.pdf"],
+      pages: [
+        {
+          filename: "PRQR-25-PR-001.pdf",
+          page: 1,
+          text: "Effective Date: 23-Jul-2025\nPeriodic Re-Qualification due every 12 months",
+        },
+      ],
+      sections: {
+        elr_qualification: {
+          table: tableDoc([
+            ELR_QUALIFICATION_HEADERS,
+            qualRow({
+              "Sr. No.": "1",
+              "Qualification Stage": "Periodic Re-Qualification",
+              "Protocol / Report No.": "PRQR-25-PR-001",
+              "Date Completed": "23-Jul-2025",
+              Outcome: "Pass",
+              "Next Due Date": "",
+              Remarks: "[1]",
+            }),
+          ]),
+          narrative: {
+            type: "doc",
+            content: [
+              {
+                type: "paragraph",
+                content: [
+                  {
+                    type: "text",
+                    text: "The next periodic re-qualification is due on 23/07/2026 [1] per SOP/DP/QA/014 §7.17.17.",
+                  },
+                ],
+              },
+              {
+                type: "paragraph",
+                content: [{ type: "text", text: "Citations:" }],
+              },
+              {
+                type: "paragraph",
+                content: [
+                  { type: "text", text: "1. [PRQR-25-PR-001.pdf, p. 1]" },
+                ],
+              },
+            ],
+          },
+        },
+      },
+    });
+    expect(
+      findings.some((f) => f.metadata?.check === "narrative_derived_value")
+    ).toBe(true);
+    expect(
+      findings.find((f) => f.metadata?.check === "narrative_derived_value")?.message
+    ).toMatch(/23\/07\/2026/);
+    expect(
+      findings.find((f) => f.metadata?.check === "narrative_derived_value")?.contentPath
+    ).toBe("narrative");
+  });
+
+  it("does not flag a narrative date that appears on the cited page", () => {
+    const findings = elrLabelledCellFindings({
+      attachmentFilenames: ["PRQR-25-PR-001.pdf"],
+      pages: [
+        {
+          filename: "PRQR-25-PR-001.pdf",
+          page: 1,
+          text: "Effective Date: 23-Jul-2025\nNext due: 23/07/2026",
+        },
+      ],
+      sections: {
+        elr_qualification: {
+          table: tableDoc([
+            ELR_QUALIFICATION_HEADERS,
+            qualRow({
+              "Sr. No.": "1",
+              "Qualification Stage": "Periodic Re-Qualification",
+              "Protocol / Report No.": "PRQR-25-PR-001",
+              "Date Completed": "23-Jul-2025",
+              Outcome: "Pass",
+              "Next Due Date": "",
+              Remarks: "[1]",
+            }),
+          ]),
+          narrative: {
+            type: "doc",
+            content: [
+              {
+                type: "paragraph",
+                content: [
+                  {
+                    type: "text",
+                    text: "The next periodic re-qualification is due on 23/07/2026 [1] per SOP/DP/QA/014 §7.17.17.",
+                  },
+                ],
+              },
+              {
+                type: "paragraph",
+                content: [{ type: "text", text: "Citations:" }],
+              },
+              {
+                type: "paragraph",
+                content: [
+                  { type: "text", text: "1. [PRQR-25-PR-001.pdf, p. 1]" },
+                ],
+              },
+            ],
+          },
+        },
+      },
+    });
+    expect(
+      findings.filter((f) => f.metadata?.check === "narrative_derived_value")
+    ).toEqual([]);
+  });
 });

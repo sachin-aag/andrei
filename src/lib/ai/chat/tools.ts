@@ -5879,12 +5879,14 @@ export function buildChatTools(opts: {
           }
         }
 
+        const fieldsProposed = update.applied;
         return {
           status: "proposed" as const,
+          message: `Created a suggestion card for ${fieldsProposed.length} identity field${fieldsProposed.length === 1 ? "" : "s"}. The engineer must Apply or Dismiss this card — values are not saved until they click Apply.`,
           suggestionId,
           section: CHAT_IDENTITY_SECTION,
           label: chatIdentityLabel(documentType),
-          applied: update.applied,
+          proposed: fieldsProposed,
           skipped: update.skipped,
           remainingRequired,
           complete: remainingRequired.length === 0,
