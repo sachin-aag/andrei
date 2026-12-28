@@ -10,6 +10,7 @@ import {
   runReviewChecks,
   buildReviewSnapshot,
 } from "@/lib/review/server";
+import { startReviewChecks } from "@/lib/review/start-review-workflow";
 import {
   flushLangfuseTraces,
   observeRouteHandler,
@@ -24,6 +25,8 @@ export const maxDuration = 120;
 const bodySchema = z.object({
   checkIds: z.array(z.string()).optional(),
   category: z.string().optional(),
+  /** If true, use durable workflow mode (returns immediately with batch ID). */
+  durable: z.boolean().optional(),
 });
 
 export const POST = observeRouteHandler("report-review-run", handlePost);
@@ -69,6 +72,30 @@ async function handlePost(
 
   after(flushLangfuseTraces);
 
+  // Use durable workflow mode if requested
+  if (parsed.data.durable) {
+    try {
+      const result = await startReviewChecks({
+        report: access.report,
+        user: access.user,
+        checkIds,
+      });
+      return NextResponse.json({
+        batchId: result.batchId,
+        mode: result.mode,
+        totalChecks: result.totalChecks,
+        skippedChecks: result.skippedChecks,
+        status: "started",
+      });
+    } catch (err) {
+      if (isAiBudgetExceededError(err)) {
+        return aiBudgetExceededResponse(err);
+      }
+      throw err;
+    }
+  }
+
+  // Legacy synchronous mode (for backward compatibility)
   try {
     const result = await runReviewChecks({
       report: access.report,
