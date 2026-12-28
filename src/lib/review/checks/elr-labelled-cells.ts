@@ -1,6 +1,9 @@
-import { citedPagesFromText } from "@/lib/ai/chat/claim-facts";
-import { trailingCitationListStart } from "@/lib/suggestions/citations-at-end";
 import {
+  trailingCitationListStart,
+  sourceCitationsByNumber,
+} from "@/lib/suggestions/citations-at-end";
+import {
+  citationNumbersFromMarker,
   parseSourceCitation,
 } from "@/lib/placeholders/citation-bracket";
 import { flattenForAnchor } from "@/lib/suggestions/locator";
@@ -118,21 +121,33 @@ function locateIn(
   return locateFieldsForMatch(text, start, token);
 }
 
-function citedSourceForRow(
-  rowValues: readonly string[],
-  bibliography: string,
+/**
+ * Extract the citation source for a specific cell's value.
+ * Returns null if the cell has no inline citation marker like [5].
+ * This ensures each cell is checked against its own citation, not the row's first.
+ */
+function citedSourceForCell(
+  cellValue: string,
+  tableAndNarrativeText: string,
   knownFilenames: readonly string[]
 ): { filename: string; page: number } | null {
-  const rowText = rowValues.filter(Boolean).join(" ");
-  const window = bibliography ? `${rowText}\n\n${bibliography}` : rowText;
-  const cited = citedPagesFromText(window)[0];
-  if (!cited) return null;
-  const parsed = parseSourceCitation(
-    `[${cited.filename}, p. ${cited.page}]`,
-    knownFilenames
-  );
-  const page = parsed?.pages[0] ?? cited.page;
-  return { filename: parsed?.filename ?? cited.filename, page };
+  // Find numeric citation markers like [5] or [1,2] in the cell value
+  const markerMatch = cellValue.match(/\[[\d,\s]+\]/);
+  if (!markerMatch) return null;
+
+  const citationNumbers = citationNumbersFromMarker(markerMatch[0]);
+  if (citationNumbers.length === 0) return null;
+
+  // Look up the source for the first citation number in the bibliography
+  const parkedByNumber = sourceCitationsByNumber(tableAndNarrativeText);
+  const firstNumber = citationNumbers[0]!;
+  const parkedSource = parkedByNumber.get(firstNumber);
+  if (!parkedSource) return null;
+
+  const parsed = parseSourceCitation(parkedSource, knownFilenames);
+  if (!parsed || parsed.pages.length === 0) return null;
+
+  return { filename: parsed.filename, page: parsed.pages[0]! };
 }
 
 function labelKindAt(page: string, start: number): "completion" | "stamp" | "other" {
@@ -248,24 +263,28 @@ export function elrLabelledCellFindings(args: {
     const parsed = spec.parse(content);
     if (!parsed.ok || parsed.rows.length === 0) continue;
     const { tableText, bibliography, narrativeText } = tableAndBibliography(content);
+    // Combined text for citation lookup (table + narrative has the Citations list)
+    const combinedText = `${tableText}\n\n${narrativeText}`;
 
     for (const row of parsed.rows) {
-      const source = citedSourceForRow(
-        Object.values(row),
-        bibliography,
-        args.attachmentFilenames
-      );
-      const pageText = source
-        ? pageByKey.get(`${source.filename.toLowerCase()}::${source.page}`) ?? ""
-        : "";
-      const pageDates = pageText ? extractPageDates(pageText) : [];
-
       for (const col of spec.columns) {
         const raw = (row[col.id] ?? "").trim();
         if (isBlankOrPlaceholderCell(raw)) continue;
         const ymd = elrYmdKey(raw);
         if (!ymd) continue;
-        if (!source || !pageText) continue;
+
+        // Get the citation source for THIS SPECIFIC CELL, not the row's first citation.
+        // If the cell has no citation marker (e.g., "29/06/2025" without [n]),
+        // skip citation-based verification — uncited cells are either derived values
+        // or need separate handling.
+        const cellSource = citedSourceForCell(raw, combinedText, args.attachmentFilenames);
+        if (!cellSource) continue; // No inline citation marker — skip verification
+
+        const pageText = pageByKey.get(
+          `${cellSource.filename.toLowerCase()}::${cellSource.page}`
+        );
+        if (!pageText) continue;
+        const pageDates = extractPageDates(pageText);
 
         const located = locateIn(tableText, raw);
 
@@ -274,7 +293,7 @@ export function elrLabelledCellFindings(args: {
             section: spec.section,
             contentPath: "table",
             anchorText: located.anchorText,
-            message: `${col.label} ${raw} is not printed on ${source.filename}, p. ${source.page}. Next due is SOP/DP/QA/014 §7.17.17 arithmetic — do not cite a page that does not print it.`,
+            message: `${col.label} ${raw} is not printed on ${cellSource.filename}, p. ${cellSource.page}. Next due is SOP/DP/QA/014 §7.17.17 arithmetic — do not cite a page that does not print it.`,
             severity: "major",
             kind: "needs_human",
             metadata: { ...located.metadata, check: "derived_value" },
@@ -287,7 +306,7 @@ export function elrLabelledCellFindings(args: {
             section: spec.section,
             contentPath: "table",
             anchorText: located.anchorText,
-            message: `${col.label} ${raw} is not on ${source.filename}, p. ${source.page}. Leave the cell blank rather than inventing a date.`,
+            message: `${col.label} ${raw} is not on ${cellSource.filename}, p. ${cellSource.page}. Leave the cell blank rather than inventing a date.`,
             severity: "major",
             kind: "needs_human",
             metadata: { ...located.metadata, check: "invented_value" },
@@ -314,7 +333,7 @@ export function elrLabelledCellFindings(args: {
             section: spec.section,
             contentPath: "table",
             anchorText: located.anchorText,
-            message: `${col.label} ${raw} is not the labelled completion date on ${source.filename}, p. ${source.page} (that page has more than one date). Use ${expected}. Copy-issue stamps, printer dates, and vacuum printouts are never this cell.`,
+            message: `${col.label} ${raw} is not the labelled completion date on ${cellSource.filename}, p. ${cellSource.page} (that page has more than one date). Use ${expected}. Copy-issue stamps, printer dates, and vacuum printouts are never this cell.`,
             severity: "major",
             kind: "needs_human",
             metadata: { ...located.metadata, check: "labelled_cell" },
@@ -361,23 +380,27 @@ async function loadCitedPages(
     const content = ctx.sections[spec.section];
     const parsed = spec.parse(content);
     if (!parsed.ok) continue;
-    const { bibliography } = tableAndBibliography(content);
+    const { tableText, narrativeText } = tableAndBibliography(content);
+    const combinedText = `${tableText}\n\n${narrativeText}`;
+
+    // Collect all unique cited pages from all cells in all rows
     for (const row of parsed.rows) {
-      const source = citedSourceForRow(
-        Object.values(row),
-        bibliography,
-        ctx.attachmentFilenames
-      );
-      if (!source) continue;
-      const attachmentId = attachmentIdFor(ctx, source.filename);
-      if (!attachmentId) continue;
-      const key = `${source.filename.toLowerCase()}::${source.page}`;
-      if (!needed.has(key)) {
-        needed.set(key, {
-          filename: source.filename,
-          page: source.page,
-          attachmentId,
-        });
+      for (const col of spec.columns) {
+        const cellValue = (row[col.id] ?? "").trim();
+        if (!cellValue) continue;
+
+        const source = citedSourceForCell(cellValue, combinedText, ctx.attachmentFilenames);
+        if (!source) continue;
+        const attachmentId = attachmentIdFor(ctx, source.filename);
+        if (!attachmentId) continue;
+        const key = `${source.filename.toLowerCase()}::${source.page}`;
+        if (!needed.has(key)) {
+          needed.set(key, {
+            filename: source.filename,
+            page: source.page,
+            attachmentId,
+          });
+        }
       }
     }
   }
