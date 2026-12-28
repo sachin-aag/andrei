@@ -17,7 +17,13 @@ describe("categorizeCheckSpeed", () => {
     expect(categorizeCheckSpeed("citations.external_refs")).toBe("fast");
   });
 
-  it("categorizes report checks as slow", () => {
+  it("categorizes report.elr.* checks as fast (deterministic)", () => {
+    expect(categorizeCheckSpeed("report.elr.date_validation")).toBe("fast");
+    expect(categorizeCheckSpeed("report.elr.prose_check")).toBe("fast");
+    expect(categorizeCheckSpeed("report.elr.any_check")).toBe("fast");
+  });
+
+  it("categorizes other report checks as slow", () => {
     expect(categorizeCheckSpeed("report.define")).toBe("slow");
     expect(categorizeCheckSpeed("report.measure")).toBe("slow");
   });
@@ -107,6 +113,26 @@ describe("partitionChecksBySpeed", () => {
     expect(result.slow).toEqual([
       "report.define",
       "report.measure",
+      "fda.criterion",
+    ]);
+  });
+
+  it("partitions ELR checks as fast", () => {
+    const checkIds = [
+      "report.elr.date_validation",
+      "report.define",
+      "report.elr.prose_check",
+      "fda.criterion",
+    ];
+
+    const result = partitionChecksBySpeed(checkIds);
+
+    expect(result.fast).toEqual([
+      "report.elr.date_validation",
+      "report.elr.prose_check",
+    ]);
+    expect(result.slow).toEqual([
+      "report.define",
       "fda.criterion",
     ]);
   });

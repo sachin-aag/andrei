@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { normalizeCommentRecord } from "@/lib/comments/normalize";
 import {
@@ -16,6 +16,28 @@ import {
   useReportEvaluations,
 } from "@/providers/report-provider";
 
+/** Interval between batch status polls (ms). */
+const POLL_INTERVAL = 2000;
+
+type BatchProgress = {
+  batchId: string;
+  status: "pending" | "running" | "completed" | "failed";
+  totalChecks: number;
+  finishedChecks: number;
+  completedCheckIds: string[];
+  failedCheckIds: string[];
+  skippedCheckIds: string[];
+  progress: number;
+  error?: string | null;
+};
+
+type BatchPollResponse = BatchProgress & {
+  checks?: ReviewCheckDto[];
+  findings?: ReviewFindingDto[];
+  comments?: unknown[];
+  evaluations?: EvaluationRecord[];
+};
+
 export function useReviewChecks() {
   const { report, workspaceMode } = useReportData();
   const { setComments } = useReportComments();
@@ -27,6 +49,12 @@ export function useReviewChecks() {
   const [applyingFindingId, setApplyingFindingId] = useState<string | null>(
     null
   );
+
+  // Track active batch for polling
+  const [activeBatchId, setActiveBatchId] = useState<string | null>(null);
+  const pollingRef = useRef(false);
+  const pollTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pollFnRef = useRef<((batchId: string) => Promise<void>) | null>(null);
 
   const applySnapshot = useCallback(
     (data: {
@@ -64,22 +92,168 @@ export function useReviewChecks() {
     applySnapshot(data);
   }, [applySnapshot, report.id]);
 
+  // Poll batch status and apply updates
+  const pollBatchStatus = useCallback(
+    async (batchId: string) => {
+      if (!pollingRef.current) return;
+
+      try {
+        const res = await fetch(
+          `/api/reports/${report.id}/review/batch/${batchId}`
+        );
+        if (!res.ok) {
+          // Batch not found or error — stop polling
+          pollingRef.current = false;
+          setActiveBatchId(null);
+          setRunningCheckIds([]);
+          return;
+        }
+
+        const data = (await res.json()) as BatchPollResponse;
+
+        // Update running check IDs to reflect progress
+        if (data.status === "pending" || data.status === "running") {
+          // Calculate which checks are still pending
+          const finished = new Set([
+            ...data.completedCheckIds,
+            ...data.failedCheckIds,
+            ...data.skippedCheckIds,
+          ]);
+          setRunningCheckIds((prev) => prev.filter((id) => !finished.has(id)));
+
+          // Schedule next poll using ref to avoid closure issue
+          if (pollingRef.current && pollFnRef.current) {
+            pollTimeoutRef.current = setTimeout(() => {
+              void pollFnRef.current?.(batchId);
+            }, POLL_INTERVAL);
+          }
+        } else {
+          // Batch completed or failed — apply final snapshot and stop polling
+          pollingRef.current = false;
+          setActiveBatchId(null);
+          setRunningCheckIds([]);
+
+          if (data.checks || data.findings) {
+            applySnapshot(data);
+          } else {
+            // If no snapshot in response, refresh the full state
+            await refresh();
+          }
+
+          if (data.status === "failed") {
+            toast.error(data.error || "Review checks failed.");
+          } else if (data.failedCheckIds && data.failedCheckIds.length > 0) {
+            toast.error(`${data.failedCheckIds.length} review check(s) failed.`);
+          }
+        }
+      } catch (err) {
+        console.error("[review] poll error", err);
+        // On network error, keep trying using ref
+        if (pollingRef.current && pollFnRef.current) {
+          pollTimeoutRef.current = setTimeout(() => {
+            void pollFnRef.current?.(batchId);
+          }, POLL_INTERVAL * 2);
+        }
+      }
+    },
+    [applySnapshot, refresh, report.id]
+  );
+
+  // Keep pollFnRef in sync with pollBatchStatus
+  useEffect(() => {
+    pollFnRef.current = pollBatchStatus;
+  }, [pollBatchStatus]);
+
+  // Start polling for a batch
+  const startPolling = useCallback(
+    (batchId: string, checkIds: string[]) => {
+      // Clear any existing polling
+      if (pollTimeoutRef.current) {
+        clearTimeout(pollTimeoutRef.current);
+        pollTimeoutRef.current = null;
+      }
+
+      pollingRef.current = true;
+      setActiveBatchId(batchId);
+      setRunningCheckIds(checkIds);
+
+      // Start polling immediately
+      void pollBatchStatus(batchId);
+    },
+    [pollBatchStatus]
+  );
+
+  // Stop polling
+  const stopPolling = useCallback(() => {
+    pollingRef.current = false;
+    if (pollTimeoutRef.current) {
+      clearTimeout(pollTimeoutRef.current);
+      pollTimeoutRef.current = null;
+    }
+    setActiveBatchId(null);
+  }, []);
+
+  // Initial load: fetch review state and check for active batch
   useEffect(() => {
     let cancelled = false;
-    void fetch(`/api/reports/${report.id}/review`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (cancelled || !data) return;
+
+    async function loadInitialState() {
+      // Load review snapshot
+      const reviewRes = await fetch(`/api/reports/${report.id}/review`);
+      if (cancelled) return;
+
+      if (reviewRes.ok) {
+        const data = (await reviewRes.json()) as {
+          checks: ReviewCheckDto[];
+          findings: ReviewFindingDto[];
+        };
         applySnapshot(data);
         setLoading(false);
-      });
+      }
+
+      // Check for active batch (recovery on page load/refresh)
+      const batchRes = await fetch(
+        `/api/reports/${report.id}/review/batch/active`
+      );
+      if (cancelled) return;
+
+      if (batchRes.ok) {
+        const batchData = (await batchRes.json()) as {
+          activeBatch: BatchProgress | null;
+        };
+
+        if (batchData.activeBatch) {
+          // Resume polling for active batch
+          const batch = batchData.activeBatch;
+          const stillRunning = batch.totalChecks - batch.finishedChecks;
+          if (stillRunning > 0) {
+            startPolling(batch.batchId, []);
+            // The polling will figure out which checks are running
+          }
+        }
+      }
+    }
+
+    void loadInitialState();
+
     return () => {
       cancelled = true;
+      stopPolling();
     };
-  }, [applySnapshot, report.id]);
+  }, [applySnapshot, report.id, startPolling, stopPolling]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (pollTimeoutRef.current) {
+        clearTimeout(pollTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const runChecks = useCallback(
     async (checkIds?: string[], category?: ReviewCategory) => {
+      // Calculate which checks will run
       const waves = reviewRunWaves(checks, { checkIds, category });
       const ids = waves.flatMap((wave) => {
         if (wave.checkIds && wave.checkIds.length > 0) return wave.checkIds;
@@ -91,54 +265,62 @@ export function useReviewChecks() {
           .map((check) => check.id);
       });
       if (ids.length === 0) return;
-      setRunningCheckIds(ids);
-      const failed: string[] = [];
+
+      // Use durable mode for all runs
       try {
-        for (const wave of waves) {
-          const res = await fetch(`/api/reports/${report.id}/review/run`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(
-              wave.checkIds && wave.checkIds.length > 0
-                ? { checkIds: wave.checkIds }
-                : { category: wave.category }
-            ),
-          });
-          if (!res.ok) {
-            const errBody = await res.json().catch(() => ({}));
-            const message =
-              typeof errBody.error === "string" ? errBody.error : "";
-            if (
-              res.status === 504 ||
-              res.status === 408 ||
-              /timed out/i.test(message)
-            ) {
-              toast.error(
-                "Review checks timed out. Try Run on one category — Report, FDA, Citations, or Writing."
-              );
-              return;
-            }
-            toast.error(message || "Review checks failed. Please try again.");
+        setRunningCheckIds(ids);
+
+        const res = await fetch(`/api/reports/${report.id}/review/run`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            checkIds: ids,
+            durable: true,
+          }),
+        });
+
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          const message =
+            typeof errBody.error === "string" ? errBody.error : "";
+          if (
+            res.status === 504 ||
+            res.status === 408 ||
+            /timed out/i.test(message)
+          ) {
+            toast.error(
+              "Review checks timed out. Try Run on one category — Report, FDA, Citations, or Writing."
+            );
+            setRunningCheckIds([]);
             return;
           }
-          const data = (await res.json()) as {
-            checks: ReviewCheckDto[];
-            findings: ReviewFindingDto[];
-            comments?: unknown[];
-            evaluations?: EvaluationRecord[];
-            failed?: string[];
-          };
-          applySnapshot(data);
-          if (data.failed) failed.push(...data.failed);
+          toast.error(message || "Review checks failed. Please try again.");
+          setRunningCheckIds([]);
+          return;
         }
-        if (failed.length > 0) {
-          toast.error(`${failed.length} review check(s) failed.`);
+
+        const data = (await res.json()) as {
+          batchId: string;
+          mode: "workflow" | "inline";
+          totalChecks: number;
+          skippedChecks: number;
+        };
+
+        if (data.mode === "inline") {
+          // Inline mode completed immediately — refresh and clear running state
+          await refresh();
+          setRunningCheckIds([]);
+        } else {
+          // Workflow mode — start polling
+          startPolling(data.batchId, ids);
         }
-      } finally {
+      } catch (err) {
+        console.error("[review] run error", err);
+        toast.error("Review checks failed. Please try again.");
         setRunningCheckIds([]);
       }
     },
-    [applySnapshot, checks, report.id]
+    [checks, refresh, report.id, startPolling]
   );
 
   const applyTrackedChange = useCallback(
@@ -282,5 +464,7 @@ export function useReviewChecks() {
     patchFinding,
     applyTrackedChange,
     refresh,
+    // Expose batch state for UI progress indicators
+    activeBatchId,
   };
 }
