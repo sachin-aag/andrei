@@ -8,6 +8,7 @@ function isKnownCustomerId(value: string | undefined): boolean {
     normalized === "convergent" ||
     normalized === "3xper" ||
     normalized === "ami" ||
+    normalized === "lancesoft" ||
     !normalized
   );
 }

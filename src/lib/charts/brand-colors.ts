@@ -137,12 +137,37 @@ const XPER: ChartBrandColors = {
   ],
 };
 
+const LANCESOFT: ChartBrandColors = {
+  brand100: "#d9e3f2",
+  brand200: "#b3c6e4",
+  brand400: "#5b7eaf",
+  brand500: "#2f5284",
+  brand600: "#152d53",
+  brand800: "#0c1b32",
+  grid: "#d9e1ee",
+  axis: "#4d5b70",
+  foreground: "#101828",
+  plotFill: "#ffffff",
+  limit: "#dc2626",
+  series: [
+    "#152d53",
+    "#d97706",
+    "#0d9488",
+    "#7c3aed",
+    "#4d7c0f",
+    "#db2777",
+    "#075985",
+    "#b45309",
+  ],
+};
+
 const BY_PACK: Record<CustomerId, ChartBrandColors> = {
   demo: DEMO,
   mj: MJ,
   convergent: CONVERGENT,
   "3xper": XPER,
   ami: AMI,
+  lancesoft: LANCESOFT,
 };
 
 export function chartBrandColors(

@@ -217,6 +217,7 @@ export const QSR_PROMPT_VERSION = "3xper-qsr-f06-v3";
 export const CVP_PROMPT_VERSION = "3xper-cvp-f08-v5";
 export const FIR_PROMPT_VERSION = "mj-fir-sop-017-f01-r01-v1";
 export const AMI_PROMPT_VERSION = "ami-investigation-v1";
+export const LANCESOFT_PROMPT_VERSION = "lancesoft-quality-v1";
 export const BIO_PROMPT_VERSION = "bio-iso10993-2025-v1";
 
 export const CONVERGENT_PACK: CustomerPack = {
@@ -367,6 +368,57 @@ export const AMI_PACK: CustomerPack = {
   branding: AMI_BRANDING,
 };
 
+const LANCESOFT_BRANDING: CustomerBranding = {
+  productName: "LanceSoft Inc.",
+  productNameShort: "LanceSoft",
+  documentReviewTitle: "LanceSoft — Quality Documents",
+  documentReviewDescription:
+    "AI document review and drafting for LanceSoft investigation and design verification reports",
+  tagline: "Medical Device · Life Sciences",
+  shellTagline: "Quality Documents",
+  logoSrc: "/logo-lancesoft.png",
+  logoWhiteSrc: "/logo-lancesoft-white.png",
+  logoMarkSrc: "/logo-lancesoft-mark.png",
+  logoAlt: "LanceSoft logo",
+  logoLayout: "wordmark",
+  heroLogoSrc: "/logo-lancesoft.png",
+  heroLogoOnWhite: true,
+  auditExportTitle: "LanceSoft Inc. — Audit Trail Export",
+  passwordResetSubject: "Reset your password — LanceSoft",
+  loginHeadline: "Quality documentation,\naccelerated.",
+  loginSubhead:
+    "Draft investigation and design verification reports with AI-assisted quality checks, streamlined manager review, and one-click DOCX export.",
+  loginFooter: "LanceSoft Inc.",
+  aiAttribution: "by Andrei",
+};
+
+/**
+ * LanceSoft medical-device / life-sciences pilot. Investigation Report and
+ * Design Verification — the two demo forms that match their public CAPA and
+ * DV&V practice. Shared criteria, demo section shapes, LanceSoft Word chrome.
+ * No customer SOP overlay. Insights and the Templates gallery stay off.
+ */
+export const LANCESOFT_PACK: CustomerPack = {
+  id: "lancesoft",
+  enabledDocumentTypes: ["investigation_report", "design_verification"],
+  hiddenInvestigationSections: [],
+  investigationTemplateFile: "lancesoft-investigation-report-template.docx",
+  promptVersion: LANCESOFT_PROMPT_VERSION,
+  evaluationSystemPrompt: COMMON_EVALUATION_SYSTEM_PROMPT,
+  evaluationSectionPromptAdditions: {},
+  criterionDescriptionOverrides: {},
+  wordImportEnabled: false,
+  citationsAtEndOfSection: true,
+  expertReviewEnabled: false,
+  statisticalAnalysisEnabled: true,
+  insightsEnabled: false,
+  documentTemplatesEnabled: false,
+  dossiersEnabled: false,
+  voiceInputLanguageCodes: VOICE_INPUT_ENGLISH_CODES,
+  unsupportedFactPolicy: "block",
+  branding: LANCESOFT_BRANDING,
+};
+
 export function getCustomerPack(id: CustomerId = resolveCustomerId()): CustomerPack {
   switch (id) {
     case "demo":
@@ -379,6 +431,8 @@ export function getCustomerPack(id: CustomerId = resolveCustomerId()): CustomerP
       return XPER_PACK;
     case "ami":
       return AMI_PACK;
+    case "lancesoft":
+      return LANCESOFT_PACK;
     default: {
       const exhaustive: never = id;
       return exhaustive;

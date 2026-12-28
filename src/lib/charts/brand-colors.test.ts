@@ -52,7 +52,19 @@ describe("chartBrandColors", () => {
       "#24aeb1",
       "#7c3aed",
     ]);
-    for (const packId of ["demo", "mj", "convergent", "3xper", "ami"] as const) {
+    expect(chartBrandColors("lancesoft").series.slice(0, 3)).toEqual([
+      "#152d53",
+      "#d97706",
+      "#0d9488",
+    ]);
+    for (const packId of [
+      "demo",
+      "mj",
+      "convergent",
+      "3xper",
+      "ami",
+      "lancesoft",
+    ] as const) {
       const series = chartBrandColors(packId).series;
       expect(new Set(series).size).toBe(series.length);
       expect(series.every((hex) => hex.toLowerCase() !== SPEC_LIMIT_RED)).toBe(
@@ -67,6 +79,7 @@ describe("chartBrandColors", () => {
     expect(chartBrandColors("convergent").limit).toBe("#dc2626");
     expect(chartBrandColors("3xper").limit).toBe("#dc2626");
     expect(chartBrandColors("ami").limit).toBe("#dc2626");
+    expect(chartBrandColors("lancesoft").limit).toBe("#dc2626");
   });
 
   it("uses pack brand-800 for axis/title text", () => {
@@ -75,6 +88,7 @@ describe("chartBrandColors", () => {
     expect(chartBrandColors("convergent").brand800).toBe("#043e64");
     expect(chartBrandColors("3xper").brand800).toBe("#062b54");
     expect(chartBrandColors("ami").brand800).toBe("#192436");
+    expect(chartBrandColors("lancesoft").brand800).toBe("#0c1b32");
   });
 });
 
@@ -104,6 +118,7 @@ describe("palette agrees with the CSS ramp", () => {
     convergent: { ...root, ...block('html[data-customer="convergent"]') },
     "3xper": { ...root, ...block('html[data-customer="3xper"]') },
     ami: { ...root, ...block('html[data-customer="ami"]') },
+    lancesoft: { ...root, ...block('html[data-customer="lancesoft"]') },
   };
 
   // The SVG views style from these CSS tokens; the Excel export styles from the

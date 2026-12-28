@@ -215,14 +215,31 @@ function firstJsonValue(raw: string): unknown {
 }
 
 function readVercelLink(): VercelLink {
-  const parsed = JSON.parse(readFileSync(".vercel/project.json", "utf8")) as {
-    orgId?: string;
-    projectId?: string;
-  };
-  if (!parsed.orgId || !parsed.projectId) {
-    throw new Error("Run vercel link against andrei-{slug} first");
+  try {
+    const parsed = JSON.parse(readFileSync(".vercel/project.json", "utf8")) as {
+      orgId?: string;
+      projectId?: string;
+    };
+    if (parsed.orgId && parsed.projectId) {
+      return { orgId: parsed.orgId, projectId: parsed.projectId };
+    }
+  } catch {
+    // Newer Vercel CLI writes .vercel/repo.json for Git-linked directories.
   }
-  return { orgId: parsed.orgId, projectId: parsed.projectId };
+
+  try {
+    const repo = JSON.parse(readFileSync(".vercel/repo.json", "utf8")) as {
+      projects?: { orgId?: string; id?: string }[];
+    };
+    const project = repo.projects?.[0];
+    if (project?.orgId && project.id) {
+      return { orgId: project.orgId, projectId: project.id };
+    }
+  } catch {
+    // Fall through to the link error below.
+  }
+
+  throw new Error("Run vercel link against andrei-{slug} first");
 }
 
 function vercelApi(path: string, link: VercelLink): unknown {
@@ -245,28 +262,35 @@ function vercelApiWrite(
   link: VercelLink,
   body: unknown
 ): unknown {
-  const result = run("vercel", [
-    "api",
-    path,
-    "--scope",
-    link.orgId,
-    "-X",
-    method,
-    "-H",
-    "Content-Type: application/json",
-    "--data",
-    JSON.stringify(body),
-    "--raw",
-  ]);
-  if (result.status !== 0) {
-    throw new Error(result.stderr || result.stdout || `vercel api ${method} failed`);
-  }
-  const trimmed = result.stdout.trim();
-  if (!trimmed) return null;
+  const dir = mkdtempSync(join(tmpdir(), "andrei-vercel-api-"));
+  const file = join(dir, "body.json");
+  writeFileSync(file, JSON.stringify(body));
   try {
-    return firstJsonValue(trimmed);
-  } catch {
-    return trimmed;
+    const result = run("vercel", [
+      "api",
+      path,
+      "--scope",
+      link.orgId,
+      "-X",
+      method,
+      "--input",
+      file,
+      "--raw",
+    ]);
+    if (result.status !== 0) {
+      throw new Error(
+        result.stderr || result.stdout || `vercel api ${method} failed`
+      );
+    }
+    const trimmed = result.stdout.trim();
+    if (!trimmed) return null;
+    try {
+      return firstJsonValue(trimmed);
+    } catch {
+      return trimmed;
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 }
 
@@ -503,17 +527,31 @@ function linkShared(link: VercelLink): void {
       continue;
     }
     try {
-      vercelApiWrite("PATCH", `/v1/env/${row.id}?teamId=${link.orgId}`, link, {
-        projectId: [...ids, link.projectId],
-        target: row.target ?? ["production", "preview"],
-        type: row.type ?? "encrypted",
-      });
+      // Shared rows are team-level. PATCH /v1/env/{id} is the project-env
+      // route and 404s; link with projectIdUpdates on PATCH /v1/env.
+      const result = vercelApiWrite("PATCH", `/v1/env?teamId=${link.orgId}`, link, {
+        updates: {
+          [row.id]: {
+            projectIdUpdates: { link: [link.projectId] },
+          },
+        },
+      }) as { failed?: { error?: { message?: string; code?: string } }[] };
+      if (result?.failed?.length) {
+        const fail = result.failed[0]?.error;
+        throw new Error(fail?.message || fail?.code || "shared env link failed");
+      }
       console.log(`  linked ${key}`);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      console.error(`  FAILED ${key}: ${message.split("\n")[0]}`);
+      const detail =
+        message
+          .split("\n")
+          .map((line) => line.trim())
+          .filter((line) => line && !line.startsWith("Vercel CLI"))
+          .at(-1) ?? message;
+      console.error(`  FAILED ${key}: ${detail}`);
       console.error(
-        "  Link it in Vercel → Environment Variables → Shared (the API needs the value to PATCH)."
+        "  Link it in Vercel → Environment Variables → Shared."
       );
     }
   }

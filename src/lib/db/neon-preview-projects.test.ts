@@ -8,7 +8,7 @@ import {
 describe("CUSTOMER_NEON_PREVIEW_PROJECTS", () => {
   it("includes 3xper with the production Neon project id", () => {
     expect(CUSTOMER_NEON_PREVIEW_PROJECTS.map((project) => project.label)).toEqual(
-      ["mj", "demo", "convergent", "3xper", "ami"]
+      ["mj", "demo", "convergent", "3xper", "ami", "lancesoft"]
     );
     expect(
       CUSTOMER_NEON_PREVIEW_PROJECTS.find((project) => project.label === "3xper")
@@ -21,6 +21,12 @@ describe("CUSTOMER_NEON_PREVIEW_PROJECTS", () => {
     ).toMatchObject({
       id: "wispy-bonus-55749532",
       envVar: "NEON_PROJECT_ID_AMI",
+    });
+    expect(
+      CUSTOMER_NEON_PREVIEW_PROJECTS.find((project) => project.label === "lancesoft")
+    ).toMatchObject({
+      id: "damp-violet-18836406",
+      envVar: "NEON_PROJECT_ID_LANCESOFT",
     });
   });
 });
@@ -41,6 +47,7 @@ describe("resolveNeonPreviewProjectIds", () => {
       { label: "convergent", id: "cold-thunder-36255681" },
       { label: "3xper", id: "dark-salad-24878113" },
       { label: "ami", id: "wispy-bonus-55749532" },
+      { label: "lancesoft", id: "damp-violet-18836406" },
     ]);
   });
 

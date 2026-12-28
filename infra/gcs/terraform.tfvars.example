@@ -33,6 +33,13 @@ tenants = {
       "http://localhost:3000",
     ]
   }
+  lancesoft = {
+    cors_origins = [
+      "https://lancesoft.andreihealth.com",
+      "https://andrei-lancesoft.vercel.app",
+      "http://localhost:3000",
+    ]
+  }
 }
 
 # staging_temp_age_days = 7

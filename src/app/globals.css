@@ -126,6 +126,33 @@ html[data-customer="3xper"] {
   --brand-900: #041a33;
 }
 
+/* LanceSoft — navy #152d53 from lancesoft.com */
+html[data-customer="lancesoft"] {
+  --foreground: #101828;
+  --card-foreground: #101828;
+  --popover-foreground: #101828;
+  --primary: #152d53;
+  --secondary: #eff3fa;
+  --secondary-foreground: #152d53;
+  --muted: #eff3fa;
+  --muted-foreground: #4d5b70;
+  --accent: #152d53;
+  --border: #d9e1ee;
+  --ring: #3d5a86;
+
+  --brand: #152d53;
+  --brand-50: #eff3fa;
+  --brand-100: #d9e3f2;
+  --brand-200: #b3c6e4;
+  --brand-300: #8aa6d1;
+  --brand-400: #5b7eaf;
+  --brand-500: #2f5284;
+  --brand-600: #152d53;
+  --brand-700: #102443;
+  --brand-800: #0c1b32;
+  --brand-900: #081221;
+}
+
 /* Ami Lifesciences — orange #fa7618 / teal #24aeb1 from amilifesciences.com */
 html[data-customer="ami"] {
   --foreground: #071c35;

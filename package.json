@@ -23,6 +23,7 @@
     "build-qsr-template": "tsx scripts/build-3xper-qsr-template.ts",
     "build-cvp-template": "tsx scripts/build-3xper-cvp-template.ts",
     "build-ami-investigation-template": "node scripts/build-ami-investigation-template.mjs",
+    "build-lancesoft-templates": "node scripts/build-lancesoft-templates.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/drizzle-migrate.ts",
     "db:ensure": "npm run db:migrate-suggested-fix && drizzle-kit push",

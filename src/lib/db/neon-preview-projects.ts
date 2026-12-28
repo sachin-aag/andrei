@@ -34,6 +34,11 @@ export const CUSTOMER_NEON_PREVIEW_PROJECTS = [
     id: "wispy-bonus-55749532",
     envVar: "NEON_PROJECT_ID_AMI",
   },
+  {
+    label: "lancesoft",
+    id: "damp-violet-18836406",
+    envVar: "NEON_PROJECT_ID_LANCESOFT",
+  },
 ] as const;
 
 export type NeonPreviewProject = {

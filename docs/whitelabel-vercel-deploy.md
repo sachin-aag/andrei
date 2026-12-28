@@ -2,17 +2,17 @@
 
 One product engine on **`main`**. Customer differences live in `ANDREI_CUSTOMER` packs, not in long-lived SHA pins or a second product branch.
 
-**Future stand-up:** follow [Add a customer](#add-a-customer) (`pnpm standup-customer`). Do not copy a prior pack’s markdown file. Pack-only notes stay next to the pack (today: [3xper](./3xper-deployment.md), [Ami](./ami-standup.md)).
+**Future stand-up:** follow [Add a customer](#add-a-customer) (`pnpm standup-customer`). Do not copy a prior pack’s markdown file. Pack-only notes stay next to the pack (today: [3xper](./3xper-deployment.md), [Ami](./ami-standup.md), [LanceSoft](./lancesoft-standup.md)).
 
-| | MJ | Demo | Convergent | 3xper | Ami |
-|--|----|------|------------|-------|-----|
-| **Vercel** | `andrei-v2` | `andrei-demo` | `andrei-convergent` | `andrei-3xper` | `andrei-ami` |
-| **Git production branch** | `main` | `main` | `main` | `main` | `main` |
-| **Pack** | `mj` | `demo` | `convergent` | `3xper` | `ami` |
-| **URL** | https://mj.andreihealth.com | https://demo.andreihealth.com | https://convergent.andreihealth.com | https://3xper.andreihealth.com | https://ami.andreihealth.com |
-| **Neon** | `Andrei V2` | `demo` (`bold-field-45608643`) | `andrei-convergent` (`cold-thunder-36255681`) | `andrei-3xper` (`dark-salad-24878113`) | `andrei-ami` (`wispy-bonus-55749532`) |
-| **GCS_BUCKET** | `andrei-493614-attachments` (shared) | same shared bucket | same shared bucket | `andrei-493614-3xper-attachments` | `andrei-493614-ami-attachments` |
-| **What users see** | MJ criteria, MJ Word template, Word import, QRA + ELR, no DV, no conclusion | Andrei branding, investigation + DV + Document, Templates gallery | Convergent branding, Solea DV only | 3xper branding, vendor qualification only | Ami branding, investigation only (MJ-based DMAIC Word, no conclusion) |
+| | MJ | Demo | Convergent | 3xper | Ami | LanceSoft |
+|--|----|------|------------|-------|-----|-----------|
+| **Vercel** | `andrei-v2` | `andrei-demo` | `andrei-convergent` | `andrei-3xper` | `andrei-ami` | `andrei-lancesoft` |
+| **Git production branch** | `main` | `main` | `main` | `main` | `main` | `main` |
+| **Pack** | `mj` | `demo` | `convergent` | `3xper` | `ami` | `lancesoft` |
+| **URL** | https://mj.andreihealth.com | https://demo.andreihealth.com | https://convergent.andreihealth.com | https://3xper.andreihealth.com | https://ami.andreihealth.com | https://lancesoft.andreihealth.com |
+| **Neon** | `Andrei V2` | `demo` (`bold-field-45608643`) | `andrei-convergent` (`cold-thunder-36255681`) | `andrei-3xper` (`dark-salad-24878113`) | `andrei-ami` (`wispy-bonus-55749532`) | `andrei-lancesoft` (`damp-violet-18836406`) |
+| **GCS_BUCKET** | `andrei-493614-attachments` (shared) | same shared bucket | same shared bucket | `andrei-493614-3xper-attachments` | `andrei-493614-ami-attachments` | `andrei-493614-lancesoft-attachments` |
+| **What users see** | MJ criteria, MJ Word template, Word import, QRA + ELR, no DV, no conclusion | Andrei branding, investigation + DV + Document, Templates gallery | Convergent branding, Solea DV only | 3xper branding, vendor qualification only | Ami branding, investigation only (MJ-based DMAIC Word, no conclusion) | LanceSoft branding, investigation + design verification |
 
 Release valve: **the same git SHA on all Production deploys**. Pack env chooses the overlay. There is no long-lived product branch.
 
@@ -48,6 +48,7 @@ Set on **each** project → Settings → Environment Variables → Production, P
 | **andrei-convergent** | `ANDREI_VERCEL_DEPLOY_SCOPE` | `convergent` |
 | **andrei-3xper** | `ANDREI_VERCEL_DEPLOY_SCOPE` | `3xper` |
 | **andrei-ami** | `ANDREI_VERCEL_DEPLOY_SCOPE` | `ami` |
+| **andrei-lancesoft** | `ANDREI_VERCEL_DEPLOY_SCOPE` | `lancesoft` |
 
 **Neon preview branching:** keep **Create a branch for each preview deployment** **on** for every customer project. Each git ref gets `preview/<git-branch>` on that project's Neon. Production stays on the default Neon branch. Enable cleanup when the preview deployment / git branch is removed (`neon-preview-cleanup.yml` plus the integration toggle). When you add a pack, add its Neon project id to `CUSTOMER_NEON_PREVIEW_PROJECTS` in `src/lib/db/neon-preview-projects.ts` (GitHub `NEON_PROJECT_ID_{SLUG}` is an optional override, not required for cleanup).
 
@@ -248,6 +249,20 @@ Stood up with [Add a customer](#add-a-customer) (`slug=ami`). Pack notes: [ami-s
 | `AUTH_URL` | `https://ami.andreihealth.com` (do not leave `https://andrei-ami.vercel.app`) |
 | Vertex / AI / Resend | **Link** team shared vars |
 | `GCS_BUCKET` | `andrei-493614-ami-attachments` (`infra/gcs` tenant `ami`) |
+
+### andrei-lancesoft (Production + Preview)
+
+Stood up with [Add a customer](#add-a-customer) (`slug=lancesoft`). Pack notes: [lancesoft-standup.md](./lancesoft-standup.md). `promptVersion` is `lancesoft-quality-v1`. Investigation Report and Design Verification are the enabled types.
+
+| Variable | Value |
+|----------|--------|
+| `ANDREI_CUSTOMER` | `lancesoft` |
+| `NEXT_PUBLIC_ANDREI_CUSTOMER` | `lancesoft` |
+| `ANDREI_VERCEL_DEPLOY_SCOPE` | `lancesoft` |
+| `DATABASE_URL` | Neon **andrei-lancesoft** pooled URL |
+| `AUTH_URL` | `https://lancesoft.andreihealth.com` (do not leave `https://andrei-lancesoft.vercel.app`) |
+| Vertex / AI / Resend | **Link** team shared vars |
+| `GCS_BUCKET` | `andrei-493614-lancesoft-attachments` (`infra/gcs` tenant `lancesoft`) |
 
 ### andrei-3xper (Production + Preview)
 
