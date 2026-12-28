@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DEMO_PACK,
+  LANCESOFT_PACK,
   MJ_PACK,
   isDocumentTypeEnabled,
 } from "@/lib/customers/packs";
@@ -49,8 +50,9 @@ describe("biocompatibility assessment definition", () => {
     }
   });
 
-  it("is enabled on demo and disabled on MJ", () => {
+  it("is enabled on demo and LanceSoft and disabled on MJ", () => {
     expect(isDocumentTypeEnabled(TYPE, DEMO_PACK)).toBe(true);
+    expect(isDocumentTypeEnabled(TYPE, LANCESOFT_PACK)).toBe(true);
     expect(isDocumentTypeEnabled(TYPE, MJ_PACK)).toBe(false);
   });
 

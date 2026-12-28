@@ -2,7 +2,7 @@ import type { DocumentType } from "@/db/schema";
 import { isDocumentTypeEnabled, getCustomerPack } from "@/lib/customers/packs";
 import { buildInvestigationReportDefinition } from "./investigation-report";
 import { buildDesignVerificationDefinition } from "./design-verification";
-import { genericDocumentDefinition } from "./generic-document";
+import { buildGenericDocumentDefinition } from "./generic-document";
 import { mechanicalDesignVerificationDefinition } from "./mechanical-design-verification";
 import { qualityRiskAssessmentDefinition } from "./quality-risk-assessment";
 import { equipmentLifecycleReportDefinition } from "./equipment-lifecycle-report";
@@ -10,7 +10,7 @@ import { vendorQualificationDefinition } from "./vendor-qualification";
 import { failureInvestigationReportDefinition } from "./failure-investigation-report";
 import { qualificationSummaryReportDefinition } from "./qualification-summary-report";
 import { cleaningVerificationProtocolDefinition } from "./cleaning-verification-protocol";
-import { biocompatibilityAssessmentDefinition } from "./biocompatibility-assessment";
+import { buildBiocompatibilityAssessmentDefinition } from "./biocompatibility-assessment";
 import { isCvpPersistableSectionKey } from "./cvp/sections";
 import { demoTiptapWorkspaceSections } from "@/lib/document-templates/tiptap-sections";
 import type {
@@ -36,7 +36,7 @@ export function getDocumentType(type: DocumentType): DocumentTypeDefinition {
     case "mechanical_design_verification":
       return mechanicalDesignVerificationDefinition;
     case "generic_document":
-      return genericDocumentDefinition;
+      return buildGenericDocumentDefinition();
     case "quality_risk_assessment":
       return qualityRiskAssessmentDefinition;
     case "equipment_lifecycle_report":
@@ -50,7 +50,7 @@ export function getDocumentType(type: DocumentType): DocumentTypeDefinition {
     case "cleaning_verification_protocol":
       return cleaningVerificationProtocolDefinition;
     case "biocompatibility_assessment":
-      return biocompatibilityAssessmentDefinition;
+      return buildBiocompatibilityAssessmentDefinition();
     default: {
       const exhaustive: never = type;
       throw new Error(`Unknown document type: ${exhaustive}`);

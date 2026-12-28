@@ -29,11 +29,11 @@ Pharmaceutical quality documents for M.J. Biopharm, Convergent Dental, 3xper Inn
 | `investigation_report` | deviation (MJ: Investigation Report DP) | demo, MJ, Ami, LanceSoft | DMAIC + conclusion + attachments/approvals (MJ and Ami hide conclusion) |
 | `failure_investigation_report` | Investigation Report DS | MJ | SOP/QA/017-F01 (`fir_*` keys); not DMAIC |
 | `design_verification` | design verification | demo, Convergent, LanceSoft | demo: cover page + 10 sections; Convergent: 9 Solea DV sections |
-| `biocompatibility_assessment` | biocompatibility assessment | demo | ISO 10993-1:2025 design-selection assessment (`bio_*` keys; BA number) |
+| `biocompatibility_assessment` | biocompatibility assessment | demo, LanceSoft | ISO 10993-1:2025 design-selection assessment (`bio_*` keys; BA number) |
 | `mechanical_design_verification` | mechanical DV | Convergent | 14-section Solea mechanical DV |
 | `quality_risk_assessment` | quality risk assessment | MJ | SOP/DP/QA/010 F02 + F04 (`qra_*` keys) |
 | `equipment_lifecycle_report` | equipment lifecycle report | MJ | SOP/DP/QA/014 F10 (`elr_*` keys) |
-| `generic_document` | document | demo | blank/`imported` Word: one continuous `body`; complete gallery templates: one TipTap box per section (no criteria) |
+| `generic_document` | document | demo, LanceSoft | blank/`imported` Word: one continuous `body`; complete gallery templates: one TipTap box per section (no criteria) |
 | `vendor_qualification` | vendor qualification | 3xper | QAD-SOP-MS-001-F04 Cover + A–N + scoring (`vq_*` keys) |
 | `qualification_summary_report` | qualification summary report | 3xper | QAD/016/F06-00 sections 1–7 (`qsr_*` keys) |
 | `cleaning_verification_protocol` | cleaning validation protocol | 3xper | QAD-SOP-PS-003-F08-00 sections 1.0–25.0 (`cvp_*` keys) plus Recommendations; three consecutive batches |
@@ -139,9 +139,10 @@ ANDREI_CUSTOMER=mj
 NEXT_PUBLIC_ANDREI_CUSTOMER=mj
 ```
 
-Sidebar is Reports, then Document vault (`/vault`). Insights (`/insights`) and
-Templates (`/templates`) are demo-only (`insightsEnabled` /
-`documentTemplatesEnabled`). Other packs hide those links and keep a
+Sidebar is Reports, then Document vault (`/vault`). Insights (`/insights`) is
+demo-only (`insightsEnabled`). Templates (`/templates`) and Dossiers
+(`/dossiers`) are on for demo and LanceSoft (`documentTemplatesEnabled` /
+`dossiersEnabled`). Other packs hide those links and keep a
 document-type dropdown for New Report. Report chrome is Document | Agent;
 new reports open in Agent. Sidebar tabs are Assistant | Review | Placeholders |
 Comments. Review category tabs are All checks | Report | FDA | Citations |

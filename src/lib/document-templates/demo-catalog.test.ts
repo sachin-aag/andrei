@@ -24,13 +24,13 @@ import {
 import { allDemoTiptapSectionKeys } from "./tiptap-sections";
 
 describe("demo document templates", () => {
-  it("is on for demo and off for other packs", () => {
+  it("is on for demo and LanceSoft and off for other packs", () => {
     expect(isDocumentTemplatesEnabled(DEMO_PACK)).toBe(true);
+    expect(isDocumentTemplatesEnabled(LANCESOFT_PACK)).toBe(true);
     expect(isDocumentTemplatesEnabled(MJ_PACK)).toBe(false);
     expect(isDocumentTemplatesEnabled(CONVERGENT_PACK)).toBe(false);
     expect(isDocumentTemplatesEnabled(XPER_PACK)).toBe(false);
     expect(isDocumentTemplatesEnabled(AMI_PACK)).toBe(false);
-    expect(isDocumentTemplatesEnabled(LANCESOFT_PACK)).toBe(false);
   });
 
   it("lists six gallery sections", () => {
@@ -211,6 +211,7 @@ describe("demo document templates", () => {
 
   it("resolves templates only when the pack enables the gallery", () => {
     expect(resolveEnabledDemoTemplate("capa", DEMO_PACK)?.title).toBe("CAPA");
+    expect(resolveEnabledDemoTemplate("capa", LANCESOFT_PACK)?.title).toBe("CAPA");
     expect(resolveEnabledDemoTemplate("capa", MJ_PACK)).toBeUndefined();
     expect(resolveEnabledDemoTemplate("not-a-template", DEMO_PACK)).toBeUndefined();
   });
