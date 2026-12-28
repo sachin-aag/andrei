@@ -6,6 +6,9 @@ const DATE_SCAN =
 
 const PLACEHOLDER_CELL = /<[^<>]+>|\[[^\]]*(?:<\s*)?to be filled/i;
 
+/** Inline citation markers like [1], [2], [1,2], [1] [2] */
+const INLINE_CITATION_MARKER = /\s*\[\s*\d+(?:\s*,\s*\d+)*\s*\](?:\s*\[\s*\d+(?:\s*,\s*\d+)*\s*\])*/g;
+
 export type ElrYmd = { year: number; month: number; day: number };
 
 export type PageDateHit = {
@@ -18,8 +21,18 @@ export function pad2(n: number): string {
   return String(n).padStart(2, "0");
 }
 
+/**
+ * Strip inline citation markers like [1], [2], [1,2] from a string.
+ * Used before parsing dates so "23/07/2026 [1]" becomes "23/07/2026".
+ */
+export function stripInlineCitationMarkers(raw: string): string {
+  return raw.replace(INLINE_CITATION_MARKER, "").trim();
+}
+
 export function elrYmdKey(raw: string | null | undefined): string | null {
-  const parsed = parseElrIdentityDate(raw);
+  if (!raw) return null;
+  const stripped = stripInlineCitationMarkers(raw);
+  const parsed = parseElrIdentityDate(stripped);
   if (!parsed) return null;
   return ymdString(parsed);
 }

@@ -2,10 +2,12 @@ import type { CommentRecord, EvaluationRecord } from "@/types/report";
 import { effectiveStatus } from "@/lib/ai/criteria-view";
 import { checksForDocumentType } from "./catalog";
 import { sectionFromReportCriteriaCheckId } from "./checks/report-criteria";
+import { elrReviewIdentityExtra } from "./checks/elr-next-prq-due";
 import { reviewContentHash } from "./content-hash";
 import { latestRunsByCheck, openFindingsForReport } from "./persist";
 import {
   REVIEW_CITATION_PROMPT_VERSION,
+  REVIEW_ELR_PROMPT_VERSION,
   REVIEW_FDA_PROMPT_VERSION,
   REVIEW_WRITING_PROMPT_VERSION,
 } from "./prompts";
@@ -24,7 +26,15 @@ function saltForCheck(checkId: string): string {
   if (checkId.startsWith("fda.")) return REVIEW_FDA_PROMPT_VERSION;
   if (checkId.startsWith("citations.")) return REVIEW_CITATION_PROMPT_VERSION;
   if (checkId.startsWith("writing.")) return REVIEW_WRITING_PROMPT_VERSION;
+  if (checkId.startsWith("report.elr.")) return REVIEW_ELR_PROMPT_VERSION;
   return "report-v3";
+}
+
+function hashForCheck(ctx: ReviewRunContext, checkId: string): string {
+  const extra = checkId.startsWith("report.elr.")
+    ? elrReviewIdentityExtra(ctx.report.metadata)
+    : undefined;
+  return reviewContentHash(ctx.sections, saltForCheck(checkId), extra);
 }
 
 /** Overlay live failing criteria onto a never-run Report card. */
@@ -99,7 +109,7 @@ export async function buildReviewSnapshot(ctx: ReviewRunContext): Promise<{
 
   const checks: ReviewCheckDto[] = defs.map((def) => {
     const run = runs.get(def.id);
-    const currentHash = reviewContentHash(ctx.sections, saltForCheck(def.id));
+    const currentHash = hashForCheck(ctx, def.id);
     let status: ReviewCheckUiStatus = "never_run";
     let issueCount = findingsByCheck.get(def.id) ?? 0;
     if (run?.status === "running") status = "running";

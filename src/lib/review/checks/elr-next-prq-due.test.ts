@@ -182,4 +182,91 @@ describe("elrNextPrqDueFindings", () => {
     );
     expect(findings).toEqual([]);
   });
+
+  it("flags when title-page nextPrqDate is blank but Table 3 has a date", () => {
+    const findings = elrNextPrqDueFindings(
+      ctx({
+        metadata: { nextPrqDate: "", lastPrqNo: "PRQR-25-PR-001" },
+        rows: [
+          qualRow({
+            "Sr. No.": "1",
+            "Qualification Stage": "Periodic Re-Qualification",
+            "Protocol / Report No.": "PRQR-25-PR-001",
+            "Date Completed": "23-Jul-2025",
+            Outcome: "Pass",
+            "Next Due Date": "29-Jun-2026",
+          }),
+        ],
+      })
+    );
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.message).toContain("blank");
+    expect(findings[0]?.message).toContain("29-Jun-2026");
+    expect(findings[0]?.severity).toBe("critical");
+    expect(findings[0]?.contentPath).toBe("table");
+  });
+
+  it("flags when title-page nextPrqDate is blank but narrative names a date", () => {
+    const findings = elrNextPrqDueFindings(
+      ctx({
+        metadata: { nextPrqDate: "" },
+        rows: [
+          qualRow({
+            "Sr. No.": "1",
+            "Qualification Stage": "IQ",
+            "Protocol / Report No.": "IQ-22-PR-001",
+            "Date Completed": "01-Jan-2022",
+            Outcome: "Pass",
+          }),
+        ],
+        narrative: "Next PRQ is due 29 June 2026.",
+      })
+    );
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.message).toContain("blank");
+    expect(findings[0]?.message).toContain("29 June 2026");
+    expect(findings[0]?.severity).toBe("critical");
+    expect(findings[0]?.contentPath).toBe("narrative");
+  });
+
+  it("flags both table and narrative when title-page is blank and both have dates", () => {
+    const findings = elrNextPrqDueFindings(
+      ctx({
+        metadata: { nextPrqDate: "", lastPrqNo: "PRQR-25-PR-001" },
+        rows: [
+          qualRow({
+            "Sr. No.": "1",
+            "Qualification Stage": "Periodic Re-Qualification",
+            "Protocol / Report No.": "PRQR-25-PR-001",
+            "Date Completed": "23-Jul-2025",
+            Outcome: "Pass",
+            "Next Due Date": "29-Jun-2026",
+          }),
+        ],
+        narrative: "Next PRQ is due 29 June 2026.",
+      })
+    );
+    expect(findings).toHaveLength(2);
+    expect(findings.some((f) => f.contentPath === "table")).toBe(true);
+    expect(findings.some((f) => f.contentPath === "narrative")).toBe(true);
+  });
+
+  it("is clean when title-page is blank and no dates exist elsewhere", () => {
+    const findings = elrNextPrqDueFindings(
+      ctx({
+        metadata: { nextPrqDate: "" },
+        rows: [
+          qualRow({
+            "Sr. No.": "1",
+            "Qualification Stage": "IQ",
+            "Protocol / Report No.": "IQ-22-PR-001",
+            "Date Completed": "01-Jan-2022",
+            Outcome: "Pass",
+          }),
+        ],
+        narrative: "Equipment is qualified for use.",
+      })
+    );
+    expect(findings).toEqual([]);
+  });
 });

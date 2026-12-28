@@ -97,6 +97,9 @@ export function elrReviewIdentityExtra(metadata: unknown): Record<string, string
 /**
  * Title-page next PRQ due, the qualification table's PRQ Next Due Date, and
  * the qualification assessment must name the same calendar day.
+ *
+ * Also flags when the title-page next PRQ due is blank but Table 3 or the
+ * qualification assessment names a next due date.
  */
 export function elrNextPrqDueFindings(
   ctx: Pick<ReviewRunContext, "sections" | "report">
@@ -105,7 +108,7 @@ export function elrNextPrqDueFindings(
   const parsed = parseQualificationMatrix(content);
   const titleRaw = metaString(ctx.report.metadata, "nextPrqDate");
   const titleYmd = elrYmdKey(titleRaw);
-  if (!titleYmd) return [];
+
   if (!parsed.ok) return [];
 
   const findings: ReviewFindingDraft[] = [];
@@ -114,25 +117,58 @@ export function elrNextPrqDueFindings(
   const tableText = tableFieldText(content);
   const narrative = narrativeFieldText(content);
 
-  if (prq && !isBlankOrPlaceholderCell(prq.nextDueDate)) {
-    const tableYmd = elrYmdKey(prq.nextDueDate);
-    if (tableYmd && tableYmd !== titleYmd) {
+  const tableYmd = prq && !isBlankOrPlaceholderCell(prq.nextDueDate)
+    ? elrYmdKey(prq.nextDueDate)
+    : null;
+
+  const narrativeNextDues = narrative.trim() ? nextDueDatesInNarrative(narrative) : [];
+
+  if (!titleYmd) {
+    if (tableYmd && prq) {
       const located = locateIn(tableText, prq.nextDueDate);
       findings.push({
         section: SECTION,
         contentPath: "table",
         anchorText: located.anchorText,
-        message: `Next PRQ due on the title page is ${titleRaw}, but the PRQ row Next Due Date is ${prq.nextDueDate}. They must be the same calendar day.`,
-        severity: "major",
+        message: `Title-page next PRQ due is blank, but the PRQ row Next Due Date is ${prq.nextDueDate}. Fill in the title-page date to match.`,
+        severity: "critical",
         kind: "needs_human",
-        metadata: { ...located.metadata, check: "next_prq_due" },
+        metadata: { ...located.metadata, check: "next_prq_due_blank_title" },
       });
     }
+
+    if (narrativeNextDues.length > 0) {
+      const firstHit = narrativeNextDues[0]!;
+      const located = locateFieldsForMatch(narrative, firstHit.start, firstHit.text);
+      findings.push({
+        section: SECTION,
+        contentPath: "narrative",
+        anchorText: located.anchorText,
+        message: `Title-page next PRQ due is blank, but the qualification assessment names ${firstHit.text} as next due. Fill in the title-page date.`,
+        severity: "critical",
+        kind: "needs_human",
+        metadata: { ...located.metadata, check: "next_prq_due_blank_title" },
+      });
+    }
+
+    return findings;
+  }
+
+  if (tableYmd && tableYmd !== titleYmd && prq) {
+    const located = locateIn(tableText, prq.nextDueDate);
+    findings.push({
+      section: SECTION,
+      contentPath: "table",
+      anchorText: located.anchorText,
+      message: `Next PRQ due on the title page is ${titleRaw}, but the PRQ row Next Due Date is ${prq.nextDueDate}. They must be the same calendar day.`,
+      severity: "major",
+      kind: "needs_human",
+      metadata: { ...located.metadata, check: "next_prq_due" },
+    });
   }
 
   if (narrative.trim()) {
-    const named = nextDueDatesInNarrative(narrative);
-    const mismatch = named.find((hit) => hit.ymd !== titleYmd);
+    const mismatch = narrativeNextDues.find((hit) => hit.ymd !== titleYmd);
     if (mismatch) {
       const located = locateFieldsForMatch(narrative, mismatch.start, mismatch.text);
       findings.push({
@@ -145,7 +181,7 @@ export function elrNextPrqDueFindings(
         metadata: { ...located.metadata, check: "next_prq_due" },
       });
     } else if (
-      named.length === 0 &&
+      narrativeNextDues.length === 0 &&
       /\bnext\b.*\bprq\b|\bprq\b.*\bdue\b/i.test(narrative) &&
       !recommendationMentionsDate(narrative, titleRaw)
     ) {

@@ -75,22 +75,64 @@ export type ReviewRunWave = {
   checkIds?: string[];
 };
 
-/** Split Run all into one request per category so a 60s function cannot eat every LLM check. */
+/**
+ * Maximum checks per wave to avoid Vercel function timeout (120s).
+ * ELR and criteria checks can be expensive; keep batches small.
+ */
+const MAX_CHECKS_PER_WAVE = 8;
+
+/**
+ * Split Run all into waves to avoid hitting the 120s function timeout.
+ *
+ * - By default, splits by category first.
+ * - Within each category, if there are more than MAX_CHECKS_PER_WAVE run-kind
+ *   checks, further splits into sub-batches by checkIds.
+ */
 export function reviewRunWaves(
   checks: Array<{ id: string; kind: string; category: ReviewCategory }>,
   requested?: { checkIds?: string[]; category?: ReviewCategory }
 ): ReviewRunWave[] {
   if (requested?.checkIds && requested.checkIds.length > 0) {
-    return [{ checkIds: requested.checkIds }];
+    const ids = requested.checkIds;
+    if (ids.length <= MAX_CHECKS_PER_WAVE) {
+      return [{ checkIds: ids }];
+    }
+    const waves: ReviewRunWave[] = [];
+    for (let i = 0; i < ids.length; i += MAX_CHECKS_PER_WAVE) {
+      waves.push({ checkIds: ids.slice(i, i + MAX_CHECKS_PER_WAVE) });
+    }
+    return waves;
   }
   if (requested?.category) {
-    return [{ category: requested.category }];
+    const categoryChecks = checks.filter(
+      (c) => c.kind === "run" && c.category === requested.category
+    );
+    if (categoryChecks.length <= MAX_CHECKS_PER_WAVE) {
+      return [{ category: requested.category }];
+    }
+    const waves: ReviewRunWave[] = [];
+    for (let i = 0; i < categoryChecks.length; i += MAX_CHECKS_PER_WAVE) {
+      waves.push({
+        checkIds: categoryChecks.slice(i, i + MAX_CHECKS_PER_WAVE).map((c) => c.id),
+      });
+    }
+    return waves;
   }
   return REVIEW_CATEGORIES.flatMap((category) => {
-    const hasRun = checks.some(
-      (check) => check.kind === "run" && check.category === category
+    const categoryChecks = checks.filter(
+      (c) => c.kind === "run" && c.category === category
     );
-    return hasRun ? [{ category }] : [];
+    if (categoryChecks.length === 0) return [];
+    if (categoryChecks.length <= MAX_CHECKS_PER_WAVE) {
+      return [{ category }];
+    }
+    const waves: ReviewRunWave[] = [];
+    for (let i = 0; i < categoryChecks.length; i += MAX_CHECKS_PER_WAVE) {
+      waves.push({
+        checkIds: categoryChecks.slice(i, i + MAX_CHECKS_PER_WAVE).map((c) => c.id),
+      });
+    }
+    return waves;
   });
 }
 
