@@ -1,7 +1,8 @@
 /**
  * Generalized header-driven labelled-cell review check.
  *
- * Works across all document types with structured tables. Classifies columns
+ * Works across all document types with structured tables (except ELR, which
+ * has its own battle-tested `elr-labelled-cells.ts`). Classifies columns
  * by header using a date taxonomy and verifies each cell against its inline
  * citation.
  */
@@ -24,7 +25,9 @@ import {
   extractPageDates,
   isBlankOrPlaceholderCell,
   pageContainsYmd,
+  stripInlineCitationMarkers,
 } from "./elr-dates";
+import { RICH_FIELD_PATHS } from "@/lib/ai/suggest-target-fields";
 
 /**
  * Header classification taxonomy for date columns.
@@ -33,12 +36,25 @@ import {
  */
 type DateColumnKind = "completedDate" | "nextDue";
 
+/**
+ * Patterns for future/action dates that should NOT be verified against cited pages.
+ * These are CAPA target dates, action plan due dates, etc. — not evidence dates.
+ * Checked FIRST to exclude before classification.
+ */
+const SKIP_DATE_PATTERNS = [
+  /target\s+(?:completion\s+)?date/i,
+  /capa\s+due/i,
+  /action\s+due\s+date/i,
+];
+
 /** Patterns to identify completion/approval dates vs due dates by header text. */
 const COMPLETION_DATE_PATTERNS = [
   /effective\s+date/i,
   /approval\s+date/i,
+  /approved\s+date/i,
   /date\s+completed/i,
   /completion\s+date/i,
+  /closure\s+date/i,
   /date\s+of\s+approval/i,
   /approved\s+on/i,
   /date\s+approved/i,
@@ -48,6 +64,11 @@ const COMPLETION_DATE_PATTERNS = [
   /last\s+validation/i,
   /date\s+initiated/i,
   /date\s+closed/i,
+  /sign\s*\/\s*date/i,
+  /inspection\s+date/i,
+  /revision\s+date/i,
+  // Bare "Date" column header (common in FIR, QRA)
+  /^date$/i,
 ];
 
 const DUE_DATE_PATTERNS = [
@@ -58,14 +79,20 @@ const DUE_DATE_PATTERNS = [
   /cal\.?\s+due\s+date/i,
   /pm\s+due\s+date/i,
   /revalidation\s+due/i,
-  /target\s+date/i,
+  /calibration\s+due/i,
+  /next\s+review/i,
 ];
 
 /** Classify a column header as a date column type, or null if not a date column. */
 function classifyDateColumn(header: string): DateColumnKind | null {
   const normalized = header.trim().toLowerCase();
 
-  // Check completion/record date patterns first (more specific)
+  // Check skip patterns FIRST — future/action dates should not be verified
+  for (const pattern of SKIP_DATE_PATTERNS) {
+    if (pattern.test(normalized)) return null;
+  }
+
+  // Check completion/record date patterns
   for (const pattern of COMPLETION_DATE_PATTERNS) {
     if (pattern.test(normalized)) return "completedDate";
   }
@@ -88,31 +115,106 @@ const COMPLETION_LABEL =
 
 type PageQuote = { filename: string; page: number; text: string };
 
-/** Extract table doc from a section's field. */
-function getTableDoc(content: unknown, field = "table"): JSONContent | null {
-  if (!content || typeof content !== "object") return null;
-  const record = content as Record<string, unknown>;
-  const fieldValue = record[field];
-  if (!fieldValue || typeof fieldValue !== "object") return null;
-  return fieldValue as JSONContent;
+/**
+ * Get all rich field paths for a section from RICH_FIELD_PATHS registry.
+ * Falls back to ["table", "narrative"] if not registered.
+ */
+function getRichFieldsForSection(sectionKey: string): readonly string[] {
+  const paths = RICH_FIELD_PATHS[sectionKey];
+  if (paths && paths.length > 0) return paths;
+  return ["table", "narrative"];
 }
 
-/** Extract text and bibliography from a section's table and narrative fields. */
-function tableAndBibliography(content: unknown): {
-  tableText: string;
-  bibliography: string;
-  narrativeText: string;
-} {
+/**
+ * Expand indexed field patterns like "items.[]" to concrete paths.
+ * For example, "items.[]" with 3 items becomes ["items.0", "items.1", "items.2"].
+ */
+function expandFieldPaths(
+  paths: readonly string[],
+  content: Record<string, unknown>
+): string[] {
+  const expanded: string[] = [];
+  for (const path of paths) {
+    if (path.includes("[]")) {
+      const prefix = path.replace(/\.\[\]$/, "");
+      const arr = content[prefix];
+      if (Array.isArray(arr)) {
+        for (let i = 0; i < arr.length; i++) {
+          expanded.push(`${prefix}.${i}`);
+        }
+      }
+    } else {
+      expanded.push(path);
+    }
+  }
+  return expanded;
+}
+
+/** Extract text and bibliography from ALL rich fields in a section. */
+function extractAllFieldText(
+  sectionKey: string,
+  content: unknown
+): { combinedText: string; bibliography: string; fieldTexts: Map<string, string> } {
   if (!content || typeof content !== "object") {
-    return { tableText: "", bibliography: "", narrativeText: "" };
+    return { combinedText: "", bibliography: "", fieldTexts: new Map() };
   }
   const record = content as Record<string, unknown>;
-  const tableText = flattenForAnchor(getRichFieldValue(record, "table")).text;
-  const narrativeText = flattenForAnchor(getRichFieldValue(record, "narrative")).text;
-  const combined = `${tableText}\n\n${narrativeText}`;
-  const start = trailingCitationListStart(combined);
-  const bibliography = start >= 0 ? combined.slice(start) : "";
-  return { tableText, bibliography, narrativeText };
+  const basePaths = getRichFieldsForSection(sectionKey);
+  const paths = expandFieldPaths(basePaths, record);
+  
+  const fieldTexts = new Map<string, string>();
+  const allText: string[] = [];
+  
+  for (const path of paths) {
+    const doc = getRichFieldValue(record, path);
+    const text = flattenForAnchor(doc).text;
+    if (text.trim()) {
+      fieldTexts.set(path, text);
+      allText.push(text);
+    }
+  }
+  
+  const combinedText = allText.join("\n\n");
+  const start = trailingCitationListStart(combinedText);
+  const bibliography = start >= 0 ? combinedText.slice(start) : "";
+  
+  return { combinedText, bibliography, fieldTexts };
+}
+
+/**
+ * Extract a date (YYYY-MM-DD key) from a cell value that may contain compound
+ * content like "IQ-001 / 12-Mar-2025 [2]" or "May 2024 [3]".
+ * Uses extractPageDates after stripping citation markers.
+ */
+function extractCellDateYmd(cellValue: string): string | null {
+  // First try the standard elrYmdKey (handles most date formats)
+  const direct = elrYmdKey(cellValue);
+  if (direct) return direct;
+  
+  // For compound cells, strip citation markers and extract dates
+  const stripped = stripInlineCitationMarkers(cellValue);
+  const dates = extractPageDates(stripped);
+  if (dates.length > 0) return dates[0]!.ymd;
+  
+  // Try Month YYYY format (e.g., "May 2024", "May-2024")
+  const monthYearMatch = stripped.match(
+    /\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)[.\-\s]+(\d{4})\b/i
+  );
+  if (monthYearMatch) {
+    const monthStr = monthYearMatch[1]!.toLowerCase().slice(0, 3);
+    const monthMap: Record<string, number> = {
+      jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
+      jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
+    };
+    const month = monthMap[monthStr];
+    const year = parseInt(monthYearMatch[2]!, 10);
+    if (month && year >= 1900 && year <= 2100) {
+      // For Month YYYY, use day 1 as the date
+      return `${year}-${String(month).padStart(2, "0")}-01`;
+    }
+  }
+  
+  return null;
 }
 
 function locateIn(
@@ -285,20 +387,19 @@ function scanLabelledCells(args: {
 }): LabelledCellInfo[] {
   const cells: LabelledCellInfo[] = [];
 
-  for (const [section, content] of Object.entries(args.sections)) {
+  for (const [sectionKey, content] of Object.entries(args.sections)) {
     if (!content || typeof content !== "object") continue;
     const record = content as Record<string, unknown>;
+    
+    // Get all rich fields for this section from the registry
+    const basePaths = getRichFieldsForSection(sectionKey);
+    const fields = expandFieldPaths(basePaths, record);
+    const { combinedText } = extractAllFieldText(sectionKey, content);
 
-    // Check common table field names
-    const tableFields = ["table", "narrative"];
-    for (const field of tableFields) {
-      const tableDoc = getTableDoc(record, field);
-      if (!tableDoc) continue;
-
-      const { tableText, narrativeText } = tableAndBibliography(content);
-      const combinedText = `${tableText}\n\n${narrativeText}`;
-
-      const tables = extractTableRows(tableDoc);
+    for (const field of fields) {
+      const doc = getRichFieldValue(record, field);
+      const tables = extractTableRows(doc);
+      
       for (const table of tables) {
         // Find date columns
         const dateColumns: Array<{ idx: number; header: string; kind: DateColumnKind }> = [];
@@ -315,7 +416,8 @@ function scanLabelledCells(args: {
             const cellValue = row[col.idx]?.trim() ?? "";
             if (isBlankOrPlaceholderCell(cellValue)) continue;
 
-            const ymd = elrYmdKey(cellValue);
+            // Extract date using compound-aware extractor
+            const ymd = extractCellDateYmd(cellValue);
             if (!ymd) continue;
 
             // Get the citation source for this specific cell
@@ -323,7 +425,7 @@ function scanLabelledCells(args: {
             if (!citedSource) continue; // No citation marker to verify
 
             cells.push({
-              section,
+              section: sectionKey,
               field,
               cellValue,
               columnHeader: col.header,
@@ -364,8 +466,9 @@ export function labelledCellFindings(args: {
     const pageText = pageByKey.get(pageKey);
     if (!pageText) continue;
 
-    const { tableText } = tableAndBibliography(args.sections[cell.section]);
-    const located = locateIn(tableText, cell.cellValue);
+    const { fieldTexts } = extractAllFieldText(cell.section, args.sections[cell.section]);
+    const fieldText = fieldTexts.get(cell.field) ?? "";
+    const located = locateIn(fieldText, cell.cellValue);
     const pageDates = extractPageDates(pageText);
 
     if (cell.kind === "nextDue" && !pageContainsYmd(pageText, cell.ymd)) {
@@ -419,34 +522,44 @@ export function labelledCellFindings(args: {
     }
   }
 
-  // Check narrative for derived dates cited to wrong pages
-  for (const [section, content] of Object.entries(args.sections)) {
-    const { bibliography, narrativeText } = tableAndBibliography(content);
-    if (!narrativeText?.trim()) continue;
+  // Check narrative fields for derived dates cited to wrong pages
+  // Skip fields that contain tables (they're handled by scanLabelledCells above)
+  for (const [sectionKey, content] of Object.entries(args.sections)) {
+    const { combinedText, bibliography, fieldTexts } = extractAllFieldText(sectionKey, content);
+    if (!combinedText?.trim()) continue;
 
-    const citedDates = narrativeCitedDates(narrativeText);
-    const citeSources = narrativeCitationSources(bibliography, args.attachmentFilenames);
+    // Check each field's narrative text for dates
+    const record = content as Record<string, unknown>;
+    for (const [fieldPath, fieldText] of fieldTexts) {
+      // Skip fields that contain tables - table cells are verified above
+      const fieldDoc = getRichFieldValue(record, fieldPath);
+      const fieldTables = extractTableRows(fieldDoc);
+      if (fieldTables.length > 0) continue;
 
-    for (const { dateText, ymd, citationNumber } of citedDates) {
-      const source = citeSources.get(citationNumber);
-      if (!source) continue;
+      const citedDates = narrativeCitedDates(fieldText);
+      const citeSources = narrativeCitationSources(bibliography, args.attachmentFilenames);
 
-      const pageKey = `${source.filename.toLowerCase()}::${source.page}`;
-      const pageText = pageByKey.get(pageKey);
-      if (!pageText) continue;
+      for (const { dateText, ymd, citationNumber } of citedDates) {
+        const source = citeSources.get(citationNumber);
+        if (!source) continue;
 
-      if (pageContainsYmd(pageText, ymd)) continue;
+        const pageKey = `${source.filename.toLowerCase()}::${source.page}`;
+        const pageText = pageByKey.get(pageKey);
+        if (!pageText) continue;
 
-      const located = locateIn(narrativeText, dateText);
-      findings.push({
-        section,
-        contentPath: "narrative",
-        anchorText: located.anchorText,
-        message: `Narrative date ${dateText} is not printed on ${source.filename}, p. ${source.page}. If this is a derived due date, do not cite a page that does not print it.`,
-        severity: "major",
-        kind: "needs_human",
-        metadata: { ...located.metadata, check: "narrative_derived_value" },
-      });
+        if (pageContainsYmd(pageText, ymd)) continue;
+
+        const located = locateIn(fieldText, dateText);
+        findings.push({
+          section: sectionKey,
+          contentPath: fieldPath,
+          anchorText: located.anchorText,
+          message: `Narrative date ${dateText} is not printed on ${source.filename}, p. ${source.page}. If this is a derived due date, do not cite a page that does not print it.`,
+          severity: "major",
+          kind: "needs_human",
+          metadata: { ...located.metadata, check: "narrative_derived_value" },
+        });
+      }
     }
   }
 
@@ -458,19 +571,19 @@ async function loadCitedPages(
 ): Promise<PageQuote[]> {
   const needed = new Map<string, { filename: string; page: number; attachmentId: string }>();
 
-  for (const content of Object.values(ctx.sections)) {
+  for (const [sectionKey, content] of Object.entries(ctx.sections)) {
     if (!content || typeof content !== "object") continue;
     const record = content as Record<string, unknown>;
 
-    const tableFields = ["table", "narrative"];
-    for (const field of tableFields) {
-      const tableDoc = getTableDoc(record, field);
-      if (!tableDoc) continue;
+    // Get all rich fields for this section from the registry
+    const basePaths = getRichFieldsForSection(sectionKey);
+    const fields = expandFieldPaths(basePaths, record);
+    const { combinedText } = extractAllFieldText(sectionKey, content);
 
-      const { tableText, narrativeText } = tableAndBibliography(content);
-      const combinedText = `${tableText}\n\n${narrativeText}`;
+    for (const field of fields) {
+      const doc = getRichFieldValue(record, field);
+      const tables = extractTableRows(doc);
 
-      const tables = extractTableRows(tableDoc);
       for (const table of tables) {
         const dateColumns: number[] = [];
         for (let i = 0; i < table.headers.length; i++) {
@@ -521,16 +634,23 @@ async function loadCitedPages(
   return pages;
 }
 
-/** Check if a document type has structured tables that could contain date columns. */
+/**
+ * Check if a document type uses the generalized labelled-cells check.
+ * ELR has its own battle-tested `report.elr.labelled_cells` check, so it
+ * is excluded here to avoid duplicate "Labelled cells" checks.
+ */
 export function hasStructuredTables(documentType: string): boolean {
-  // Document types with known structured tables
+  // Document types that use the generalized labelled-cells check
   const typesWithTables = [
-    "equipment_lifecycle_report",
+    // ELR is explicitly excluded — uses report.elr.labelled_cells instead
     "quality_risk_assessment",
     "qualification_summary_report",
     "cleaning_verification_protocol",
     "vendor_qualification",
     "failure_investigation_report",
+    "design_verification",
+    "mechanical_design_verification",
+    "biocompatibility_assessment",
   ];
   return typesWithTables.includes(documentType);
 }

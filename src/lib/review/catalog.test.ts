@@ -61,20 +61,28 @@ describe("review catalog", () => {
     expect(ids.some((id) => id.startsWith("report.criteria."))).toBe(false);
   });
 
-  it("adds generalized labelled_cells check to document types with structured tables", () => {
-    const typesWithTables = [
-      "equipment_lifecycle_report",
+  it("adds generalized labelled_cells check to document types with structured tables (excluding ELR)", () => {
+    // These types use the generalized labelled_cells check
+    const typesWithGeneralizedCheck = [
       "quality_risk_assessment",
       "qualification_summary_report",
       "cleaning_verification_protocol",
       "vendor_qualification",
       "failure_investigation_report",
+      "design_verification",
     ] as const;
 
-    for (const type of typesWithTables) {
+    for (const type of typesWithGeneralizedCheck) {
       const ids = checksForDocumentType(type).map((check) => check.id);
       expect(ids).toContain("report.labelled_cells");
     }
+
+    // ELR uses its own battle-tested report.elr.labelled_cells, NOT the generalized check
+    const elrIds = checksForDocumentType("equipment_lifecycle_report").map(
+      (check) => check.id
+    );
+    expect(elrIds).not.toContain("report.labelled_cells");
+    expect(elrIds).toContain("report.elr.labelled_cells");
 
     // Investigation report does not have structured tables
     const investigation = checksForDocumentType("investigation_report").map(
@@ -87,5 +95,14 @@ describe("review catalog", () => {
       (check) => check.id
     );
     expect(generic).not.toContain("report.labelled_cells");
+  });
+
+  it("ensures ELR has exactly one Labelled cells check", () => {
+    const elrChecks = checksForDocumentType("equipment_lifecycle_report");
+    const labelledCellsChecks = elrChecks.filter(
+      (check) => check.label === "Labelled cells"
+    );
+    expect(labelledCellsChecks).toHaveLength(1);
+    expect(labelledCellsChecks[0]!.id).toBe("report.elr.labelled_cells");
   });
 });

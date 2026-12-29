@@ -22,31 +22,63 @@ export function saltForCheck(checkId: string): string {
   return "report-v3";
 }
 
-function metaString(metadata: unknown, key: string): string {
-  if (!metadata || typeof metadata !== "object") return "";
-  const value = (metadata as Record<string, unknown>)[key];
-  return typeof value === "string" ? value.trim() : "";
+/**
+ * Keys in metadata that are volatile (auto-generated timestamps, internal IDs)
+ * and should NOT be included in the hash — changes to these do not invalidate
+ * labelled-cell findings.
+ */
+const VOLATILE_METADATA_KEYS = new Set([
+  "createdAt",
+  "updatedAt",
+  "lastModified",
+  "lastSavedAt",
+  "lastEvaluatedAt",
+  "id",
+  "reportId",
+]);
+
+/**
+ * Extract all non-volatile string/primitive metadata fields for hashing.
+ * Returns a stable object (sorted keys) so editing any cover/title-page
+ * metadata field on any template invalidates the check hash.
+ */
+function extractAllMetadataFields(metadata: unknown): Record<string, string> {
+  if (!metadata || typeof metadata !== "object") return {};
+  const result: Record<string, string> = {};
+  const record = metadata as Record<string, unknown>;
+  
+  // Sort keys for deterministic ordering
+  const keys = Object.keys(record).sort();
+  for (const key of keys) {
+    if (VOLATILE_METADATA_KEYS.has(key)) continue;
+    const value = record[key];
+    // Only include primitive string/number/boolean values (not objects/arrays)
+    if (typeof value === "string" && value.trim()) {
+      result[key] = value.trim();
+    } else if (typeof value === "number" && Number.isFinite(value)) {
+      result[key] = String(value);
+    } else if (typeof value === "boolean") {
+      result[key] = String(value);
+    }
+  }
+  return result;
 }
 
 /**
  * Extract identity fields from report metadata that should invalidate
  * the check hash when changed. Returns a stable object for hashing.
+ *
+ * For report-level checks (labelled_cells, elr.*), hash ALL non-volatile
+ * metadata fields so editing any cover/title-page field on any template
+ * marks affected checks as "Out of date".
  */
 export function identityExtraForCheck(
   checkId: string,
   metadata: unknown
 ): Record<string, string> | undefined {
-  // For report-level checks, include key identity fields that affect validation
+  // For report-level checks, include all metadata fields that affect validation
   if (checkId === "report.labelled_cells" || checkId.startsWith("report.elr.")) {
-    return {
-      nextPrqDate: metaString(metadata, "nextPrqDate"),
-      lastPrqDate: metaString(metadata, "lastPrqDate"),
-      lastPrqNo: metaString(metadata, "lastPrqNo"),
-      periodTo: metaString(metadata, "periodTo"),
-      periodFrom: metaString(metadata, "periodFrom"),
-      documentNumber: metaString(metadata, "documentNumber"),
-      equipmentId: metaString(metadata, "equipmentId"),
-    };
+    return extractAllMetadataFields(metadata);
   }
   return undefined;
 }

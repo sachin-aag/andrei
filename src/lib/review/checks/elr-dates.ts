@@ -1,8 +1,13 @@
 import { parseElrIdentityDate } from "@/lib/document-types/elr/financial-year";
 import { hasReference } from "@/lib/document-types/elr/matrix-parser";
 
+// Date patterns matched by the scanner:
+// - DD/MM/YYYY, DD-MM-YYYY, DD.MM.YYYY (and 2-digit years)
+// - YYYY-MM-DD (ISO)
+// - DD Mon YYYY, DD-Mon-YYYY (with day)
+// - Month YYYY, Month-YYYY (without day, e.g., "May 2024", "December-2024")
 const DATE_SCAN =
-  /\b(?:\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}-\d{2}-\d{2}|\d{1,2}[ ./-]+[A-Za-z]{3,9}[ ./-]+\d{2,4})\b/g;
+  /\b(?:\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}-\d{2}-\d{2}|\d{1,2}[ ./-]+[A-Za-z]{3,9}[ ./-]+\d{2,4}|[A-Za-z]{3,9}[./-\s]+\d{4})\b/g;
 
 const PLACEHOLDER_CELL = /<[^<>]+>|\[[^\]]*(?:<\s*)?to be filled/i;
 
