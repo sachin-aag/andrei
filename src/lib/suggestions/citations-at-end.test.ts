@@ -550,6 +550,122 @@ describe("stripCitationsFromTableOperation", () => {
     expect(citations).toEqual([]);
     expect(operation).toEqual({ kind: "delete_table", tableIndex: 0 });
   });
+
+  it("assigns unique numbers to multiple sources in a single edit", () => {
+    // Multiple cells with different sources should each get unique citation numbers
+    const { operation, citations } = stripCitationsFromTableOperation({
+      kind: "edit_cells",
+      tableIndex: 0,
+      cells: [
+        { row: 0, col: 0, expectedText: "", insertText: "Value A [doc1.pdf, p. 1]" },
+        { row: 1, col: 0, expectedText: "", insertText: "Value B [doc2.pdf, p. 5]" },
+        { row: 2, col: 0, expectedText: "", insertText: "Value C [doc3.pdf, p. 10]" },
+      ],
+    });
+    expect(citations).toEqual([
+      "[doc1.pdf, p. 1]",
+      "[doc2.pdf, p. 5]",
+      "[doc3.pdf, p. 10]",
+    ]);
+    expect(operation.kind).toBe("edit_cells");
+    if (operation.kind !== "edit_cells") return;
+    expect(operation.cells[0]?.insertText).toBe("Value A [1]");
+    expect(operation.cells[1]?.insertText).toBe("Value B [2]");
+    expect(operation.cells[2]?.insertText).toBe("Value C [3]");
+  });
+
+  it("reuses the same number when the same source appears in multiple cells", () => {
+    // Same source in multiple cells should use the same citation number
+    const { operation, citations } = stripCitationsFromTableOperation({
+      kind: "edit_cells",
+      tableIndex: 0,
+      cells: [
+        { row: 0, col: 0, expectedText: "", insertText: "First [doc.pdf, p. 1]" },
+        { row: 1, col: 0, expectedText: "", insertText: "Second [doc.pdf, p. 1]" },
+        { row: 2, col: 0, expectedText: "", insertText: "Third [other.pdf, p. 2]" },
+      ],
+    });
+    // Only 2 unique sources
+    expect(citations).toEqual(["[doc.pdf, p. 1]", "[other.pdf, p. 2]"]);
+    expect(operation.kind).toBe("edit_cells");
+    if (operation.kind !== "edit_cells") return;
+    expect(operation.cells[0]?.insertText).toBe("First [1]");
+    expect(operation.cells[1]?.insertText).toBe("Second [1]");
+    expect(operation.cells[2]?.insertText).toBe("Third [2]");
+  });
+
+  it("continues numbering from existing citations in the field", () => {
+    // When the field already has [1] and [2], new citations should start at [3]
+    const existingFieldText = [
+      "Some prose [1].",
+      "",
+      "Citations:",
+      "1. [existing1.pdf, p. 1]",
+      "2. [existing2.pdf, p. 2]",
+    ].join("\n");
+    const { operation, citations } = stripCitationsFromTableOperation(
+      {
+        kind: "edit_cells",
+        tableIndex: 0,
+        cells: [
+          { row: 0, col: 0, expectedText: "", insertText: "New [new.pdf, p. 3]" },
+        ],
+      },
+      existingFieldText
+    );
+    expect(citations).toEqual(["[new.pdf, p. 3]"]);
+    expect(operation.kind).toBe("edit_cells");
+    if (operation.kind !== "edit_cells") return;
+    // Should get [3] since [1] and [2] are already used
+    expect(operation.cells[0]?.insertText).toBe("New [3]");
+    // citationAppendPart should create "3. [new.pdf, p. 3]"
+    expect(citationAppendPart(citations, existingFieldText)).toEqual({
+      anchorText: "",
+      deleteText: "",
+      insertText: "3. [new.pdf, p. 3]",
+    });
+  });
+
+  it("does not double-assign numbers when sources repeat across cells and rows", () => {
+    // Complex scenario: multiple cells, some with same source, some different
+    // Should produce consistent numbering
+    const { operation, citations } = stripCitationsFromTableOperation({
+      kind: "insert_rows",
+      tableIndex: 0,
+      afterRow: 0,
+      rows: [
+        ["Item 1 [A.pdf, p. 1]", "Result [B.pdf, p. 2]", "Notes [A.pdf, p. 1]"],
+        ["Item 2 [B.pdf, p. 2]", "Result [C.pdf, p. 3]", "Notes [A.pdf, p. 1]"],
+      ],
+    });
+    // Only 3 unique sources, in order of first appearance
+    expect(citations).toEqual(["[A.pdf, p. 1]", "[B.pdf, p. 2]", "[C.pdf, p. 3]"]);
+    expect(operation.kind).toBe("insert_rows");
+    if (operation.kind !== "insert_rows") return;
+    expect(operation.rows[0]).toEqual(["Item 1 [1]", "Result [2]", "Notes [1]"]);
+    expect(operation.rows[1]).toEqual(["Item 2 [2]", "Result [3]", "Notes [1]"]);
+  });
+
+  it("handles insert_rows with multi-source citations", () => {
+    const { operation, citations } = stripCitationsFromTableOperation({
+      kind: "insert_rows",
+      tableIndex: 0,
+      afterRow: 1,
+      rows: [
+        ["Item A [doc1.pdf, p. 1]", "Pass [doc2.pdf, p. 2]"],
+        ["Item B [doc1.pdf, p. 1]", "Fail [doc3.pdf, p. 3]"],
+      ],
+    });
+    expect(citations).toEqual([
+      "[doc1.pdf, p. 1]",
+      "[doc2.pdf, p. 2]",
+      "[doc3.pdf, p. 3]",
+    ]);
+    expect(operation.kind).toBe("insert_rows");
+    if (operation.kind !== "insert_rows") return;
+    expect(operation.rows[0]).toEqual(["Item A [1]", "Pass [2]"]);
+    expect(operation.rows[1]).toEqual(["Item B [1]", "Fail [3]"]);
+  });
 });
 
 describe("keepEmptyParagraphBeforeCitationHeading", () => {

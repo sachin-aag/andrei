@@ -5,7 +5,8 @@ import type { AllSectionsContent } from "@/lib/ai/evaluation-content-hash";
 /** Stable hash of the live report body used to mark a check run out of date. */
 export function reviewContentHash(
   sections: AllSectionsContent,
-  salt: string
+  salt: string,
+  extra?: unknown
 ): string {
   const cleaned: Record<string, unknown> = {};
   for (const [section, content] of Object.entries(sections).sort(([a], [b]) =>
@@ -13,5 +14,6 @@ export function reviewContentHash(
   )) {
     cleaned[section] = cleanSectionContentForEval(section, content);
   }
-  return hashContent(cleaned, salt);
+  if (extra === undefined) return hashContent(cleaned, salt);
+  return hashContent({ sections: cleaned, extra }, salt);
 }

@@ -9,6 +9,8 @@ import { runUncitedFactsCheck } from "./checks/citations-uncited";
 import { runExternalRefsCheck } from "./checks/citations-external";
 import { runGrammarCheck, runTenseCheck } from "./checks/writing-llm";
 import { runCrossReferencesCheck } from "./checks/writing-cross-refs";
+import { runElrLabelledCellsCheck } from "./checks/elr-labelled-cells";
+import { runElrNextPrqDueCheck } from "./checks/elr-next-prq-due";
 import type { ReviewCheckDefinition, ReviewCheckId } from "./types";
 
 function always(): boolean {
@@ -125,6 +127,32 @@ export function checksForDocumentType(
   }
 
   checks.push(...STATIC_CHECKS);
+  if (documentType === "equipment_lifecycle_report") {
+    checks.push(
+      {
+        id: "report.elr.labelled_cells",
+        category: "report",
+        label: "Labelled cells",
+        description:
+          "When a cited page has more than one date, the saved value must match the cell label. Derived next-due is not cited to a page that does not print it. Invented dates are flagged.",
+        standardTag: "Report",
+        kind: "run",
+        appliesTo: (type) => type === "equipment_lifecycle_report",
+        run: runElrLabelledCellsCheck,
+      },
+      {
+        id: "report.elr.next_prq_due",
+        category: "report",
+        label: "Next PRQ due agrees",
+        description:
+          "Title-page next PRQ due, the PRQ row Next Due Date, and the qualification assessment name the same calendar day.",
+        standardTag: "Report",
+        kind: "run",
+        appliesTo: (type) => type === "equipment_lifecycle_report",
+        run: runElrNextPrqDueCheck,
+      }
+    );
+  }
   return checks.filter((check) => check.appliesTo(documentType));
 }
 

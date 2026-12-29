@@ -4,6 +4,9 @@ vi.mock("@/db", () => ({ db: {} }));
 
 import { liveCriteriaFindings } from "@/lib/review/snapshot";
 import type { CommentRecord, EvaluationRecord } from "@/types/report";
+import { reviewContentHash } from "./content-hash";
+import { elrReviewIdentityExtra } from "./checks/elr-next-prq-due";
+import { REVIEW_ELR_PROMPT_VERSION } from "./prompts";
 
 function evaluation(
   overrides: Partial<EvaluationRecord> & Pick<EvaluationRecord, "id" | "status">
@@ -49,6 +52,58 @@ function comment(
     ...overrides,
   };
 }
+
+describe("ELR hash parity", () => {
+  it("snapshot.ts and run-checks.ts use the same hash computation for ELR checks", () => {
+    const metadata = {
+      equipmentCode: "EQ-001",
+      nextPrqDate: "29-Jun-2026",
+      nextCalibrationDate: "15-Dec-2025",
+    };
+    const sections = {
+      elr_title_page: { body: { type: "doc", content: [] } },
+    };
+    const extra = elrReviewIdentityExtra(metadata);
+    const hashWithExtra = reviewContentHash(
+      sections,
+      REVIEW_ELR_PROMPT_VERSION,
+      extra
+    );
+    const hashWithoutExtra = reviewContentHash(
+      sections,
+      REVIEW_ELR_PROMPT_VERSION
+    );
+    expect(hashWithExtra).not.toBe(hashWithoutExtra);
+    const sameDateHash = reviewContentHash(
+      sections,
+      REVIEW_ELR_PROMPT_VERSION,
+      elrReviewIdentityExtra(metadata)
+    );
+    expect(hashWithExtra).toBe(sameDateHash);
+    const differentDateHash = reviewContentHash(
+      sections,
+      REVIEW_ELR_PROMPT_VERSION,
+      elrReviewIdentityExtra({ ...metadata, nextPrqDate: "30-Jun-2026" })
+    );
+    expect(hashWithExtra).not.toBe(differentDateHash);
+  });
+
+  it("elrReviewIdentityExtra includes identity dates in hash input", () => {
+    const extra = elrReviewIdentityExtra({
+      nextPrqDate: "29-Jun-2026",
+      lastPrqDate: "29-Jun-2025",
+    });
+    expect(extra.nextPrqDate).toBe("29-Jun-2026");
+    expect(extra.lastPrqDate).toBe("29-Jun-2025");
+  });
+
+  it("elrReviewIdentityExtra is stable for same metadata", () => {
+    const metadata = { nextPrqDate: "29-Jun-2026" };
+    const extra1 = elrReviewIdentityExtra(metadata);
+    const extra2 = elrReviewIdentityExtra(metadata);
+    expect(extra1).toStrictEqual(extra2);
+  });
+});
 
 describe("liveCriteriaFindings", () => {
   it("links a failing criterion to its open ai_fix comment", () => {

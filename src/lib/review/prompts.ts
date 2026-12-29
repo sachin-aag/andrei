@@ -7,6 +7,9 @@ export const REVIEW_CITATION_PROMPT_VERSION = "citation-v7";
 /** Bump when writing LLM checks change. */
 export const REVIEW_WRITING_PROMPT_VERSION = "writing-v4";
 
+/** Bump when ELR labelled-cell / next-PRQ Review checks change. */
+export const REVIEW_ELR_PROMPT_VERSION = "elr-v2";
+
 /** Bump when the on-apply fix drafter prompt changes. */
 export const REVIEW_DRAFT_FIX_PROMPT_VERSION = "draft-fix-v1";
 

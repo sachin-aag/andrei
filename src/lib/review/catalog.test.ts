@@ -41,6 +41,19 @@ describe("review catalog", () => {
     }
   });
 
+  it("adds ELR labelled-cell and next-PRQ checks only on equipment lifecycle reports", () => {
+    const elr = checksForDocumentType("equipment_lifecycle_report").map(
+      (check) => check.id
+    );
+    expect(elr).toContain("report.elr.labelled_cells");
+    expect(elr).toContain("report.elr.next_prq_due");
+    expect(
+      checksForDocumentType("investigation_report").some((check) =>
+        check.id.startsWith("report.elr.")
+      )
+    ).toBe(false);
+  });
+
   it("keeps Citations and Writing on generic documents", () => {
     const ids = checksForDocumentType("generic_document").map((check) => check.id);
     expect(ids).toContain("citations.resolves");

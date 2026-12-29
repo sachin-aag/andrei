@@ -123,7 +123,7 @@ function assessment(
   return llm(
     key,
     label,
-    `Does the assessment interpret the ${tableNoun} — counts, what happened, why it matters, what was done (CA / CAPA / deviation), and whether product was scrapped or runtime was lost — rather than restating that the section was reviewed? Every number must match the table. Suggest only actions that follow from these rows. If the table has no data rows, an assessment that says none occurred is enough.`
+    `Does the assessment interpret the ${tableNoun} — counts, what happened, why it matters, what was done (CA / CAPA / deviation), naming only what the reviewed records show — rather than restating that the section was reviewed? Do not treat uncited zero-scrap, unbroken-traceability, or whole-year-no-error claims as a pass. Every number must match the table. Suggest only actions that follow from these rows. If the table has no data rows, an assessment that says none occurred is enough.`
   );
 }
 

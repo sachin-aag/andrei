@@ -19,6 +19,14 @@ describe("elrChatContextIdentity", () => {
     expect(lines.join("\n")).toContain("alarm-trend");
   });
 
+  it("asks when period is unset even if format is set", () => {
+    const lines = elrChatContextIdentity({ formatScope: "Vial" });
+    expect(lines.join("\n")).toContain("period: (unset)");
+    expect(lines.join("\n")).toContain("ask_user");
+    expect(lines.join("\n")).toContain("draft_identity");
+    expect(lines.join("\n")).toContain("container format: Vial — use this");
+  });
+
   it("uses a set title-page format and does not quiz", () => {
     const lines = elrChatContextIdentity({
       equipmentId: "E/PR/070",
