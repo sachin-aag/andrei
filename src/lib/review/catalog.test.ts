@@ -60,4 +60,32 @@ describe("review catalog", () => {
     expect(ids).toContain("writing.grammar");
     expect(ids.some((id) => id.startsWith("report.criteria."))).toBe(false);
   });
+
+  it("adds generalized labelled_cells check to document types with structured tables", () => {
+    const typesWithTables = [
+      "equipment_lifecycle_report",
+      "quality_risk_assessment",
+      "qualification_summary_report",
+      "cleaning_verification_protocol",
+      "vendor_qualification",
+      "failure_investigation_report",
+    ] as const;
+
+    for (const type of typesWithTables) {
+      const ids = checksForDocumentType(type).map((check) => check.id);
+      expect(ids).toContain("report.labelled_cells");
+    }
+
+    // Investigation report does not have structured tables
+    const investigation = checksForDocumentType("investigation_report").map(
+      (check) => check.id
+    );
+    expect(investigation).not.toContain("report.labelled_cells");
+
+    // Generic document does not have structured tables
+    const generic = checksForDocumentType("generic_document").map(
+      (check) => check.id
+    );
+    expect(generic).not.toContain("report.labelled_cells");
+  });
 });

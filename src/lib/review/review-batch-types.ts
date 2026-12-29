@@ -23,6 +23,8 @@ export function categorizeCheckSpeed(checkId: string): CheckSpeedCategory {
   if (checkId === "citations.resolves") return "fast";
   if (checkId === "writing.cross_references") return "fast";
   if (checkId === "citations.external_refs") return "fast";
+  // Generalized labelled-cells check (deterministic date/citation verification)
+  if (checkId === "report.labelled_cells") return "fast";
   // ELR deterministic checks (date/prose validation, no LLM)
   if (checkId.startsWith("report.elr.")) return "fast";
 

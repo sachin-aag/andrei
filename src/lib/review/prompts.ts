@@ -10,6 +10,9 @@ export const REVIEW_WRITING_PROMPT_VERSION = "writing-v4";
 /** Bump when ELR labelled-cell / next-PRQ Review checks change. */
 export const REVIEW_ELR_PROMPT_VERSION = "elr-v2";
 
+/** Bump when generalized labelled-cells check changes (all document types). */
+export const REVIEW_LABELLED_CELLS_PROMPT_VERSION = "labelled-cells-v1";
+
 /** Bump when the on-apply fix drafter prompt changes. */
 export const REVIEW_DRAFT_FIX_PROMPT_VERSION = "draft-fix-v1";
 

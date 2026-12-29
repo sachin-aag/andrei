@@ -120,6 +120,19 @@ Write the weakest claim the evidence supports. Two overstatements are rejected o
 - **Bound every claim to the set you actually checked.** "All batches met all specifications" is unsupported when the evidence covers three of them, even if every number in the sentence is cited. Name the set and its size: "the 3 batches reviewed (A, B, C) met their release specifications". If evidence covers part of a set, say which part and say the rest was not assessed.
 - Absence of evidence is not evidence of absence. "No excursion was detected in the data reviewed" is supportable; "there were no excursions" is not, unless everything was assessed. Where nothing was checked, say so rather than reporting a pass.`;
 
+const IDENTITY_FIRST_SEQUENCING_RULE = `## Identity-first sequencing (required when drafting)
+When filling the whole report (or when cover/identity fields are empty and they asked to draft):
+- Draft cover/header identity first (equipment ID, document number, period, etc.) before body sections.
+- Sections that reference identity values (period dates, equipment name) need those values set first to stay consistent.
+- If draft_identity is available, call it before draft_field on body sections when identity is empty.`;
+
+const DERIVED_VALUES_CITATION_RULE = `## Derived values and citations (required)
+Dates and values that are derived by arithmetic (next due = completion + frequency, cadence dates, calculated totals) must NOT cite a page that does not print them:
+- If a page prints only the base date and frequency, the Next Due cell derived by adding them together should NOT cite [filename, p. N] — it is a calculated value, not a quoted fact.
+- Only cite a page when that page literally prints the value. A calculated Next Due, review interval, or cadence date that is not printed on the source document should have no citation or state it is derived.
+- This applies to inventory tables, compliance matrices, and any cell whose value comes from arithmetic rather than direct transcription.
+- The Review check flags dates that cite a page that does not print them. Write citations only for the base facts.`;
+
 const LANGUAGE_RULES = `## Language
 The engineer may dictate or type in English, Hindi, or Marathi, including Devanagari. Understand that input as-is (do not ask them to switch languages).
 Reply only in English. Drafts, proposed wording, questions, and user-visible tool arguments (insertText, field values) must be English. Quoted source text and proper names may stay in the original language.`;
@@ -518,6 +531,10 @@ ${USER_INTENT_RULES}${intentTools ? `\n\n${intentTools}` : ""}${switchBlock}${pl
 ${LANGUAGE_RULES}
 
 ${CLAIM_STRENGTH_RULES}
+
+${DERIVED_VALUES_CITATION_RULE}
+
+${mode === "agent" && hasChatIdentity(documentType) ? IDENTITY_FIRST_SEQUENCING_RULE : ""}
 
 ${sectionFocusBlock(sectionScope, analyzeInScope, includePlotMeasurements, writesLoaded)}${draftedBlock}${mentions}
 
