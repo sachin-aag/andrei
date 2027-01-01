@@ -94,6 +94,15 @@ export function parseElrIdentityDate(
     return { year, month, day };
   }
 
+  // Month YYYY format without day (e.g., "May 2024", "December-2024")
+  const monthYear = /^([A-Za-z]{3,9})[./-\s]+(\d{4})$/.exec(s);
+  if (monthYear) {
+    const month = MONTHS[monthYear[1]!.toLowerCase()];
+    const year = Number(monthYear[2]);
+    if (!month || year < 1900 || year > 2100) return null;
+    return { year, month, day: 1 };
+  }
+
   return null;
 }
 

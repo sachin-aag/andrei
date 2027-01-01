@@ -17,40 +17,15 @@ import { auditActorFromUser, recordAuditEvent } from "@/lib/audit";
 import type { ReportWithManagers } from "@/lib/reports/require-report-access";
 import type { WorkspaceUser } from "@/lib/auth/workspace-user";
 import { checkById } from "./catalog";
-import { reviewContentHash } from "./content-hash";
 import { fdaCriteriaForDocumentType, type FdaCriterion } from "./fda-criteria";
 import { mapPool } from "./map-pool";
 import { finishReviewRun, latestRunsByCheck, startReviewRun } from "./persist";
 import { prepareFindingSuggestions } from "./prepare-suggestions";
-import {
-  REVIEW_CITATION_PROMPT_VERSION,
-  REVIEW_ELR_PROMPT_VERSION,
-  REVIEW_FDA_PROMPT_VERSION,
-  REVIEW_WRITING_PROMPT_VERSION,
-} from "./prompts";
-import { elrReviewIdentityExtra } from "./checks/elr-next-prq-due";
+import { hashForCheck } from "./review-hash";
 import { fdaCheckId, groupFdaCriteriaBySection, runFdaSectionChecks } from "./checks/fda";
 import type { ReviewCheckId, ReviewCheckResult, ReviewRunContext } from "./types";
 
 const RUN_CONCURRENCY = 3;
-
-function saltForCheck(checkId: string): string {
-  if (checkId.startsWith("fda.")) return REVIEW_FDA_PROMPT_VERSION;
-  if (checkId.startsWith("citations.")) return REVIEW_CITATION_PROMPT_VERSION;
-  if (checkId.startsWith("writing.")) return REVIEW_WRITING_PROMPT_VERSION;
-  if (checkId.startsWith("report.elr.")) return REVIEW_ELR_PROMPT_VERSION;
-  return "report-v3";
-}
-
-function hashForCheck(
-  ctx: ReviewRunContext,
-  checkId: string
-): string {
-  const extra = checkId.startsWith("report.elr.")
-    ? elrReviewIdentityExtra(ctx.report.metadata)
-    : undefined;
-  return reviewContentHash(ctx.sections, saltForCheck(checkId), extra);
-}
 
 export function shouldSkipFreshCheck(args: {
   latest: { status: string; contentHash: string | null } | undefined;
@@ -175,7 +150,11 @@ async function persistCheckOutcome(args: {
   error?: string;
 }): Promise<"ran" | "failed"> {
   const def = checkById(args.ctx.documentType, args.checkId);
-  const contentHash = hashForCheck(args.ctx, args.checkId);
+  const contentHash = hashForCheck({
+    sections: args.ctx.sections,
+    checkId: args.checkId,
+    metadata: args.ctx.report.metadata,
+  });
   const runId = await startReviewRun({
     reportId: args.ctx.report.id,
     checkId: args.checkId,
@@ -230,7 +209,11 @@ export async function runReviewChecks(args: {
   for (const checkId of args.checkIds) {
     const def = checkById(ctx.documentType, checkId);
     if (!def || def.kind !== "run" || !def.run) continue;
-    const contentHash = hashForCheck(ctx, checkId);
+    const contentHash = hashForCheck({
+      sections: ctx.sections,
+      checkId,
+      metadata: ctx.report.metadata,
+    });
     if (shouldSkipFreshCheck({ latest: latest.get(checkId), contentHash })) {
       skipped.push(checkId);
       continue;

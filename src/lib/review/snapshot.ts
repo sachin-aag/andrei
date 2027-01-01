@@ -2,15 +2,8 @@ import type { CommentRecord, EvaluationRecord } from "@/types/report";
 import { effectiveStatus } from "@/lib/ai/criteria-view";
 import { checksForDocumentType } from "./catalog";
 import { sectionFromReportCriteriaCheckId } from "./checks/report-criteria";
-import { elrReviewIdentityExtra } from "./checks/elr-next-prq-due";
-import { reviewContentHash } from "./content-hash";
 import { latestRunsByCheck, openFindingsForReport } from "./persist";
-import {
-  REVIEW_CITATION_PROMPT_VERSION,
-  REVIEW_ELR_PROMPT_VERSION,
-  REVIEW_FDA_PROMPT_VERSION,
-  REVIEW_WRITING_PROMPT_VERSION,
-} from "./prompts";
+import { hashForCheck } from "./review-hash";
 import type {
   ReviewCheckDto,
   ReviewCheckUiStatus,
@@ -21,21 +14,6 @@ import { categoryLabel } from "./types";
 import { coerceReviewSeverity, severityForEvalStatus } from "./severity";
 
 export type { ReviewCheckDto, ReviewFindingDto };
-
-function saltForCheck(checkId: string): string {
-  if (checkId.startsWith("fda.")) return REVIEW_FDA_PROMPT_VERSION;
-  if (checkId.startsWith("citations.")) return REVIEW_CITATION_PROMPT_VERSION;
-  if (checkId.startsWith("writing.")) return REVIEW_WRITING_PROMPT_VERSION;
-  if (checkId.startsWith("report.elr.")) return REVIEW_ELR_PROMPT_VERSION;
-  return "report-v3";
-}
-
-function hashForCheck(ctx: ReviewRunContext, checkId: string): string {
-  const extra = checkId.startsWith("report.elr.")
-    ? elrReviewIdentityExtra(ctx.report.metadata)
-    : undefined;
-  return reviewContentHash(ctx.sections, saltForCheck(checkId), extra);
-}
 
 /** Overlay live failing criteria onto a never-run Report card. */
 export function liveCriteriaFindings(args: {
@@ -109,7 +87,11 @@ export async function buildReviewSnapshot(ctx: ReviewRunContext): Promise<{
 
   const checks: ReviewCheckDto[] = defs.map((def) => {
     const run = runs.get(def.id);
-    const currentHash = hashForCheck(ctx, def.id);
+    const currentHash = hashForCheck({
+      sections: ctx.sections,
+      checkId: def.id,
+      metadata: ctx.report.metadata,
+    });
     let status: ReviewCheckUiStatus = "never_run";
     let issueCount = findingsByCheck.get(def.id) ?? 0;
     if (run?.status === "running") status = "running";

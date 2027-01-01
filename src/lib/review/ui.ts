@@ -15,6 +15,7 @@ export const STATIC_REVIEW_CHECK_IDS = [
   "writing.grammar",
   "writing.cross_references",
   "writing.tense",
+  "report.labelled_cells",
 ] as const;
 
 export type StaticReviewCheckId = (typeof STATIC_REVIEW_CHECK_IDS)[number];

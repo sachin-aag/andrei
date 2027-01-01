@@ -11,6 +11,7 @@ import { runGrammarCheck, runTenseCheck } from "./checks/writing-llm";
 import { runCrossReferencesCheck } from "./checks/writing-cross-refs";
 import { runElrLabelledCellsCheck } from "./checks/elr-labelled-cells";
 import { runElrNextPrqDueCheck } from "./checks/elr-next-prq-due";
+import { runLabelledCellsCheck, hasStructuredTables } from "./checks/labelled-cells";
 import type { ReviewCheckDefinition, ReviewCheckId } from "./types";
 
 function always(): boolean {
@@ -89,6 +90,17 @@ const STATIC_CHECKS: ReviewCheckDefinition[] = [
     kind: "run",
     appliesTo: always,
     run: runTenseCheck,
+  },
+  {
+    id: "report.labelled_cells",
+    category: "report",
+    label: "Labelled cells",
+    description:
+      "When a cited page has more than one date, the saved value must match the cell label. Derived next-due is not cited to a page that does not print it.",
+    standardTag: "Report",
+    kind: "run",
+    appliesTo: hasStructuredTables,
+    run: runLabelledCellsCheck,
   },
 ];
 
